@@ -258,6 +258,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         TextView t=label(text,15,TEXT,false);
         t.setPadding(dp(15),dp(11),dp(15),dp(11));
+        t.setMaxWidth(dp(280));
         t.setBackground(shape(user?0xff4356a0:0xff252a39,19));
         if(!user) {
             TextView av=assistantAvatar(30);
@@ -265,8 +266,8 @@ public class MainActivity extends Activity {
             avp.rightMargin=dp(7);
             row.addView(av,avp);
         }
-        row.addView(t,new LinearLayout.LayoutParams(0,-2,1));
-        if(user) row.setGravity(Gravity.RIGHT);
+        row.addView(t,new LinearLayout.LayoutParams(-2,-2));
+        row.setGravity(user?Gravity.RIGHT:Gravity.LEFT);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
         p.setMargins(dp(user?42:0),dp(5),dp(user?0:24),dp(5));
         messages.addView(row,p);
