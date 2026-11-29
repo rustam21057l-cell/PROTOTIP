@@ -12,7 +12,7 @@ export default {
         const day = new Date().toISOString().slice(0,10);
         const row = await env.USAGE_DB.prepare("SELECT neurons, requests FROM daily_usage WHERE day = ?").bind(day).first();
         const used = Number(row?.neurons || 0);
-        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests:Number(row?.requests || 0),remainingEstimate:Math.max(0,10000-used),scope:"Text chat only; image generation and other Workers AI projects are not included"}), {headers});
+        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests:Number(row?.requests || 0),metered:false,remainingEstimate:null,scope:"Text chat only; image generation and other Workers AI projects are not included"}), {headers});
       }
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const input = await request.json();
@@ -74,7 +74,7 @@ export default {
       }
       const modeSettings = {simple:{max_tokens:180,instruction:"Отвечай кратко: обычно 1–3 предложения. Не добавляй лишних подробностей."},medium:{max_tokens:600,instruction:"Отвечай обычной подробностью: достаточно объяснений, но без лишней воды."},large:{max_tokens:1200,instruction:"Отвечай подробно: раскрывай тему, добавляй шаги и примеры, если это полезно."}};
       messages.unshift({role:"system",content:modeSettings[mode].instruction});
-      const options = {messages, max_tokens:modeSettings[mode].max_tokens};
+      const options = {messages, max_tokens:modeSettings[mode].max_tokens, temperature:0.55, top_p:0.9, repetition_penalty:1.05};
       if (hasImages) options.reasoning_effort = "low";
       const result = await env.AI.run(model, options);
       const rawNeurons = result?.usage?.neurons ?? result?.result?.usage?.neurons ?? result?.neurons;
