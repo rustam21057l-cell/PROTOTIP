@@ -4,27 +4,35 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/publish-apk.yml"
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Download successful voice-input APK artifact
-        uses: actions/download-artifact@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          name: PROTOTIP-debug-apk
-          path: release-files
-          repository: rustam21057l-cell/PROTOTIP
-          run-id: 46281665527
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Validate remote UI JavaScript
+        run: |
+          sed -n '/<script>/,/<\/script>/p' app/v2/index.html | sed '1d;$d' > /tmp/prototip-ui.js
+          node --check /tmp/prototip-ui.js
+      - name: Build APK
+        run: gradle assembleDebug
       - name: Publish public GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: PROTOTIP 1.0.1 — Voice input
+          tag_name: v1.0.3
+          name: PROTOTIP 1.0.3
           body: |
             PROTOTIP Android app update.
-            Includes Russian voice input and microphone permission request.
-          files: release-files/**/*.apk
+            Includes the updated remote interface.
+          files: app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
