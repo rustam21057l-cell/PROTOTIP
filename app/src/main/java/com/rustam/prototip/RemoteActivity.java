@@ -29,6 +29,7 @@ public class RemoteActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private SpeechRecognizer speechRecognizer;
+    private String pendingAuthUrl;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -48,10 +49,16 @@ public class RemoteActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if ("https".equals(uri.getScheme()) && APP_HOST.equals(uri.getHost())) return false;
+                if ("prototip".equals(uri.getScheme()) && "login-callback".equals(uri.getHost())) {
+                    pendingAuthUrl = uri.toString();
+                    deliverPendingAuthUrl();
+                    return true;
+                }
                 try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
                 catch (Exception e) { Toast.makeText(RemoteActivity.this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show(); }
                 return true;
             }
+            @Override public void onPageFinished(WebView view, String url) { deliverPendingAuthUrl(); }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
                 if (request.isForMainFrame()) Toast.makeText(RemoteActivity.this, "Не удалось загрузить PROTOTIP. Проверь интернет.", Toast.LENGTH_LONG).show();
             }
@@ -72,6 +79,29 @@ public class RemoteActivity extends Activity {
         setContentView(webView);
         if (state == null) webView.loadUrl(APP_URL);
         else webView.restoreState(state);
+        if (isAuthCallback(getIntent())) pendingAuthUrl = getIntent().getDataString();
+    }
+
+    private boolean isAuthCallback(Intent intent) {
+        Uri uri = intent == null ? null : intent.getData();
+        return uri != null && "prototip".equals(uri.getScheme()) && "login-callback".equals(uri.getHost());
+    }
+
+    private void deliverPendingAuthUrl() {
+        if (pendingAuthUrl == null || webView == null) return;
+        String value = org.json.JSONObject.quote(pendingAuthUrl);
+        webView.evaluateJavascript("if(window.prototipHandleAuthCallback){window.prototipHandleAuthCallback(" + value + ");true}else false", result -> {
+            if ("true".equals(result)) pendingAuthUrl = null;
+        });
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (isAuthCallback(intent)) {
+            pendingAuthUrl = intent.getDataString();
+            deliverPendingAuthUrl();
+        }
     }
 
     public class AndroidBridge {
