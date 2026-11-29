@@ -16,6 +16,14 @@ export default {
       }
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const input = await request.json();
+      if (input.action === "generate-image") {
+        const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
+        if (!prompt) return new Response(JSON.stringify({error:"Empty prompt"}), {status:400,headers});
+        if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"AI binding unavailable"}), {status:503,headers});
+        const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {prompt,steps:4});
+        if (!generated?.image) return new Response(JSON.stringify({error:"Image generation failed",detail:"Модель не вернула изображение"}), {status:502,headers});
+        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-1-schnell"}), {headers});
+      }
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
       if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 30) {
         return new Response(JSON.stringify({error:"Invalid messages"}), {status:400,headers});
