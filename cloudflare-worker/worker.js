@@ -20,7 +20,8 @@ export default {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
         if (!prompt) return new Response(JSON.stringify({error:"Empty prompt"}), {status:400,headers});
         if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"AI binding unavailable"}), {status:503,headers});
-        const qualityPrompt = prompt + "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";\n        const imageForm = new FormData();
+        const qualityPrompt = prompt + "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";
+        const imageForm = new FormData();
         imageForm.append("prompt", qualityPrompt);
         imageForm.append("steps", "20");
         imageForm.append("width", "1024");
