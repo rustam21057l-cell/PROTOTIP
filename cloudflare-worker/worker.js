@@ -20,9 +20,9 @@ export default {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
         if (!prompt) return new Response(JSON.stringify({error:"Empty prompt"}), {status:400,headers});
         if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"AI binding unavailable"}), {status:503,headers});
-        const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {prompt,steps:4});
+        const qualityPrompt = prompt + "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";\n        const generated = await env.AI.run("@cf/black-forest-labs/flux-2-dev", {prompt:qualityPrompt,steps:20,width:1024,height:1024});
         if (!generated?.image) return new Response(JSON.stringify({error:"Image generation failed",detail:"Модель не вернула изображение"}), {status:502,headers});
-        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-1-schnell"}), {headers});
+        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-2-dev"}), {headers});
       }
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
       if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 30) {
