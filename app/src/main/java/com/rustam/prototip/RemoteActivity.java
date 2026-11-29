@@ -72,7 +72,7 @@ public class RemoteActivity extends Activity {
         else webView.restoreState(state);
     }
 
-    private class AndroidBridge {
+    public class AndroidBridge {
         @JavascriptInterface public void startVoiceInput() {
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
