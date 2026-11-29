@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
     SharedPreferences prefs;
 
     // Replace with the workers.dev URL created for the Cloudflare account.
-    static final String WORKER_URL = "https://prototip-ai.YOUR-SUBDOMAIN.workers.dev/";
+    static final String WORKER_URL = "https://prototip-ai.rustam21057l.workers.dev/";
 
     int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density); }
 
