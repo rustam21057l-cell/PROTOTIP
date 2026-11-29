@@ -35,6 +35,8 @@ jobs:
         with:
           path: "."
           retention-days: 7
+      - name: Wait for Pages artifact indexing
+        run: sleep 12
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
