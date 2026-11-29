@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rustam21057l-cell.github.io/PROTOTIP/sitemap.xml
