@@ -5,6 +5,8 @@ on:
     paths:
       - "index.html"
       - "app/v2/**"
+      - "sitemap.xml"
+      - "robots.txt"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 permissions:
