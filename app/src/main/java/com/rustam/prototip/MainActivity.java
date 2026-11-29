@@ -7,6 +7,10 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.content.*;
 import android.content.res.ColorStateList;
+import android.content.pm.PackageManager;
+import android.speech.RecognizerIntent;
+import android.speech.RecognitionListener;
+import android.speech.SpeechRecognizer;
 import android.view.*;
 import android.widget.*;
 import org.json.*;
@@ -25,6 +29,8 @@ public class MainActivity extends Activity {
     int activeChat = 0;
     boolean updatingSpinner = false;
     SharedPreferences prefs;
+    SpeechRecognizer speechRecognizer;
+    static final int REQUEST_AUDIO = 701;
 
     static final String WORKER_URL = "https://prototip-ai.rustam21057l.workers.dev/";
     final int BG = 0xff10121b, PANEL = 0xff1b1e2b, TEXT = 0xfff4f5fb;
@@ -138,6 +144,14 @@ public class MainActivity extends Activity {
         input.setPadding(dp(5),dp(10),dp(5),dp(10));
         input.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
         bar.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+
+        TextView mic = label("🎤",21,Color.WHITE,true);
+        mic.setGravity(Gravity.CENTER);
+        mic.setBackground(shape(0xff34394d,22));
+        LinearLayout.LayoutParams micLp = new LinearLayout.LayoutParams(dp(44),dp(44));
+        micLp.rightMargin=dp(6);
+        bar.addView(mic,micLp);
+        mic.setOnClickListener(v -> startVoiceInput());
 
         TextView send = label("↑",25,Color.WHITE,true);
         send.setGravity(Gravity.CENTER);
@@ -274,6 +288,61 @@ public class MainActivity extends Activity {
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
     }
 
+
+    void startVoiceInput() {
+        if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQUEST_AUDIO);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            Toast.makeText(this, "Голосовой ввод недоступен на этом устройстве", Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            if (speechRecognizer != null) speechRecognizer.destroy();
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                public void onReadyForSpeech(Bundle params) { Toast.makeText(MainActivity.this, "Говори…", Toast.LENGTH_SHORT).show(); }
+                public void onBeginningOfSpeech() {}
+                public void onRmsChanged(float rmsdB) {}
+                public void onBufferReceived(byte[] buffer) {}
+                public void onEndOfSpeech() {}
+                public void onError(int error) {
+                    Toast.makeText(MainActivity.this, error==SpeechRecognizer.ERROR_NO_MATCH ? "Не удалось распознать речь" : "Голосовой ввод прерван. Попробуй ещё раз.", Toast.LENGTH_SHORT).show();
+                    if(speechRecognizer!=null) { speechRecognizer.destroy(); speechRecognizer=null; }
+                }
+                public void onResults(Bundle results) {
+                    ArrayList<String> matches=results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if(matches!=null && !matches.isEmpty()) {
+                        String old=input.getText().toString();
+                        String spoken=matches.get(0);
+                        input.setText(old.isEmpty()?spoken:old+(old.endsWith(" ")?"":" ")+spoken);
+                        input.setSelection(input.getText().length());
+                    }
+                    if(speechRecognizer!=null) { speechRecognizer.destroy(); speechRecognizer=null; }
+                }
+                public void onPartialResults(Bundle partialResults) {}
+                public void onEvent(int eventType, Bundle params) {}
+            });
+            Intent intent=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ru-RU");
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"ru-RU");
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT,"Говори по-русски");
+            speechRecognizer.startListening(intent);
+        } catch(Exception e) {
+            Toast.makeText(this,"Не удалось запустить микрофон: "+e.getMessage(),Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==REQUEST_AUDIO) {
+            if(grantResults.length>0 && grantResults[0]==PackageManager.PERMISSION_GRANTED) startVoiceInput();
+            else Toast.makeText(this,"Разреши доступ к микрофону для голосового ввода",Toast.LENGTH_LONG).show();
+        }
+    }
+
     void sendMessage() {
         String s=input.getText().toString().trim();
         if(s.isEmpty()) return;
@@ -358,6 +427,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         super.onDestroy();
+        if(speechRecognizer!=null) { speechRecognizer.destroy(); speechRecognizer=null; }
         executor.shutdown();
     }
 }
