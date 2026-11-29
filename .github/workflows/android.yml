@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build PROTOTIP APK
 on:
   workflow_dispatch:
   push:
@@ -19,9 +19,9 @@ jobs:
         run: |
           sed -n '/<script>/,/<\/script>/p' app/v2/index.html | sed '1d;$d' > /tmp/prototip-ui.js
           node --check /tmp/prototip-ui.js
-      - name: Build debug APK
+      - name: Build APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: PROTOTIP-2.0.0-debug-apk
+          name: PROTOTIP-1.0.3-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
