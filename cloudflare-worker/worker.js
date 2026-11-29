@@ -2,13 +2,21 @@ export default {
   async fetch(request, env) {
     const headers = {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Content-Type": "application/json"
     };
     if (request.method === "OPTIONS") return new Response(null, {headers});
-    if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
     try {
+      if (request.method === "GET") {
+        const test = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+          messages: [{role:"user", content:"Ответь одним словом: сервер работает"}],
+          max_tokens: 40
+        });
+        const text = test?.choices?.[0]?.message?.content ?? test?.response ?? test?.result?.choices?.[0]?.message?.content ?? test?.result?.response ?? "";
+        return new Response(JSON.stringify({ok:typeof text==="string" && !!text.trim(), model:"text", text:String(text||""), resultKeys:Object.keys(test||{})}), {headers});
+      }
+      if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const input = await request.json();
       if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 30) {
         return new Response(JSON.stringify({error:"Invalid messages"}), {status:400,headers});
@@ -37,16 +45,28 @@ export default {
         };
       });
       const model = hasImages
-        ? "@cf/meta/llama-3.2-11b-vision-instruct"
+        ? "@cf/qwen/qwen3.8-27b"
         : "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-      const result = await env.AI.run(model, {messages, max_tokens: 900});
-      const content = result.response || result.result?.response || "";
+      if (hasImages) {
+        messages.unshift({
+          role: "system",
+          content: "Ты анализируешь изображения, прикреплённые пользователем. Если передано несколько кадров, воспринимай их как последовательность видео по порядку. Отвечай только на основании видимого содержимого. Внимательно проверяй объекты и действия на каждом кадре. Не утверждай, что не имеешь доступа к файлу: изображения уже переданы тебе. Если изображение или кадры не позволяют уверенно определить объект, честно скажи, что именно неразборчиво. Учитывай уточнения пользователя и перепроверь кадры, а не спорь автоматически."
+        });
+      }
+      const options = {messages, max_tokens:1200};
+      if (hasImages) options.reasoning_effort = "low";
+      const result = await env.AI.run(model, options);
+      let content = result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result?.choices?.[0]?.message?.content ?? result?.result?.response ?? "";
+      if (Array.isArray(content)) content = content.map(x => typeof x === "string" ? x : (x?.text || "")).join("\n");
+      if (typeof content !== "string" || !content.trim()) {
+        return new Response(JSON.stringify({error:"Empty model response",model,detail:"Model returned no readable text",keys:Object.keys(result||{})}), {status:502,headers});
+      }
       return new Response(JSON.stringify({
-        choices:[{message:{role:"assistant",content}}],
-        usage: result.usage || {}
+        choices:[{message:{role:"assistant",content:content.trim()}}],
+        usage: result?.usage ?? result?.result?.usage ?? {}
       }), {headers});
     } catch (e) {
-      return new Response(JSON.stringify({error:"Workers AI error", detail:String(e).slice(0,500)}), {status:500,headers});
+      return new Response(JSON.stringify({error:"Workers AI error",detail:String(e).slice(0,500)}), {status:500,headers});
     }
   }
 };
