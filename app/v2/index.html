@@ -24,7 +24,52 @@ button,textarea{font:inherit}button{cursor:pointer;color:inherit;border:0}#app{h
 
 /* First-launch Google sign-in welcome */
 .onboard{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:22px;background:#080b13c9;backdrop-filter:blur(12px)}.onboard.show{display:grid}.onboard-card{width:min(440px,100%);padding:30px 26px 24px;border:1px solid #ffffff20;border-radius:26px;background:linear-gradient(155deg,#20283b,#151923 70%);box-shadow:0 24px 90px #0009;text-align:center;color:#f6f7fb}.onboard-logo{width:64px;height:64px;margin:0 auto 17px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(135deg,#b19aff,#527fff);font-size:32px;box-shadow:0 8px 28px #7186ff55}.onboard-card h2{font-size:23px;margin:0 0 9px}.onboard-card p{color:#c0c6d5;font-size:14px;line-height:1.55;margin:0 0 20px}.google-login{width:100%;padding:13px 16px;border-radius:13px;background:#fff;color:#20232b;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}.google-g{font-size:19px;font-weight:800;color:#4285f4}.skip-login{width:100%;padding:12px;margin-top:8px;border-radius:13px;background:#ffffff12;color:#f2f4fa}.onboard-note{display:block;margin-top:15px;color:#aab2c3;font-size:11px;line-height:1.5}
-.modebar{display:flex;align-items:center;gap:8px;max-width:790px;margin:0 auto 8px;padding:0 4px;flex-wrap:wrap}.modebar label{font-size:12px;color:var(--muted)}.modebar select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}.quota-note{font-size:11px;color:var(--muted);margin-left:auto}</style>
+.modebar{display:flex;align-items:center;gap:8px;max-width:790px;margin:0 auto 8px;padding:0 4px;flex-wrap:wrap}.modebar label{font-size:12px;color:var(--muted)}.modebar select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}.quota-note{font-size:11px;color:var(--muted);margin-left:auto}
+/* PROTO visual refresh */
+:root{--accent:#8293ff;--glow:rgba(130,147,255,.16)}
+body{background:radial-gradient(ellipse at 50% -18%,var(--glow),transparent 48%),var(--bg)}
+.sidebar{background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(18px);border-right-color:color-mix(in srgb,var(--line) 75%,transparent);padding:18px 14px}
+.brand{padding:10px 8px 20px;letter-spacing:.01em}
+.logo,.welcome .biglogo,.avatar{box-shadow:0 7px 22px rgba(104,121,255,.2)}
+.new{transition:background .18s,border-color .18s,transform .18s}
+.new:hover{background:var(--panel2);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));transform:translateY(-1px)}
+.top{height:66px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);border-bottom-color:color-mix(in srgb,var(--line) 78%,transparent)}
+.topname{letter-spacing:.01em}
+.iconbtn{transition:background .18s,color .18s,transform .18s}
+.iconbtn:active,.send:active{transform:scale(.94)}
+#messages{scroll-behavior:smooth}
+.welcome .biglogo{border-radius:21px}
+.welcome h1{letter-spacing:-.035em}
+.welcome p{line-height:1.65}
+.suggestions button{background:var(--panel);border-color:var(--line);transition:all .18s}
+.suggestions button:hover{color:var(--text);border-color:var(--accent);background:var(--panel2);transform:translateY(-2px)}
+.message{animation:messageIn .2s ease-out}
+@keyframes messageIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.bubble{border:1px solid color-mix(in srgb,var(--line) 65%,transparent);line-height:1.65}
+.composerwrap{background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg) 94%,transparent) 25%);padding-top:14px}
+.composer{border-radius:20px;box-shadow:0 10px 34px rgba(0,0,0,.12);transition:border-color .18s,box-shadow .18s}
+.composer:focus-within{border-color:color-mix(in srgb,var(--accent) 70%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent),0 10px 34px rgba(0,0,0,.12)}
+.send{box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 32%,transparent);transition:transform .15s,filter .15s}
+.send:hover{filter:brightness(1.08)}
+.modebar select{cursor:pointer;transition:border-color .18s}
+.modebar select:focus,.searchchats:focus{outline:none;border-color:var(--accent)}
+.searchchats{transition:border-color .18s}
+.sidebottom button{transition:background .18s,color .18s}
+.sidebottom button:hover{background:var(--panel2)}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 32%,transparent);border-radius:10px}
+@media(max-width:720px){
+ .top{height:70px;padding:0 14px}
+ #menu{transform:translateY(5px);width:42px;height:42px;border-radius:13px;background:var(--panel);border:1px solid var(--line);color:var(--text);box-shadow:0 3px 12px rgba(0,0,0,.12)}
+ #menu:active{transform:translateY(6px) scale(.96)}
+ .topname{font-size:15px}
+ .welcome{margin-top:9vh}
+ .composerwrap{padding-top:12px}
+ .modebar{gap:7px}
+ .quota-note{width:100%;margin-left:2px}
+}
+
+</style>
 
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"82b984d69df541d2b72e0e8a46bb2c94"}'></script>
