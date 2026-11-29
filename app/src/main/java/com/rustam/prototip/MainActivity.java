@@ -488,10 +488,11 @@ public class MainActivity extends Activity {
                     r.setDataSource(this,uri);
                     String d=r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                     long ms=d==null?0:Long.parseLong(d);
-                    long[] times={0,Math.max(0,ms/10),Math.max(0,ms/3),Math.max(0,ms/2),Math.max(0,(ms*9)/10)};
+                    long[] times=new long[8];
+                    for(int i=0;i<times.length;i++) times[i]=ms>0?(ms*i)/(times.length-1):0;
                     StringBuilder frameTimes=new StringBuilder();
                     for(long t:times) {
-                        Bitmap frame=r.getFrameAtTime(t*1000,MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        Bitmap frame=r.getFrameAtTime(t*1000,MediaMetadataRetriever.OPTION_CLOSEST);
                         if(frame!=null) {
                             addImagePart(parts,bitmapBytes(frame));
                             frame.recycle();
@@ -501,7 +502,7 @@ public class MainActivity extends Activity {
                     }
                     r.release();
                     if(parts.isEmpty()) throw new Exception("Не удалось прочитать кадры видео");
-                    JSONObject note=new JSONObject(); note.put("type","text"); note.put("text","Это последовательность из "+parts.size()+" кадров видео «"+name+"», длительность примерно "+String.format(Locale.US,"%.1f",ms/1000.0)+" сек. Времена кадров: "+frameTimes+". Внимательно определи реальные объекты и действия по изображениям. Не угадывай и не отрицай наличие объекта без оснований. Если кадры недостаточны, честно скажи об этом.");
+                    JSONObject note=new JSONObject(); note.put("type","text"); note.put("text","ВАЖНО: ниже идут реальные кадры одного видео «"+name+"» в хронологическом порядке, равномерно от начала до конца. Длительность: "+String.format(Locale.US,"%.1f",ms/1000.0)+" сек. Времена кадров: "+frameTimes+". Рассматривай все изображения вместе как видео: определи, какие объекты действительно видны, что они делают и как меняется сцена. Не делай вывод по одному кадру, не спорь с пользователем без визуальных оснований и не говори, что у тебя нет доступа к прикреплённому видео — тебе переданы его кадры. Если объект виден плохо, опиши неопределённость.");
                     parts.add(0,note);
                 } else if(mime.equals("application/pdf") || lower.endsWith(".pdf")) {
                     ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(uri,"r");
