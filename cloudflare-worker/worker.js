@@ -9,12 +9,10 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, {headers});
     try {
       if (request.method === "GET") {
-        const test = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
-          messages: [{role:"user", content:"Ответь одним словом: сервер работает"}],
-          max_tokens: 40
-        });
-        const text = test?.choices?.[0]?.message?.content ?? test?.response ?? test?.result?.choices?.[0]?.message?.content ?? test?.result?.response ?? "";
-        return new Response(JSON.stringify({ok:typeof text==="string" && !!text.trim(), model:"text", text:String(text||""), resultKeys:Object.keys(test||{})}), {headers});
+        const day = new Date().toISOString().slice(0,10);
+        const row = await env.USAGE_DB.prepare("SELECT neurons, requests FROM daily_usage WHERE day = ?").bind(day).first();
+        const used = Number(row?.neurons || 0);
+        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests:Number(row?.requests || 0),remainingEstimate:Math.max(0,10000-used),scope:"PROTOTIP only; other Workers AI projects are not included"}), {headers});
       }
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const input = await request.json();
@@ -59,6 +57,12 @@ export default {
       const options = {messages, max_tokens:modeSettings[mode].max_tokens};
       if (hasImages) options.reasoning_effort = "low";
       const result = await env.AI.run(model, options);
+      const rawNeurons = result?.usage?.neurons ?? result?.result?.usage?.neurons ?? result?.neurons;
+      const callNeurons = Number(rawNeurons);
+      const metered = Number.isFinite(callNeurons) && callNeurons >= 0;
+      const day = new Date().toISOString().slice(0,10);
+      await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons, requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day,metered?callNeurons:0).run();
+      const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
       let content = result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result?.choices?.[0]?.message?.content ?? result?.result?.response ?? "";
       if (Array.isArray(content)) content = content.map(x => typeof x === "string" ? x : (x?.text || "")).join("\n");
       if (typeof content !== "string" || !content.trim()) {
@@ -67,7 +71,8 @@ export default {
       return new Response(JSON.stringify({
         choices:[{message:{role:"assistant",content:content.trim()}}],
         usage: result?.usage ?? result?.result?.usage ?? {},
-        mode
+        mode,
+        quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP only; other Workers AI projects are not included"}
       }), {headers});
     } catch (e) {
       return new Response(JSON.stringify({error:"Workers AI error",detail:String(e).slice(0,500)}), {status:500,headers});
