@@ -12,7 +12,7 @@ export default {
         const day = new Date().toISOString().slice(0,10);
         const row = await env.USAGE_DB.prepare("SELECT neurons, requests FROM daily_usage WHERE day = ?").bind(day).first();
         const used = Number(row?.neurons || 0);
-        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests:Number(row?.requests || 0),remainingEstimate:Math.max(0,10000-used),scope:"PROTOTIP only; other Workers AI projects are not included"}), {headers});
+        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests:Number(row?.requests || 0),remainingEstimate:Math.max(0,10000-used),scope:"Text chat only; image generation and other Workers AI projects are not included"}), {headers});
       }
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const input = await request.json();
