@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.content.*;
+import android.net.Uri;
 import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
 import android.speech.RecognizerIntent;
