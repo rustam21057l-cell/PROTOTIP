@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
         input = new EditText(this); input.setSingleLine(false); input.setMaxLines(4); input.setHint("Напиши сообщение…"); input.setTextColor(Color.WHITE); input.setHintTextColor(0xff9999a5); input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff777788)); bar.addView(input,new LinearLayout.LayoutParams(0,-2,1));
         Button send = new Button(this); send.setText("➤"); bar.addView(send); send.setOnClickListener(v -> sendMessage());
         root.addView(bar); Button settings = new Button(this); settings.setText("Настройки Groq"); root.addView(settings); settings.setOnClickListener(v -> settings());
-        setContentView(root); loadHistory(); if(history.isEmpty()) bubble("Привет! Я PROTOTIP на Gemini. Открой «Настройки Gemini» и вставь свой ключ Google AI Studio.", false);
+        setContentView(root); loadHistory(); if(history.isEmpty()) bubble("Привет! Я PROTOTIP на Groq. Открой «Настройки Groq» и вставь свой Groq API key.", false);
     }
     void bubble(String text, boolean user) {
         TextView t = new TextView(this); t.setText(text); t.setTextColor(Color.WHITE); t.setTextSize(16); t.setPadding(dp(14),dp(10),dp(14),dp(10)); t.setBackgroundColor(user?0xff344b75:0xff292b38);
@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
         try { JSONObject m=new JSONObject(); m.put("role","user"); m.put("content",s); history.add(m); saveHistory(); } catch(Exception e){}
         String key=prefs.getString("key","");
         String model=prefs.getString("model",DEFAULT_MODEL);
-        if(key.isEmpty()){ bubble("Сначала добавь Gemini API key в «Настройки Gemini».",false); return; }
+        if(key.isEmpty()){ bubble("Сначала добавь Groq API key в «Настройки Groq».",false); return; }
         bubble("Думаю…",false);
         executor.execute(() -> {
             String answer;
@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
         LinearLayout box=new LinearLayout(this); box.setOrientation(1); box.setPadding(dp(8),0,dp(8),0);
         EditText model=new EditText(this); model.setHint("Модель Groq"); model.setSingleLine(true); model.setText(prefs.getString("model",DEFAULT_MODEL)); box.addView(model);
         EditText key=new EditText(this); key.setHint("Groq API key"); key.setSingleLine(true); key.setInputType(129); key.setText(prefs.getString("key","")); box.addView(key);
-        new AlertDialog.Builder(this).setTitle("Настройки Gemini").setMessage("Вставь ключ из Google AI Studio. Ключ хранится на этом устройстве.").setView(box).setPositiveButton("Сохранить",(d,w)->{
+        new AlertDialog.Builder(this).setTitle("Настройки Groq").setMessage("Вставь ключ из Groq Console. Ключ хранится на этом устройстве.").setView(box).setPositiveButton("Сохранить",(d,w)->{
             String m=model.getText().toString().trim(); if(m.isEmpty()) m=DEFAULT_MODEL;
             prefs.edit().putString("model",m).putString("key",key.getText().toString().trim()).apply();
             Toast.makeText(this,"Настройки Groq сохранены",Toast.LENGTH_SHORT).show();
