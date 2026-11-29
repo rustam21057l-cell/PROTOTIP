@@ -55,6 +55,8 @@ public class MainActivity extends Activity {
     static class Chat {
         String title;
         ArrayList<JSONObject> history = new ArrayList<>();
+        // Последние вложения доступны для уточняющих вопросов в этом чате.
+        ArrayList<JSONObject> contextParts = new ArrayList<>();
         Chat(String t) { title=t; }
     }
 
@@ -470,6 +472,7 @@ public class MainActivity extends Activity {
     }
 
     void processAttachment(Uri uri) {
+        final int targetChat = activeChat;
         Toast.makeText(this,"Обрабатываю файл…",Toast.LENGTH_SHORT).show();
         executor.execute(() -> {
             try {
@@ -485,14 +488,20 @@ public class MainActivity extends Activity {
                     r.setDataSource(this,uri);
                     String d=r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                     long ms=d==null?0:Long.parseLong(d);
-                    long[] times={0,Math.max(0,ms/3),Math.max(0,(ms*2)/3)};
+                    long[] times={0,Math.max(0,ms/10),Math.max(0,ms/3),Math.max(0,ms/2),Math.max(0,(ms*9)/10)};
+                    StringBuilder frameTimes=new StringBuilder();
                     for(long t:times) {
                         Bitmap frame=r.getFrameAtTime(t*1000,MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-                        if(frame!=null) { addImagePart(parts,bitmapBytes(frame)); frame.recycle(); }
+                        if(frame!=null) {
+                            addImagePart(parts,bitmapBytes(frame));
+                            frame.recycle();
+                            if(frameTimes.length()>0) frameTimes.append(", ");
+                            frameTimes.append(String.format(Locale.US,"%.1f",t/1000.0)).append(" сек.");
+                        }
                     }
                     r.release();
                     if(parts.isEmpty()) throw new Exception("Не удалось прочитать кадры видео");
-                    JSONObject note=new JSONObject(); note.put("type","text"); note.put("text","Это кадры видео «"+name+"» (начало, 1/3 и 2/3). Проанализируй последовательность событий.");
+                    JSONObject note=new JSONObject(); note.put("type","text"); note.put("text","Это последовательность из "+parts.size()+" кадров видео «"+name+"», длительность примерно "+String.format(Locale.US,"%.1f",ms/1000.0)+" сек. Времена кадров: "+frameTimes+". Внимательно определи реальные объекты и действия по изображениям. Не угадывай и не отрицай наличие объекта без оснований. Если кадры недостаточны, честно скажи об этом.");
                     parts.add(0,note);
                 } else if(mime.equals("application/pdf") || lower.endsWith(".pdf")) {
                     ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(uri,"r");
@@ -517,6 +526,9 @@ public class MainActivity extends Activity {
                     JSONObject p=new JSONObject(); p.put("type","text"); p.put("text","Текст документа Word «"+name+"»:\n"+text); parts.add(p);
                 } else throw new Exception("Формат пока не поддерживается");
                 runOnUiThread(() -> {
+                    if(targetChat >= 0 && targetChat < chats.size()) {
+                        chats.get(targetChat).contextParts.addAll(parts);
+                    }
                     pendingParts.addAll(parts); pendingNames.add(name);
                     Toast.makeText(this,"Добавлено: "+name,Toast.LENGTH_SHORT).show();
                 });
@@ -582,11 +594,16 @@ public class MainActivity extends Activity {
         String s=input.getText().toString().trim();
         if(s.isEmpty() && pendingParts.isEmpty()) return;
         if(s.isEmpty()) s="Проанализируй прикреплённые файлы.";
-        final ArrayList<JSONObject> attachmentParts=new ArrayList<>(pendingParts);
         final ArrayList<String> attachmentNames=new ArrayList<>(pendingNames);
-        pendingParts.clear(); pendingNames.clear();
         final int chatIndex=activeChat;
         final Chat chat=chats.get(chatIndex);
+        if(!pendingParts.isEmpty()) {
+            chat.contextParts.clear();
+            chat.contextParts.addAll(pendingParts);
+        }
+        // Keep the latest file/video context available for follow-up questions.
+        final ArrayList<JSONObject> attachmentParts=new ArrayList<>(chat.contextParts);
+        pendingParts.clear(); pendingNames.clear();
         input.setText("");
         if(chat.history.isEmpty()) {
             String title=s.length()>24?s.substring(0,24)+"…":s;
