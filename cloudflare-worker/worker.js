@@ -32,13 +32,13 @@ export default {
         let content = m?.content ?? "";
         if (Array.isArray(content)) {
           content = content.filter(p => p && (p.type === "text" || p.type === "image_url")).map(p => {
-            if (p.type === "text") return {type:"text", text:String(p.text || "").slice(0,6000)};
+            if (p.type === "text") return {type:"text", text:String(p.text || "").slice(0,4000)};
             const url = p.image_url?.url || "";
             if (!url.startsWith("data:image/") || url.length > 6500000) return null;
             return {type:"image_url", image_url:{url}};
           }).filter(Boolean);
         } else {
-          content = String(content).slice(0,6000);
+          content = String(content).slice(0,4000);
         }
         return {
           role: m && ["system","user","assistant"].includes(m.role) ? m.role : "user",
@@ -54,7 +54,7 @@ export default {
           content: "Ты анализируешь изображения, прикреплённые пользователем. Если передано несколько кадров, воспринимай их как последовательность видео по порядку. Отвечай только на основании видимого содержимого. Внимательно проверяй объекты и действия на каждом кадре. Не утверждай, что не имеешь доступа к файлу: изображения уже переданы тебе. Если изображение или кадры не позволяют уверенно определить объект, честно скажи, что именно неразборчиво. Учитывай уточнения пользователя и перепроверь кадры, а не спорь автоматически."
         });
       }
-      const modeSettings = {simple:{max_tokens:220,instruction:"Отвечай кратко: обычно 1–3 предложения. Не добавляй лишних подробностей."},medium:{max_tokens:800,instruction:"Отвечай обычной подробностью: достаточно объяснений, но без лишней воды."},large:{max_tokens:1600,instruction:"Отвечай подробно: раскрывай тему, добавляй шаги и примеры, если это полезно."}};
+      const modeSettings = {simple:{max_tokens:180,instruction:"Отвечай кратко: обычно 1–3 предложения. Не добавляй лишних подробностей."},medium:{max_tokens:600,instruction:"Отвечай обычной подробностью: достаточно объяснений, но без лишней воды."},large:{max_tokens:1200,instruction:"Отвечай подробно: раскрывай тему, добавляй шаги и примеры, если это полезно."}};
       messages.unshift({role:"system",content:modeSettings[mode].instruction});
       const options = {messages, max_tokens:modeSettings[mode].max_tokens};
       if (hasImages) options.reasoning_effort = "low";
