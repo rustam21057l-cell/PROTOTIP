@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.content.*;
+import android.net.Uri;
 import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
 import android.speech.RecognizerIntent;
@@ -163,6 +164,57 @@ public class MainActivity extends Activity {
         setContentView(root);
         setupSpinner();
         showChat();
+        checkForUpdates();
+    }
+
+    void checkForUpdates() {
+        executor.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL("https://raw.githubusercontent.com/rustam21057l-cell/PROTOTIP/main/version.json");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                if (connection.getResponseCode() != 200) return;
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try (InputStream stream = connection.getInputStream()) {
+                    byte[] buffer = new byte[2048]; int count;
+                    while ((count = stream.read(buffer)) != -1) out.write(buffer, 0, count);
+                }
+                JSONObject info = new JSONObject(new String(out.toByteArray(), "UTF-8"));
+                String latest = info.optString("latestVersion", "");
+                String updateUrl = info.optString("updateUrl", "https://rustam21057l-cell.github.io/PROTOTIP/");
+                String installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                if (latest.isEmpty() || compareVersions(latest, installed) <= 0) return;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Доступна новая версия PROTOTIP")
+                        .setMessage("Установлена версия " + installed + ". Доступна версия " + latest + ". Обнови приложение, чтобы пользоваться новыми возможностями.")
+                        .setPositiveButton("Скачать обновление", (dialog, which) -> {
+                            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl))); }
+                            catch (Exception e) { Toast.makeText(MainActivity.this, "Не удалось открыть сайт", Toast.LENGTH_LONG).show(); }
+                        })
+                        .setNegativeButton("Позже", (dialog, which) -> {})
+                        .setCancelable(false)
+                        .show();
+                });
+            } catch (Exception ignored) {
+                // Не мешаем запуску приложения, если интернет недоступен.
+            } finally { if (connection != null) connection.disconnect(); }
+        });
+    }
+
+    int compareVersions(String first, String second) {
+        try {
+            String[] a = first.split("\\."); String[] b = second.split("\\.");
+            for (int i=0; i<Math.max(a.length,b.length); i++) {
+                int x = i<a.length ? Integer.parseInt(a[i].replaceAll("[^0-9].*$","")) : 0;
+                int y = i<b.length ? Integer.parseInt(b[i].replaceAll("[^0-9].*$","")) : 0;
+                if (x != y) return Integer.compare(x,y);
+            }
+        } catch (Exception ignored) {}
+        return first.compareTo(second);
     }
 
     void loadChats() {
