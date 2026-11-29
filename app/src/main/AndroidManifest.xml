@@ -4,10 +4,16 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="PROTOTIP" android:icon="@drawable/ic_prototip" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
         <activity android:name=".MainActivity" android:exported="false"/>
-        <activity android:name=".RemoteActivity" android:exported="true">
+        <activity android:name=".RemoteActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="prototip" android:host="login-callback" />
             </intent-filter>
         </activity>
     </application>
