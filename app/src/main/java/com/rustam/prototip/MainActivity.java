@@ -7,6 +7,18 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.content.*;
 import android.net.Uri;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
+import android.graphics.pdf.PdfRenderer;
+import android.os.ParcelFileDescriptor;
+import android.util.Base64;
+import android.util.Xml;
+import org.xmlpull.v1.XmlPullParser;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
 import android.speech.RecognizerIntent;
@@ -32,6 +44,9 @@ public class MainActivity extends Activity {
     SharedPreferences prefs;
     SpeechRecognizer speechRecognizer;
     static final int REQUEST_AUDIO = 701;
+    static final int REQUEST_ATTACH = 702;
+    ArrayList<JSONObject> pendingParts = new ArrayList<>();
+    ArrayList<String> pendingNames = new ArrayList<>();
 
     static final String WORKER_URL = "https://prototip-ai.rustam21057l.workers.dev/";
     final int BG = 0xff10121b, PANEL = 0xff1b1e2b, TEXT = 0xfff4f5fb;
@@ -145,6 +160,14 @@ public class MainActivity extends Activity {
         input.setPadding(dp(5),dp(10),dp(5),dp(10));
         input.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
         bar.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+
+        TextView attach = label("＋",27,Color.WHITE,true);
+        attach.setGravity(Gravity.CENTER);
+        attach.setBackground(shape(0xff34394d,22));
+        LinearLayout.LayoutParams attachLp = new LinearLayout.LayoutParams(dp(42),dp(44));
+        attachLp.rightMargin=dp(5);
+        bar.addView(attach,attachLp);
+        attach.setOnClickListener(v -> chooseAttachment());
 
         TextView mic = label("🎤",21,Color.WHITE,true);
         mic.setGravity(Gravity.CENTER);
@@ -416,9 +439,152 @@ public class MainActivity extends Activity {
         }
     }
 
+    void chooseAttachment() {
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*","application/pdf","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        startActivityForResult(intent,REQUEST_ATTACH);
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode!=REQUEST_ATTACH || resultCode!=RESULT_OK || data==null) return;
+        ArrayList<Uri> uris=new ArrayList<>();
+        if(data.getClipData()!=null) {
+            for(int i=0;i<data.getClipData().getItemCount();i++) uris.add(data.getClipData().getItemAt(i).getUri());
+        } else if(data.getData()!=null) uris.add(data.getData());
+        for(Uri uri:uris) processAttachment(uri);
+    }
+
+    String displayName(Uri uri) {
+        String name="Файл";
+        try(Cursor cur=getContentResolver().query(uri,null,null,null,null)) {
+            if(cur!=null && cur.moveToFirst()) {
+                int i=cur.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if(i>=0) name=cur.getString(i);
+            }
+        } catch(Exception ignored) {}
+        return name;
+    }
+
+    void processAttachment(Uri uri) {
+        Toast.makeText(this,"Обрабатываю файл…",Toast.LENGTH_SHORT).show();
+        executor.execute(() -> {
+            try {
+                String name=displayName(uri);
+                String mime=getContentResolver().getType(uri);
+                if(mime==null) mime="";
+                String lower=name.toLowerCase(Locale.ROOT);
+                ArrayList<JSONObject> parts=new ArrayList<>();
+                if(mime.startsWith("image/")) {
+                    addImagePart(parts,readImage(uri));
+                } else if(mime.startsWith("video/")) {
+                    MediaMetadataRetriever r=new MediaMetadataRetriever();
+                    r.setDataSource(this,uri);
+                    String d=r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                    long ms=d==null?0:Long.parseLong(d);
+                    long[] times={0,Math.max(0,ms/3),Math.max(0,(ms*2)/3)};
+                    for(long t:times) {
+                        Bitmap frame=r.getFrameAtTime(t*1000,MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        if(frame!=null) { addImagePart(parts,bitmapBytes(frame)); frame.recycle(); }
+                    }
+                    r.release();
+                    if(parts.isEmpty()) throw new Exception("Не удалось прочитать кадры видео");
+                    JSONObject note=new JSONObject(); note.put("type","text"); note.put("text","Это кадры видео «"+name+"» (начало, 1/3 и 2/3). Проанализируй последовательность событий.");
+                    parts.add(0,note);
+                } else if(mime.equals("application/pdf") || lower.endsWith(".pdf")) {
+                    ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(uri,"r");
+                    PdfRenderer renderer=new PdfRenderer(fd);
+                    int pages=Math.min(renderer.getPageCount(),3);
+                    for(int i=0;i<pages;i++) {
+                        PdfRenderer.Page page=renderer.openPage(i);
+                        int w=Math.min(1000,page.getWidth()), h=Math.max(1,page.getHeight()*w/page.getWidth());
+                        Bitmap bmp=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+                        bmp.eraseColor(Color.WHITE);
+                        page.render(bmp,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                        addImagePart(parts,bitmapBytes(bmp)); bmp.recycle(); page.close();
+                    }
+                    renderer.close(); fd.close();
+                    JSONObject note=new JSONObject(); note.put("type","text"); note.put("text","Прочитай и проанализируй PDF «"+name+"». Показаны первые "+pages+" страницы.");
+                    parts.add(0,note);
+                } else if(mime.startsWith("text/") || lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".csv")) {
+                    String text=new String(readAll(uri,120000),"UTF-8");
+                    JSONObject p=new JSONObject(); p.put("type","text"); p.put("text","Содержимое файла «"+name+"»:\n"+text); parts.add(p);
+                } else if(lower.endsWith(".docx")) {
+                    String text=readDocx(uri);
+                    JSONObject p=new JSONObject(); p.put("type","text"); p.put("text","Текст документа Word «"+name+"»:\n"+text); parts.add(p);
+                } else throw new Exception("Формат пока не поддерживается");
+                runOnUiThread(() -> {
+                    pendingParts.addAll(parts); pendingNames.add(name);
+                    Toast.makeText(this,"Добавлено: "+name,Toast.LENGTH_SHORT).show();
+                });
+            } catch(Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,"Не удалось открыть файл: "+e.getMessage(),Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    byte[] readAll(Uri uri,int limit) throws Exception {
+        try(InputStream in=getContentResolver().openInputStream(uri); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
+            byte[] b=new byte[8192]; int n,total=0;
+            while((n=in.read(b))>0) { total+=n; if(total>limit) throw new Exception("Текстовый файл больше 120 КБ"); out.write(b,0,n); }
+            return out.toByteArray();
+        }
+    }
+
+    byte[] readImage(Uri uri) throws Exception {
+        BitmapFactory.Options o=new BitmapFactory.Options(); o.inJustDecodeBounds=true;
+        try(InputStream in=getContentResolver().openInputStream(uri)) { BitmapFactory.decodeStream(in,null,o); }
+        int sample=1; while(o.outWidth/sample>1600 || o.outHeight/sample>1600) sample*=2;
+        o.inJustDecodeBounds=false; o.inSampleSize=sample;
+        try(InputStream in=getContentResolver().openInputStream(uri)) {
+            Bitmap b=BitmapFactory.decodeStream(in,null,o);
+            if(b==null) throw new Exception("Не удалось прочитать фото");
+            byte[] bytes=bitmapBytes(b); b.recycle(); return bytes;
+        }
+    }
+
+    byte[] bitmapBytes(Bitmap b) throws Exception {
+        int max=1280; Bitmap scaled=b;
+        if(b.getWidth()>max || b.getHeight()>max) {
+            float ratio=Math.min((float)max/b.getWidth(),(float)max/b.getHeight());
+            scaled=Bitmap.createScaledBitmap(b,Math.round(b.getWidth()*ratio),Math.round(b.getHeight()*ratio),true);
+        }
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        scaled.compress(Bitmap.CompressFormat.JPEG,78,out);
+        if(scaled!=b) scaled.recycle();
+        return out.toByteArray();
+    }
+
+    void addImagePart(ArrayList<JSONObject> parts,byte[] bytes) throws Exception {
+        JSONObject p=new JSONObject(); p.put("type","image_url");
+        JSONObject url=new JSONObject(); url.put("url","data:image/jpeg;base64,"+Base64.encodeToString(bytes,Base64.NO_WRAP));
+        p.put("image_url",url); parts.add(p);
+    }
+
+    String readDocx(Uri uri) throws Exception {
+        try(ZipInputStream zip=new ZipInputStream(getContentResolver().openInputStream(uri))) {
+            ZipEntry e;
+            while((e=zip.getNextEntry())!=null) if("word/document.xml".equals(e.getName())) {
+                XmlPullParser parser=Xml.newPullParser(); parser.setInput(zip,"UTF-8");
+                StringBuilder out=new StringBuilder(); int event;
+                while((event=parser.next())!=XmlPullParser.END_DOCUMENT && out.length()<100000)
+                    if(event==XmlPullParser.START_TAG && "t".equals(parser.getName())) out.append(parser.nextText()).append(' ');
+                return out.toString();
+            }
+        }
+        throw new Exception("Не найден текст Word-документа");
+    }
+
     void sendMessage() {
         String s=input.getText().toString().trim();
-        if(s.isEmpty()) return;
+        if(s.isEmpty() && pendingParts.isEmpty()) return;
+        if(s.isEmpty()) s="Проанализируй прикреплённые файлы.";
+        final ArrayList<JSONObject> attachmentParts=new ArrayList<>(pendingParts);
+        final ArrayList<String> attachmentNames=new ArrayList<>(pendingNames);
+        pendingParts.clear(); pendingNames.clear();
         final int chatIndex=activeChat;
         final Chat chat=chats.get(chatIndex);
         input.setText("");
@@ -428,7 +594,9 @@ public class MainActivity extends Activity {
             setupSpinner();
         }
         JSONObject userMessage=new JSONObject();
-        try { userMessage.put("role","user"); userMessage.put("content",s); chat.history.add(userMessage); }
+        String shown=s;
+        if(!attachmentNames.isEmpty()) shown+="\n[Файлы: "+android.text.TextUtils.join(", ",attachmentNames)+"]";
+        try { userMessage.put("role","user"); userMessage.put("content",shown); chat.history.add(userMessage); }
         catch(Exception ignored) {}
         saveChats();
         showChat();
@@ -462,7 +630,16 @@ public class MainActivity extends Activity {
                 requestMessages.put(systemMemory);
             }
             int start=Math.max(0,chat.history.size()-30);
-            for(int i=start;i<chat.history.size();i++) requestMessages.put(new JSONObject(chat.history.get(i).toString()));
+            for(int i=start;i<chat.history.size();i++) {
+                JSONObject item=new JSONObject(chat.history.get(i).toString());
+                if(i==chat.history.size()-1 && !attachmentParts.isEmpty()) {
+                    JSONArray content=new JSONArray();
+                    JSONObject prompt=new JSONObject(); prompt.put("type","text"); prompt.put("text",s); content.put(prompt);
+                    for(JSONObject part:attachmentParts) content.put(part);
+                    item.put("content",content);
+                }
+                requestMessages.put(item);
+            }
         } catch(Exception ignored) {}
 
         executor.execute(() -> {
