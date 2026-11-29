@@ -1,0 +1,30 @@
+name: Publish PROTOTIP APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-apk.yml"
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download successful voice-input APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: PROTOTIP-debug-apk
+          path: release-files
+          repository: rustam21057l-cell/PROTOTIP
+          run-id: 46281665527
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish public GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1
+          name: PROTOTIP 1.0.1 — Voice input
+          body: |
+            PROTOTIP Android app update.
+            Includes Russian voice input and microphone permission request.
+          files: release-files/**/*.apk
+          fail_on_unmatched_files: true
