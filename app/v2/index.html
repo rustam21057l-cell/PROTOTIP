@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101218">
+<meta name="description" content="PROTOTIP — ИИ-помощник">
+<title>PROTOTIP</title>
+<style>
+:root{color-scheme:dark;--bg:#101218;--panel:#171a22;--panel2:#20242e;--text:#f4f5f8;--muted:#a0a6b3;--line:#292e39;--accent:#7b8cff;--user:#29344f;--bot:#1b2029}
+:root.light{color-scheme:light;--bg:#fff;--panel:#f7f8fa;--panel2:#eceff4;--text:#20232b;--muted:#687080;--line:#e1e4e9;--accent:#5368db;--user:#e8edff;--bot:#f6f7f9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;height:100dvh;overflow:hidden}
+button,textarea{font:inherit}button{cursor:pointer;color:inherit;border:0}#app{height:100%;display:flex}.sidebar{width:280px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px;flex-shrink:0;z-index:5}.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:17px;padding:8px 6px 18px}.logo{width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#9b83ff,#527fff);display:grid;place-items:center;color:white;font-size:20px}.new{width:100%;padding:11px 13px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px}.section{font-size:11px;letter-spacing:.1em;color:var(--muted);padding:22px 8px 8px}.history{overflow:auto;flex:1}.chatitem{width:100%;padding:10px 11px;text-align:left;background:transparent;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.chatitem.active,.chatitem:hover{background:var(--panel2);color:var(--text)}.sidebottom{display:grid;gap:8px}.sidebottom button{background:transparent;text-align:left;padding:10px;border-radius:9px;color:var(--muted)}.sidebottom button:hover{background:var(--panel2);color:var(--text)}
+.main{min-width:0;flex:1;display:flex;flex-direction:column}.top{height:60px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line)}.topname{font-weight:650;flex:1}.iconbtn{width:38px;height:38px;border-radius:11px;background:transparent;color:var(--muted);font-size:19px}.iconbtn:hover{background:var(--panel2);color:var(--text)}#messages{flex:1;overflow:auto;padding:28px 18px 22px}.welcome{max-width:680px;margin:12vh auto 0;text-align:center}.welcome .biglogo{width:58px;height:58px;margin:0 auto 18px;border-radius:20px;background:linear-gradient(135deg,#9b83ff,#527fff);display:grid;place-items:center;color:white;font-size:30px}.welcome h1{font-size:27px;margin:0 0 8px}.welcome p{color:var(--muted);margin:0}.suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:25px}.suggestions button{border:1px solid var(--line);background:var(--panel);padding:9px 13px;border-radius:20px;color:var(--muted);font-size:13px}
+.message{max-width:780px;margin:0 auto 22px;display:flex;gap:12px;align-items:flex-start}.avatar{width:30px;height:30px;flex:0 0 30px;border-radius:10px;background:linear-gradient(135deg,#9b83ff,#527fff);display:grid;place-items:center;color:white;font-weight:700}.bubble{min-width:0;max-width:100%;padding:10px 14px;border-radius:15px;background:var(--bot);white-space:pre-wrap;overflow-wrap:anywhere}.message.user{justify-content:flex-end}.message.user .bubble{background:var(--user)}.message.user .avatar{display:none}.attachment{display:block;max-width:min(280px,100%);max-height:240px;object-fit:contain;border-radius:10px;margin-top:8px}
+.composerwrap{padding:10px 18px max(12px,env(safe-area-inset-bottom));}.composer{max-width:790px;margin:auto;border:1px solid var(--line);background:var(--panel);border-radius:22px;padding:9px 10px 9px 14px;display:flex;align-items:flex-end;gap:8px;box-shadow:0 6px 28px #0000000c}.composer textarea{flex:1;resize:none;max-height:130px;min-height:28px;border:0;outline:0;background:transparent;color:var(--text);padding:5px 0}.composer textarea::placeholder{color:var(--muted)}.send{width:38px;height:38px;border-radius:13px;background:var(--accent);color:white;font-size:20px}.send:disabled{opacity:.45}.hint{text-align:center;color:var(--muted);font-size:11px;margin:8px 0 0}.filelabel{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;color:var(--muted);font-size:22px;cursor:pointer}.filelabel:hover{background:var(--panel2)}#file{display:none}.mobileonly{display:none}
+@media(max-width:720px){.sidebar{position:fixed;inset:0 auto 0 0;transform:translateX(-105%);transition:transform .2s;width:min(300px,85vw);box-shadow:18px 0 60px #0005}.sidebar.open{transform:translateX(0)}.mobileonly{display:inline-grid}.top{padding:0 12px}#messages{padding:20px 12px}.composerwrap{padding-left:10px;padding-right:10px}.welcome{margin-top:10vh}.welcome h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div id="app">
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="logo">✦</div><span>PROTOTIP</span></div>
+ <button class="new" id="newChat">＋ Новый чат</button>
+ <div class="section">ИСТОРИЯ</div><div class="history" id="history"></div>
+ <div class="sidebottom">
+  <button id="theme">◐ Сменить тему</button>
+  <button id="legacy">↩ Старый интерфейс</button>
+ </div>
+</aside>
+<main class="main">
+ <header class="top">
+  <button class="iconbtn mobileonly" id="menu" aria-label="Меню">☰</button>
+  <div class="topname">Новый разговор</div>
+  <button class="iconbtn" id="themeTop" aria-label="Сменить тему">◐</button>
+ </header>
+ <section id="messages">
+  <div class="welcome" id="welcome"><div class="biglogo">✦</div><h1>Чем займёмся?</h1><p>Задай вопрос, прикрепи изображение или продиктуй сообщение.</p>
+   <div class="suggestions"><button data-prompt="Объясни мне что-нибудь интересное">Узнать новое</button><button data-prompt="Помоги придумать идею">Придумать идею</button><button data-prompt="Помоги с программированием">Программирование</button></div>
+  </div>
+ </section>
+ <div class="composerwrap">
+  <div class="composer">
+   <label class="filelabel" for="file" title="Прикрепить фото или текстовый файл">＋</label><input id="file" type="file" accept="image/*,.txt,.md,.csv,text/plain,text/markdown,text/csv">
+   <textarea id="input" rows="1" placeholder="Спросите что-нибудь..."></textarea>
+   <button class="iconbtn" id="mic" title="Голосовой ввод">🎙</button>
+   <button class="send" id="send" title="Отправить">↑</button>
+  </div>
+  <div class="hint">PROTOTIP может ошибаться. Не отправляй личные данные и пароли.</div>
+ </div>
+</main>
+</div>
+<script>
+const API="https://prototip-ai.rustam21057l-cell.workers.dev/";
+const $=id=>document.getElementById(id);
+let chats=JSON.parse(localStorage.getItem("pt_chats")||"[]"),active=Number(localStorage.getItem("pt_active")||0),attachment=null,busy=false;
+if(!chats.length){chats=[{title:"Новый чат",messages:[]}];active=0}
+function persist(){localStorage.setItem("pt_chats",JSON.stringify(chats));localStorage.setItem("pt_active",String(active))}
+function current(){return chats[active]}
+function renderHistory(){const el=$("history");el.innerHTML="";chats.forEach((c,i)=>{const b=document.createElement("button");b.className="chatitem"+(i===active?" active":"");b.textContent=c.title;b.onclick=()=>{active=i;persist();render();$("sidebar").classList.remove("open")};el.append(b)})}
+function render(){renderHistory();const area=$("messages");area.innerHTML="";$("welcome").style.display=current().messages.length?"none":"block";if(!current().messages.length)area.append($("welcome"));current().messages.forEach(m=>{const row=document.createElement("div");row.className="message "+(m.role==="user"?"user":"assistant");if(m.role!=="user"){const av=document.createElement("div");av.className="avatar";av.textContent="✦";row.append(av)}const b=document.createElement("div");b.className="bubble";b.textContent=m.content||"";if(m.fileName){const f=document.createElement("div");f.textContent="📎 "+m.fileName;b.append(f)}row.append(b);area.append(row)});$("topname").textContent=current().title;area.scrollTop=area.scrollHeight}
+function newChat(){chats.push({title:"Новый чат",messages:[]});active=chats.length-1;persist();render()}
+function addMessage(role,content,fileName){current().messages.push({role,content,fileName:fileName||""});if(role==="user"&&current().messages.filter(x=>x.role==="user").length===1)current().title=(content||fileName||"Новый чат").slice(0,27);persist();render()}
+async function send(){if(busy)return;let text=$("input").value.trim();if(!text&&!attachment)return;if(!text&&attachment)text="Проанализируй прикреплённый файл.";const file=attachment;attachment=null;$("file").value="";$("input").value="";resize();addMessage("user",text,file?.name);busy=true;$("send").disabled=true;addMessage("assistant","Думаю…");const history=current().messages.slice(0,-1).slice(-20);let messages=history.map(m=>({role:m.role,content:m.content}));let last={role:"user",content:text};if(file){if(file.type.startsWith("image/")){const data=await readData(file);last.content=[{type:"text",text:text},{type:"image_url",image_url:{url:data}}]}else if(file.size<=120000){last.content=text+"\n\nСодержимое файла "+file.name+":\n"+await file.text()}else{last.content=text+"\nФайл слишком большой для обработки."}}messages.push(last);try{const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages})});const data=await res.json();if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);const answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";current().messages[current().messages.length-1]={role:"assistant",content:answer};persist();render()}catch(e){current().messages[current().messages.length-1]={role:"assistant",content:"Не удалось связаться с сервером: "+e.message};persist();render()}finally{busy=false;$("send").disabled=false}}
+function readData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
+function resize(){const t=$("input");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,130)+"px"}
+$("send").onclick=send;$("input").addEventListener("input",resize);$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("newChat").onclick=newChat;$("menu").onclick=()=>$("sidebar").classList.toggle("open");$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!(f.type.startsWith("image/")||/\.(txt|md|csv)$/i.test(f.name))){alert("Пока поддерживаются изображения и текстовые файлы TXT, MD, CSV.");e.target.value="";return}attachment=f;const label=document.querySelector(".filelabel");label.textContent="✓";label.title="Прикреплён: "+f.name};function setTheme(){document.documentElement.classList.toggle("light");localStorage.setItem("pt_light",document.documentElement.classList.contains("light"))}function loadTheme(){if(localStorage.getItem("pt_light")==="true")document.documentElement.classList.add("light")}loadTheme();$("theme").onclick=setTheme;$("themeTop").onclick=setTheme;$("mic").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.startVoiceInput();else alert("Голосовой ввод доступен в приложении PROTOTIP.")};window.setVoiceText=text=>{$("input").value=($("input").value?$("input").value+" ":"")+text;resize();$("input").focus()};$("legacy").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.openLegacyChat()};document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{$("input").value=b.dataset.prompt;send()});render();
+</script>
+</body></html>
