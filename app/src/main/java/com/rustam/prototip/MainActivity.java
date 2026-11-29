@@ -187,14 +187,15 @@ public class MainActivity extends Activity {
                 JSONObject info = new JSONObject(new String(out.toByteArray(), "UTF-8"));
                 String latest = info.optString("latestVersion", "");
                 String updateUrl = info.optString("updateUrl", "https://rustam21057l-cell.github.io/PROTOTIP/");
-                if (latest.isEmpty() || compareVersions(latest, BuildConfig.VERSION_NAME) <= 0) return;
+                String installedVersion = getInstalledVersion();
+                if (latest.isEmpty() || compareVersions(latest, installedVersion) <= 0) return;
                 String dismissed = prefs.getString("dismissedUpdateVersion", "");
                 if (latest.equals(dismissed)) return;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     new AlertDialog.Builder(MainActivity.this)
                         .setTitle("Доступна новая версия PROTOTIP")
-                        .setMessage("Установлена версия " + BuildConfig.VERSION_NAME + ". Доступна версия " + latest + ". Перейти на официальный сайт и скачать обновление?")
+                        .setMessage("Установлена версия " + installedVersion + ". Доступна версия " + latest + ". Перейти на официальный сайт и скачать обновление?")
                         .setPositiveButton("Открыть сайт", (dialog, which) -> {
                             prefs.edit().putString("dismissedUpdateVersion", latest).apply();
                             try {
@@ -213,6 +214,14 @@ public class MainActivity extends Activity {
                 if (connection != null) connection.disconnect();
             }
         });
+    }
+
+    String getInstalledVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "0.0.0";
+        }
     }
 
     int compareVersions(String first, String second) {
