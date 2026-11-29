@@ -163,6 +163,69 @@ public class MainActivity extends Activity {
         setContentView(root);
         setupSpinner();
         showChat();
+        checkForUpdates();
+    }
+
+    void checkForUpdates() {
+        executor.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL("https://raw.githubusercontent.com/rustam21057l-cell/PROTOTIP/main/version.json");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                int status = connection.getResponseCode();
+                if (status != 200) return;
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try (InputStream stream = connection.getInputStream()) {
+                    byte[] buffer = new byte[2048];
+                    int count;
+                    while ((count = stream.read(buffer)) != -1) out.write(buffer, 0, count);
+                }
+                JSONObject info = new JSONObject(new String(out.toByteArray(), "UTF-8"));
+                String latest = info.optString("latestVersion", "");
+                String updateUrl = info.optString("updateUrl", "https://rustam21057l-cell.github.io/PROTOTIP/");
+                if (latest.isEmpty() || compareVersions(latest, BuildConfig.VERSION_NAME) <= 0) return;
+                String dismissed = prefs.getString("dismissedUpdateVersion", "");
+                if (latest.equals(dismissed)) return;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Доступна новая версия PROTOTIP")
+                        .setMessage("Установлена версия " + BuildConfig.VERSION_NAME + ". Доступна версия " + latest + ". Перейти на официальный сайт и скачать обновление?")
+                        .setPositiveButton("Открыть сайт", (dialog, which) -> {
+                            prefs.edit().putString("dismissedUpdateVersion", latest).apply();
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl)));
+                            } catch (Exception e) {
+                                Toast.makeText(MainActivity.this, "Не удалось открыть сайт", Toast.LENGTH_LONG).show();
+                            }
+                        })
+                        .setNegativeButton("Позже", (dialog, which) ->
+                            prefs.edit().putString("dismissedUpdateVersion", latest).apply())
+                        .show();
+                });
+            } catch (Exception ignored) {
+                // Update check is optional; the chat should work even if the site is unavailable.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        });
+    }
+
+    int compareVersions(String first, String second) {
+        try {
+            String[] a = first.split("\\.");
+            String[] b = second.split("\\.");
+            int length = Math.max(a.length, b.length);
+            for (int i = 0; i < length; i++) {
+                int x = i < a.length ? Integer.parseInt(a[i].replaceAll("[^0-9].*$", "")) : 0;
+                int y = i < b.length ? Integer.parseInt(b[i].replaceAll("[^0-9].*$", "")) : 0;
+                if (x != y) return Integer.compare(x, y);
+            }
+        } catch (Exception ignored) {}
+        return first.compareTo(second);
     }
 
     void loadChats() {
