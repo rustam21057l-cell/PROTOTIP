@@ -78,7 +78,7 @@ const API="https://prototip-ai.rustam21057l.workers.dev/";
 const SUPABASE_URL="https://jbwwirvicrigqxacyqww.supabase.co";
 const SUPABASE_KEY="sb_publishable_-fJseg0faIDbDBM74rZUnA_sdCIIViM";
 const isNativePrototip=!!window.PrototipAndroid;
-const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:false,persistSession:true}});
+const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:!isNativePrototip,persistSession:true}});
 let cloudUser=null,cloudBusy=false,cloudTimer=null;
 const $=id=>document.getElementById(id);
 let chats=[],active=0,attachment=null,busy=false;
