@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b18">
+  <meta name="description" content="PROTOTIP — ИИ-чат для Android. Скачай приложение бесплатно.">
+  <title>PROTOTIP — твой ИИ-помощник</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;color:#f5f6ff;background:radial-gradient(ellipse at 50% 0%,#30256c 0,transparent 48%),linear-gradient(145deg,#090b18,#11152b 60%,#090b18);display:flex;flex-direction:column}
+    .wrap{width:min(920px,calc(100% - 36px));margin:auto}
+    header{padding:26px 0;display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.12em}
+    .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#9b7bff,#4b8dff);display:grid;place-items:center;font-size:21px;box-shadow:0 8px 28px #735dff55}
+    main{flex:1;display:grid;place-items:center;text-align:center;padding:56px 0 84px}
+    .pill{display:inline-flex;padding:8px 13px;border:1px solid #ffffff24;background:#ffffff0b;border-radius:999px;color:#cfc7ff;font-size:13px}
+    h1{font-size:clamp(42px,8vw,76px);line-height:1.02;letter-spacing:-.055em;margin:24px 0 18px}
+    h1 span{background:linear-gradient(90deg,#c7a8ff,#79b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lead{max-width:620px;margin:0 auto;color:#b9bfd7;font-size:clamp(16px,2.4vw,19px);line-height:1.7}
+    .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:34px 0 18px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:16px 23px;border-radius:15px;text-decoration:none;font-weight:750;transition:transform .18s,filter .18s}
+    .btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+    .primary{color:white;background:linear-gradient(100deg,#8664ff,#477fff);box-shadow:0 12px 35px #6555ef45}
+    .secondary{color:#e4e7ff;border:1px solid #ffffff27;background:#ffffff0b}
+    .note{font-size:13px;color:#929ab8}
+    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:64px;text-align:left}
+    .feature{padding:20px;border:1px solid #ffffff16;background:#ffffff08;border-radius:18px}
+    .feature b{display:block;margin:10px 0 6px}
+    .feature p{margin:0;color:#aeb5d0;font-size:14px;line-height:1.55}
+    .ico{font-size:22px}
+    footer{text-align:center;padding:24px;color:#7f88a7;font-size:12px;border-top:1px solid #ffffff12}
+    @media(max-width:650px){.features{grid-template-columns:1fr;margin-top:42px}main{padding:40px 0 56px}.btn{width:100%}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header><div class="logo">✦</div><div>PROTOTIP</div></header>
+    <main>
+      <div>
+        <div class="pill">✦ ИИ-помощник для Android</div>
+        <h1>Знакомься.<br><span>Это PROTOTIP.</span></h1>
+        <p class="lead">Твой ИИ-чат для вопросов, идей и повседневных задач. Открой приложение и начни общаться с нейросетью.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/rustam21057l-cell/PROTOTIP/releases/download/v1.0.1/app-debug.apk">↓ Скачать для Android</a>
+          <a class="btn secondary" href="https://github.com/rustam21057l-cell/PROTOTIP">О проекте на GitHub ↗</a>
+        </div>
+        <div class="note">Бесплатно · Android · APK</div>
+        <section class="features">
+          <article class="feature"><div class="ico">💬</div><b>Общение с ИИ</b><p>Задавай вопросы и получай ответы в удобном чате.</p></article>
+          <article class="feature"><div class="ico">🎙️</div><b>Голосовой ввод</b><p>Диктуй сообщения вместо набора текста.</p></article>
+          <article class="feature"><div class="ico">📚</div><b>История чатов</b><p>Возвращайся к своим прошлым разговорам на устройстве.</p></article>
+        </section>
+      </div>
+    </main>
+  </div>
+  <footer>PROTOTIP · Независимый проект</footer>
+</body>
+</html>
