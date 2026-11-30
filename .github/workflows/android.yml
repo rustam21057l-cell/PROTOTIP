@@ -4,6 +4,14 @@ on:
   pull_request:
   push:
     branches: [ "main" ]
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle"
+      - "settings.gradle"
+      - "gradle.properties"
+      - "cloudflare-worker/**"
+      - ".github/workflows/android.yml"
 permissions:
   contents: read
 jobs:
