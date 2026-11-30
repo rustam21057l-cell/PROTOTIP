@@ -98,7 +98,7 @@ footer{margin-top:28px;color:var(--muted);font-size:12px;line-height:1.7;text-al
  }
  $("loadBtn").onclick=()=>load($("trackInput").value);
  $("trackInput").addEventListener("keydown",e=>{if(e.key==="Enter")load($("trackInput").value)});
- $("searchBtn").onclick=()=>{const q=prompt("Какую песню или исполнителя ищем?");if(q&&q.trim())window.open("https://music.yandex.ru/search?text="+encodeURIComponent(q.trim()),"_blank","noopener")};
+ $("searchBtn").onclick=()=>{const q=prompt("Какую песню или исполнителя ищем?");if(q&&q.trim())window.location.assign("https://music.yandex.ru/search?text="+encodeURIComponent(q.trim()))};
  $("saveBtn").onclick=()=>{if(!current)return;const title=prompt("Название для избранного:","Мой трек");if(title===null)return;if(!favorites.some(x=>x.embed===current.embed)){favorites.unshift({url:current.url,embed:current.embed,title:title.trim().slice(0,100)||"Мой трек"});favorites=favorites.slice(0,100);persist();renderFavorites()}};
  renderFavorites();
  const params=new URLSearchParams(location.search);const track=params.get("track");if(track)load(track);
