@@ -61,7 +61,7 @@ export default {
             trackName:String(track.trackName||"").slice(0,120),
             artistName:String(track.artistName||"").slice(0,120),
             previewUrl:typeof track.previewUrl==="string"&&track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")?track.previewUrl:"",
-            trackViewUrl:typeof track.trackViewUrl==="string"&&/^https:\/\/(music|itunes)\.apple\.com\//.test(track.trackViewUrl)?track.trackViewUrl:"",
+            trackViewUrl:typeof track.trackViewUrl==="string"&&(track.trackViewUrl.startsWith("https://music.apple.com/")||track.trackViewUrl.startsWith("https://itunes.apple.com/"))?track.trackViewUrl:"",
             artworkUrl:typeof track.artworkUrl100==="string"&&track.artworkUrl100.startsWith("https://")?track.artworkUrl100:""
           }));
         };
