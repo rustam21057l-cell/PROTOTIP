@@ -42,11 +42,13 @@ footer{margin-top:28px;color:var(--muted);font-size:12px;line-height:1.7;text-al
 <header><div class="logo">♫</div><div><div class="brand">PROTOTIP</div><div class="sub">Музыкальный раздел</div></div><a class="back" href="../app/v2/">← Вернуться в чат</a></header>
 <main>
 <h1>Слушай музыку целиком</h1>
-<p class="lead">Открывай полные треки через официальный встроенный плеер Яндекс Музыки и сохраняй любимые ссылки.</p>
+<p class="lead">Найди исполнителя или песню, открой полный трек в официальном плеере и сохрани его в избранное.</p>
 <section class="panel">
- <div class="searchrow"><input id="trackInput" type="url" autocomplete="url" placeholder="Вставь ссылку на трек Яндекс Музыки"><button class="primary" id="loadBtn">Открыть трек</button></div>
- <p class="small">Чтобы найти песню, нажми «Найти музыку», выбери трек в каталоге Яндекс Музыки → «Поделиться» → скопируй ссылку и вставь её сюда. Полное воспроизведение и доступность зависят от Яндекс Музыки, региона и подписки.</p>
- <div class="actions"><button class="secondary" id="searchBtn">⌕ Найти музыку</button><button class="secondary" id="saveBtn" disabled>＋ В избранное</button></div>
+ <div class="searchrow"><input id="searchQuery" type="search" autocomplete="off" placeholder="Исполнитель или название песни"><button class="primary" id="searchBtn">⌕ Найти</button></div>
+ <p class="small">Поиск откроет каталог Яндекс Музыки. Выбери нужную песню, скопируй ссылку через «Поделиться» и вставь её ниже, чтобы включить полный официальный плеер.</p>
+ <div class="searchrow" style="margin-top:12px"><input id="trackInput" type="url" autocomplete="url" placeholder="Вставь ссылку на трек Яндекс Музыки"><button class="primary" id="loadBtn">Открыть трек</button></div>
+ <p class="small">Полное воспроизведение и доступность зависят от Яндекс Музыки, региона и подписки. PROTOTIP не скачивает и не пересылает защищённые треки как аудиофайлы.</p>
+ <div class="actions"><button class="secondary" id="saveBtn" disabled>＋ В избранное</button></div>
  <div class="playerbox" id="playerBox"><div class="empty">Выбери песню или вставь ссылку на трек, чтобы начать прослушивание.</div></div>
 </section>
 <div class="sectionhead"><h2>Избранное</h2><span class="hint" id="count">0 треков</span></div>
@@ -98,7 +100,8 @@ footer{margin-top:28px;color:var(--muted);font-size:12px;line-height:1.7;text-al
  }
  $("loadBtn").onclick=()=>load($("trackInput").value);
  $("trackInput").addEventListener("keydown",e=>{if(e.key==="Enter")load($("trackInput").value)});
- $("searchBtn").onclick=()=>{const q=prompt("Какую песню или исполнителя ищем?");if(q&&q.trim())window.location.assign("https://music.yandex.ru/search?text="+encodeURIComponent(q.trim()))};
+ $("searchBtn").onclick=()=>{const q=$("searchQuery").value.trim();if(q)window.location.assign("https://music.yandex.ru/search?text="+encodeURIComponent(q));else $("searchQuery").focus()};
+ $("searchQuery").addEventListener("keydown",e=>{if(e.key==="Enter")$("searchBtn").click()});
  $("saveBtn").onclick=()=>{if(!current)return;const title=prompt("Название для избранного:","Мой трек");if(title===null)return;if(!favorites.some(x=>x.embed===current.embed)){favorites.unshift({url:current.url,embed:current.embed,title:title.trim().slice(0,100)||"Мой трек"});favorites=favorites.slice(0,100);persist();renderFavorites()}};
  renderFavorites();
  const params=new URLSearchParams(location.search);const track=params.get("track");if(track)load(track);
