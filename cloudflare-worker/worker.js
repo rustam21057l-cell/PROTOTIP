@@ -106,37 +106,33 @@ export default {
         let imageMime = "image/png";
         let imageModel = "";
         const failures = [];
-        // Use the stable JSON-based FLUX.1 route first. FLUX.2 multipart remains a fallback.
+        // Quality-first generation: FLUX.2 dev is the main model; smaller FLUX.2 models are fallbacks.
         if (env.AI && typeof env.AI.run === "function") {
-          try {
-            const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-              prompt:qualityPrompt.slice(0,2048),
-              steps:4
+          const runMultipartModel = async (model, label) => {
+            const imageForm = new FormData();
+            imageForm.append("prompt", qualityPrompt);
+            imageForm.append("width", "1024");
+            imageForm.append("height", "1024");
+            const formResponse = new Response(imageForm);
+            const generated = await env.AI.run(model, {
+              multipart: { body: formResponse.body, contentType: formResponse.headers.get("content-type") }
             });
-            if (!generated?.image) throw new Error("FLUX.1 не вернул изображение");
+            if (!generated?.image) throw new Error(label + " не вернул изображение");
             imageBase64 = generated.image;
             imageMime = "image/png";
-            imageModel = "@cf/black-forest-labs/flux-1-schnell";
-          } catch (primaryError) {
-            const message = String(primaryError?.message || primaryError);
-            failures.push("Cloudflare FLUX.1: " + message.slice(0,220));
-            if (!/4006|used up your daily free allocation|daily free allocation|quota exceeded/i.test(message)) {
-              try {
-                const imageForm = new FormData();
-                imageForm.append("prompt",qualityPrompt);
-                imageForm.append("width","1024");
-                imageForm.append("height","1024");
-                const formResponse = new Response(imageForm);
-                const generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
-                  multipart:{body:formResponse.body,contentType:formResponse.headers.get("content-type")}
-                });
-                if (!generated?.image) throw new Error("FLUX.2 не вернул изображение");
-                imageBase64 = generated.image;
-                imageMime = "image/png";
-                imageModel = "@cf/black-forest-labs/flux-2-klein-4b";
-              } catch (fallbackError) {
-                failures.push("Cloudflare FLUX.2: " + String(fallbackError?.message || fallbackError).slice(0,220));
-              }
+            imageModel = model;
+          };
+          const models = [
+            ["@cf/black-forest-labs/flux-2-dev", "FLUX.2 dev"],
+            ["@cf/black-forest-labs/flux-2-klein-9b", "FLUX.2 Klein 9B"],
+            ["@cf/black-forest-labs/flux-2-klein-4b", "FLUX.2 Klein 4B"]
+          ];
+          for (const [model, label] of models) {
+            try {
+              await runMultipartModel(model, label);
+              if (imageBase64) break;
+            } catch (error) {
+              failures.push("Cloudflare " + label + ": " + String(error?.message || error).slice(0, 220));
             }
           }
         } else {
