@@ -8,6 +8,7 @@ Ask questions, explore ideas, work with supported attachments, and generate imag
 - **Open the AI chat:** https://rustam21057l-cell.github.io/PROTOTIP/app/v2/
 - **User guide (Russian):** https://rustam21057l-cell.github.io/PROTOTIP/guide/
 - **Android releases:** https://github.com/rustam21057l-cell/PROTOTIP/releases
+- **Promotion kit:** [PROMOTION.md](PROMOTION.md) (directory descriptions and launch copy)
 
 ## Features
 
@@ -54,6 +55,7 @@ Do not send passwords, payment details, private documents, or other sensitive in
 - **Открыть ИИ-чат:** https://rustam21057l-cell.github.io/PROTOTIP/app/v2/
 - **Руководство:** https://rustam21057l-cell.github.io/PROTOTIP/guide/
 - **Сборки Android:** https://github.com/rustam21057l-cell/PROTOTIP/releases
+- **Материалы для продвижения:** [PROMOTION.md](PROMOTION.md)
 
 ### Возможности
 
