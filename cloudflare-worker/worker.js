@@ -90,7 +90,7 @@ export default {
       if (messages.length > 12) messages.splice(0, messages.length - 12);
       const model = hasImages
         ? "@cf/qwen/qwen3.8-27b"
-        : "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
+        : "@cf/meta/llama-3.1-8b-instruct-fast";
       if (hasImages) {
         messages.unshift({
           role: "system",
