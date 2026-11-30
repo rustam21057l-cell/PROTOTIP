@@ -119,7 +119,7 @@ export default {
         // Image analysis stays on Workers AI; the external text fallbacks are not assumed to support every image payload.
         if (hasImages) throw cloudflareError;
         const providers = [
-          {name:"DeepSeek", key:env.DEEPSEEK_API_KEY, url:"https://api.deepseek.com/chat/completions", model:"deepseek-flash", extra:{thinking:{type:"disabled"}}},
+          {name:"SambaNova", key:env.SAMBANOVA_API_KEY, url:"https://api.sambanova.ai/v1/chat/completions", model:"GLM-5.3", extra:{}},
           {name:"Groq", key:env.GROQ_API_KEY, url:"https://api.groq.com/openai/v1/chat/completions", model:"openai/gpt-oss-20b", extra:{}}
         ];
         const failures = [];
@@ -188,7 +188,7 @@ export default {
       const errorMessage = String(e?.message || e);
       if (e?.code === "ALL_PROVIDERS_UNAVAILABLE") {
         return new Response(JSON.stringify({
-          error:"Cloudflare не ответил, а резервные ИИ-провайдеры не настроены или недоступны. Проверь секреты DEEPSEEK_API_KEY и GROQ_API_KEY в Cloudflare Worker.",
+          error:"Cloudflare не ответил, а резервные ИИ-провайдеры не настроены или недоступны. Проверь секреты SAMBANOVA_API_KEY и GROQ_API_KEY в Cloudflare Worker.",
           code:"ALL_PROVIDERS_UNAVAILABLE",
           providers:e?.providerFailures || []
         }), {status:503,headers});
