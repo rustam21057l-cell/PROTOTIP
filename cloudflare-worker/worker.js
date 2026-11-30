@@ -51,38 +51,52 @@ export default {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай)\s+(?:мне\s+)?(?:песню|трек|композицию|музыку)\s*/i, "").trim() || rawQuery;
         if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
-        const lookup = async country => {
-          const url = "https://itunes.apple.com/search?term="+encodeURIComponent(query)+"&entity=song&limit=8&country="+country;
-          const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(12000)});
-          if (response.status === 429) throw new Error("MUSIC_RATE_LIMIT");
-          if (!response.ok) throw new Error("MUSIC_HTTP_"+response.status);
-          const data = await response.json();
-          return (Array.isArray(data.results)?data.results:[]).slice(0,5).map(track => ({
-            trackName:String(track.trackName||"").slice(0,120),
-            artistName:String(track.artistName||"").slice(0,120),
-            previewUrl:typeof track.previewUrl==="string"&&track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")?track.previewUrl:"",
-            trackViewUrl:typeof track.trackViewUrl==="string"&&(track.trackViewUrl.startsWith("https://music.apple.com/")||track.trackViewUrl.startsWith("https://itunes.apple.com/"))?track.trackViewUrl:"",
-            artworkUrl:typeof track.artworkUrl100==="string"&&track.artworkUrl100.startsWith("https://")?track.artworkUrl100:""
-          }));
-        };
-        let results = [];
         const failures = [];
-        for (const country of ["RO","US","GB"]) {
-          try {
-            results = await lookup(country);
-            if (results.length) break;
-          } catch (error) {
-            failures.push(String(error?.message || error));
+        let results = [];
+        // Try Deezer first: it provides playable 30-second previews and avoids Apple's shared search throttle.
+        try {
+          const deezerUrl = "https://api.deezer.com/search?q="+encodeURIComponent(query)+"&limit=8";
+          const response = await fetch(deezerUrl,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+          if (!response.ok) throw new Error("DEEZER_HTTP_"+response.status);
+          const data = await response.json();
+          results = (Array.isArray(data.data)?data.data:[]).slice(0,5).map(track=>({
+            trackName:String(track.title||"").slice(0,120),
+            artistName:String(track.artist?.name||"").slice(0,120),
+            previewUrl:typeof track.preview==="string"&&track.preview.startsWith("https://")?track.preview:"",
+            trackViewUrl:typeof track.link==="string"&&track.link.startsWith("https://www.deezer.com/")?track.link:"",
+            artworkUrl:typeof track.album?.cover_medium==="string"&&track.album.cover_medium.startsWith("https://")?track.album.cover_medium:""
+          }));
+        } catch(error) {
+          failures.push(String(error?.message||error));
+        }
+        // Apple is a fallback, not the only catalog.
+        if (!results.length) {
+          for (const country of ["RO","US","GB"]) {
+            try {
+              const url="https://itunes.apple.com/search?term="+encodeURIComponent(query)+"&entity=song&limit=8&country="+country;
+              const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+              if(response.status===429) throw new Error("MUSIC_RATE_LIMIT");
+              if(!response.ok) throw new Error("MUSIC_HTTP_"+response.status);
+              const data=await response.json();
+              results=(Array.isArray(data.results)?data.results:[]).slice(0,5).map(track=>({
+                trackName:String(track.trackName||"").slice(0,120),
+                artistName:String(track.artistName||"").slice(0,120),
+                previewUrl:typeof track.previewUrl==="string"&&track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")?track.previewUrl:"",
+                trackViewUrl:typeof track.trackViewUrl==="string"&&(track.trackViewUrl.startsWith("https://music.apple.com/")||track.trackViewUrl.startsWith("https://itunes.apple.com/"))?track.trackViewUrl:"",
+                artworkUrl:typeof track.artworkUrl100==="string"&&track.artworkUrl100.startsWith("https://")?track.artworkUrl100:""
+              }));
+              if(results.length) break;
+            } catch(error) { failures.push(String(error?.message||error)); }
           }
         }
-        if (!results.length && failures.length === 3) {
-          const limited = failures.every(x => x === "MUSIC_RATE_LIMIT");
+        if (!results.length) {
+          const limited=failures.length>0&&failures.every(x=>x==="MUSIC_RATE_LIMIT");
           return new Response(JSON.stringify({
-            error:limited ? "Музыкальный каталог временно ограничил поиск. Попробуй ещё раз через минуту." : "Сервис поиска музыки временно недоступен. Попробуй ещё раз позже.",
-            code:limited ? "MUSIC_RATE_LIMIT" : "MUSIC_SEARCH_UNAVAILABLE"
-          }), {status:limited ? 429 : 502,headers});
+            error:limited?"Каталог временно ограничил поиск. Попробуй ещё раз через минуту.":"Сервисы поиска музыки временно недоступны. Попробуй позже.",
+            code:limited?"MUSIC_RATE_LIMIT":"MUSIC_SEARCH_UNAVAILABLE"
+          }),{status:limited?429:502,headers});
         }
-        return new Response(JSON.stringify({ok:true,results,source:"Apple Music previews",userQuota}), {headers});
+        return new Response(JSON.stringify({ok:true,results,source:"Deezer / Apple Music previews",userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
@@ -93,16 +107,12 @@ export default {
         let imageModel = "";
         const failures = [];
         try {
-          const imageForm = new FormData();
-          imageForm.append("prompt", qualityPrompt);
-          imageForm.append("width", "1024");
-          imageForm.append("height", "1024");
-          const imageFormResponse = new Response(imageForm);
+          // Workers AI image models accept a plain JSON object through the binding.
           generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
-            multipart: {
-              body: imageFormResponse.body,
-              contentType: imageFormResponse.headers.get("content-type")
-            }
+            prompt:qualityPrompt,
+            width:1024,
+            height:1024,
+            num_steps:20
           });
           imageModel = "@cf/black-forest-labs/flux-2-klein-4b";
           if (!generated?.image) throw new Error("FLUX.2 не вернул изображение");
@@ -114,8 +124,10 @@ export default {
           failures.push("FLUX.2: "+primaryMessage.slice(0,180));
           try {
             generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-              prompt: qualityPrompt.slice(0,2048),
-              steps: 4
+              prompt:qualityPrompt.slice(0,2048),
+              width:1024,
+              height:1024,
+              num_steps:4
             });
             imageModel = "@cf/black-forest-labs/flux-1-schnell";
             if (!generated?.image) throw new Error("FLUX.1 не вернул изображение");
