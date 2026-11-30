@@ -1,3 +1,74 @@
+const FREE_MUSIC_LICENSES = [
+  { pattern: /creativecommons\.org\/publicdomain\/zero\/1\.0/i, label: "CC0 — общественное достояние" },
+  { pattern: /creativecommons\.org\/publicdomain\/mark\/1\.0/i, label: "Public Domain Mark" },
+  { pattern: /creativecommons\.org\/licenses\/by\/(?:3\.0|4\.0)/i, label: "CC BY — с указанием автора" },
+  { pattern: /creativecommons\.org\/licenses\/by-sa\/(?:3\.0|4\.0)/i, label: "CC BY-SA — с указанием автора и сохранением лицензии" }
+];
+function allowedFreeMusicLicense(value) {
+  const url = String(value || "").trim();
+  if (!/^https?:\/\/creativecommons\.org\//i.test(url)) return null;
+  const match = FREE_MUSIC_LICENSES.find(item => item.pattern.test(url));
+  return match ? { url: url.replace(/^http:/i, "https:"), label: match.label } : null;
+}
+async function searchArchiveFreeTracks(rawQuery) {
+  const query = String(rawQuery || "").normalize("NFKC").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+  if (!query) return [];
+  const phrase = query.replace(/["\\]/g, " ").replace(/\s+/g, " ").trim();
+  const licenseTerms = [
+    "licenseurl:http*creativecommons.org/publicdomain/zero/1.0*",
+    "licenseurl:http*creativecommons.org/publicdomain/mark/1.0*",
+    "licenseurl:http*creativecommons.org/licenses/by/3.0*",
+    "licenseurl:http*creativecommons.org/licenses/by/4.0*",
+    "licenseurl:http*creativecommons.org/licenses/by-sa/3.0*",
+    "licenseurl:http*creativecommons.org/licenses/by-sa/4.0*"
+  ];
+  const params = new URLSearchParams({
+    q: "mediatype:audio AND (title:\"" + phrase + "\" OR creator:\"" + phrase + "\") AND (" + licenseTerms.join(" OR ") + ")",
+    rows: "12", page: "1", output: "json"
+  });
+  for (const field of ["identifier", "title", "creator", "licenseurl"]) params.append("fl[]", field);
+  const searchResponse = await fetch("https://archive.org/advancedsearch.php?" + params.toString(), {
+    headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(12000)
+  });
+  if (!searchResponse.ok) throw new Error("ARCHIVE_SEARCH_HTTP_" + searchResponse.status);
+  const searchData = await searchResponse.json();
+  const docs = Array.isArray(searchData?.response?.docs) ? searchData.response.docs.slice(0, 12) : [];
+  const checked = await Promise.all(docs.map(async doc => {
+    const identifier = String(doc.identifier || "");
+    if (!/^[a-zA-Z0-9._-]{1,100}$/.test(identifier)) return null;
+    try {
+      const response = await fetch("https://archive.org/metadata/" + encodeURIComponent(identifier), {
+        headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) return null;
+      const item = await response.json();
+      const metadata = item?.metadata || {};
+      if (String(metadata.mediatype || "").toLowerCase() !== "audio") return null;
+      const license = allowedFreeMusicLicense(metadata.licenseurl || doc.licenseurl);
+      if (!license) return null;
+      const files = Array.isArray(item.files) ? item.files : [];
+      const mp3 = files.find(file => {
+        const name = String(file?.name || "");
+        const size = Number(file?.size || 0);
+        return /^[^/\\]+\.mp3$/i.test(name) && size > 1024 && size <= 25 * 1024 * 1024 &&
+          !/_(?:spectrogram|thumbnail|sample)\.mp3$/i.test(name);
+      });
+      if (!mp3) return null;
+      const creators = Array.isArray(metadata.creator) ? metadata.creator.join(", ") : String(metadata.creator || "");
+      return {
+        trackName: String(metadata.title || doc.title || identifier).slice(0, 140),
+        artistName: creators.slice(0, 140),
+        audioUrl: "https://archive.org/download/" + identifier + "/" + encodeURIComponent(String(mp3.name)),
+        itemUrl: "https://archive.org/details/" + identifier,
+        licenseUrl: license.url,
+        licenseLabel: license.label,
+        fileSize: Number(mp3.size || 0),
+        duration: Number(mp3.length || 0) || null
+      };
+    } catch (_) { return null; }
+  }));
+  return checked.filter(Boolean).slice(0, 5);
+}
 export default {
   async fetch(request, env) {
     const headers = {
@@ -89,14 +160,20 @@ export default {
             } catch(error) { failures.push(String(error?.message||error)); }
           }
         }
-        if (!results.length) {
+        let freeTracks = [];
+        try {
+          freeTracks = await searchArchiveFreeTracks(query);
+        } catch (error) {
+          failures.push(String(error?.message || error).slice(0,160));
+        }
+        if (!results.length && !freeTracks.length) {
           const limited=failures.length>0&&failures.every(x=>x==="MUSIC_RATE_LIMIT");
           return new Response(JSON.stringify({
             error:limited?"Каталог временно ограничил поиск. Попробуй ещё раз через минуту.":"Сервисы поиска музыки временно недоступны. Попробуй позже.",
             code:limited?"MUSIC_RATE_LIMIT":"MUSIC_SEARCH_UNAVAILABLE"
           }),{status:limited?429:502,headers});
         }
-        return new Response(JSON.stringify({ok:true,results,source:"Deezer / Apple Music previews",userQuota}),{headers});
+        return new Response(JSON.stringify({ok:true,results,freeTracks,source:"Deezer / Apple Music + Internet Archive",userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
