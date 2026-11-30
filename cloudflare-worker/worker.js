@@ -110,7 +110,62 @@ export default {
       if (studioMode === "game") messages.unshift({role:"system",content:"Ты работаешь в режиме PROTOTIP Game Studio. Пользователь хочет получить ИГРУ, а не только советы. Сгенерируй полностью запускаемый самостоятельный HTML5-прототип игры. Ответ на русском: коротко опиши управление, затем выведи ровно один полный HTML-кодовый блок в тройных обратных кавычках с меткой html. Внутри должен быть полноценный HTML-документ с CSS и JavaScript, предпочтительно Canvas 2D; интерфейс адаптируй под телефон и ПК, добавь сенсорное управление, старт/рестарт, понятную цель и игровой цикл. Не используй внешние библиотеки, внешние URL, сетевые запросы, eval или Function. Все ресурсы должны быть встроены в файл. Для слишком большой идеи создай небольшой, но реально играбельный прототип и честно укажи, что это первая версия. Не утверждай, что код запускался или тестировался."});
       const options = {messages, max_tokens:studioMode === "game" ? 3000 : modeSettings[mode].max_tokens, temperature:0.55, top_p:0.9, repetition_penalty:1.05};
       if (hasImages) options.reasoning_effort = "low";
-      const result = await env.AI.run(model, options);
+      let result;
+      let providerUsed = "Cloudflare";
+      try {
+        if (!env.AI || typeof env.AI.run !== "function") throw new Error("Cloudflare AI binding unavailable");
+        result = await env.AI.run(model, options);
+      } catch (cloudflareError) {
+        // Image analysis stays on Workers AI; the external text fallbacks are not assumed to support every image payload.
+        if (hasImages) throw cloudflareError;
+        const providers = [
+          {name:"DeepSeek", key:env.DEEPSEEK_API_KEY, url:"https://api.deepseek.com/chat/completions", model:"deepseek-flash", extra:{thinking:{type:"disabled"}}},
+          {name:"Groq", key:env.GROQ_API_KEY, url:"https://api.groq.com/openai/v1/chat/completions", model:"openai/gpt-oss-20b", extra:{}}
+        ];
+        const failures = [];
+        let recovered = false;
+        for (const provider of providers) {
+          if (!provider.key) {
+            failures.push(provider.name + ": API key not configured");
+            continue;
+          }
+          try {
+            const upstream = await fetch(provider.url, {
+              method:"POST",
+              headers:{"Authorization":"Bearer " + provider.key, "Content-Type":"application/json", "Accept":"application/json"},
+              body:JSON.stringify({
+                model:provider.model,
+                messages,
+                max_tokens:options.max_tokens,
+                temperature:0.55,
+                top_p:0.9,
+                ...provider.extra
+              }),
+              signal:AbortSignal.timeout(60000)
+            });
+            const raw = await upstream.text();
+            let data = {};
+            try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error(provider.name + " returned invalid JSON"); }
+            if (!upstream.ok) {
+              const upstreamMessage = String(data?.error?.message || data?.message || ("HTTP " + upstream.status)).slice(0,160);
+              throw new Error(provider.name + " " + upstream.status + ": " + upstreamMessage);
+            }
+            if (!data?.choices?.[0]?.message?.content) throw new Error(provider.name + " returned an empty response");
+            result = data;
+            providerUsed = provider.name;
+            recovered = true;
+            break;
+          } catch (fallbackError) {
+            failures.push(String(fallbackError?.message || fallbackError).slice(0,200));
+          }
+        }
+        if (!recovered) {
+          const unavailable = new Error("Cloudflare failed and no fallback provider could complete the request");
+          unavailable.code = "ALL_PROVIDERS_UNAVAILABLE";
+          unavailable.providerFailures = failures;
+          throw unavailable;
+        }
+      }
       const rawNeurons = result?.usage?.neurons ?? result?.result?.usage?.neurons ?? result?.neurons;
       const callNeurons = Number(rawNeurons);
       const metered = Number.isFinite(callNeurons) && callNeurons >= 0;
@@ -126,10 +181,18 @@ export default {
         choices:[{message:{role:"assistant",content:content.trim()}}],
         usage: result?.usage ?? result?.result?.usage ?? {},
         mode,
-        quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP only; other Workers AI projects are not included"}
+        provider: providerUsed,
+        quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP Cloudflare Workers AI only; external provider usage is not included"}
       }), {headers});
     } catch (e) {
       const errorMessage = String(e?.message || e);
+      if (e?.code === "ALL_PROVIDERS_UNAVAILABLE") {
+        return new Response(JSON.stringify({
+          error:"Cloudflare не ответил, а резервные ИИ-провайдеры не настроены или недоступны. Проверь секреты DEEPSEEK_API_KEY и GROQ_API_KEY в Cloudflare Worker.",
+          code:"ALL_PROVIDERS_UNAVAILABLE",
+          providers:e?.providerFailures || []
+        }), {status:503,headers});
+      }
       if (/4006|used up your daily free allocation/i.test(errorMessage)) {
         return new Response(JSON.stringify({
           error:"Бесплатный дневной лимит Cloudflare Workers AI (10 000 нейронов) исчерпан. Попробуй снова после суточного сброса.",
