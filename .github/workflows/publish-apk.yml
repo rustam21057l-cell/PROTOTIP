@@ -1,12 +1,21 @@
-name: Publish PROTOTIP APK
+name: Build and publish PROTOTIP APK
+
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
+      - "app/**"
+      - "music/**"
+      - "gradle/**"
+      - "build.gradle"
+      - "settings.gradle"
+      - "gradle.properties"
       - ".github/workflows/publish-apk.yml"
-  workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -20,19 +29,26 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Validate remote UI JavaScript
+      - name: Validate app JavaScript and Worker
         run: |
-          sed -n '/<script>/,/<\/script>/p' app/v2/index.html | sed '1d;$d' > /tmp/prototip-ui.js
-          node --check /tmp/prototip-ui.js
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('app/v2/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No inline scripts found');
+          scripts.forEach((m, i) => fs.writeFileSync('/tmp/prototip-' + i + '.js', m[1]));
+          NODE
+          for file in /tmp/prototip-*.js; do node --check "$file"; done
+          node --check cloudflare-worker/worker.js
       - name: Build APK
         run: gradle assembleDebug
-      - name: Publish public GitHub release
+      - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.3
-          name: PROTOTIP 1.0.3
+          tag_name: v1.0.4
+          name: PROTOTIP 1.0.4
           body: |
             PROTOTIP Android app update.
-            Includes the updated remote interface.
+            Music player opens inside the app; full-track playback is provided by the official Yandex Music embed and depends on regional availability and account access.
           files: app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
