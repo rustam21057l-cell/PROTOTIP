@@ -106,35 +106,36 @@ export default {
         let imageMime = "image/png";
         let imageModel = "";
         const failures = [];
-        // Primary route: Cloudflare Workers AI. If its daily allocation is exhausted,
-        // fall back to Pollinations using a server-side secret.
+        // Use the stable JSON-based FLUX.1 route first. FLUX.2 multipart remains a fallback.
         if (env.AI && typeof env.AI.run === "function") {
           try {
-            const imageForm = new FormData();
-            imageForm.append("prompt",qualityPrompt);
-            imageForm.append("width","1024");
-            imageForm.append("height","1024");
-            const formResponse = new Response(imageForm);
-            const generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b",{
-              multipart:{body:formResponse.body,contentType:formResponse.headers.get("content-type")}
+            const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+              prompt:qualityPrompt.slice(0,2048),
+              steps:4
             });
-            if (!generated?.image) throw new Error("FLUX.2 не вернул изображение");
+            if (!generated?.image) throw new Error("FLUX.1 не вернул изображение");
             imageBase64 = generated.image;
-            imageModel = "@cf/black-forest-labs/flux-2-klein-4b";
+            imageMime = "image/png";
+            imageModel = "@cf/black-forest-labs/flux-1-schnell";
           } catch (primaryError) {
             const message = String(primaryError?.message || primaryError);
-            failures.push("Cloudflare FLUX.2: " + message.slice(0,180));
+            failures.push("Cloudflare FLUX.1: " + message.slice(0,220));
             if (!/4006|used up your daily free allocation|daily free allocation|quota exceeded/i.test(message)) {
               try {
-                const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell",{
-                  prompt:qualityPrompt.slice(0,2048),steps:4
+                const imageForm = new FormData();
+                imageForm.append("prompt",qualityPrompt);
+                imageForm.append("width","1024");
+                imageForm.append("height","1024");
+                const formResponse = new Response(imageForm);
+                const generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+                  multipart:{body:formResponse.body,contentType:formResponse.headers.get("content-type")}
                 });
-                if (!generated?.image) throw new Error("FLUX.1 не вернул изображение");
+                if (!generated?.image) throw new Error("FLUX.2 не вернул изображение");
                 imageBase64 = generated.image;
-                imageMime = "image/jpeg";
-                imageModel = "@cf/black-forest-labs/flux-1-schnell";
+                imageMime = "image/png";
+                imageModel = "@cf/black-forest-labs/flux-2-klein-4b";
               } catch (fallbackError) {
-                failures.push("Cloudflare FLUX.1: " + String(fallbackError?.message || fallbackError).slice(0,180));
+                failures.push("Cloudflare FLUX.2: " + String(fallbackError?.message || fallbackError).slice(0,220));
               }
             }
           }
