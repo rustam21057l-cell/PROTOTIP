@@ -47,11 +47,10 @@ export default {
         const qualityPrompt = prompt + "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";
         const imageForm = new FormData();
         imageForm.append("prompt", qualityPrompt);
-        imageForm.append("steps", "20");
         imageForm.append("width", "1024");
         imageForm.append("height", "1024");
         const imageFormResponse = new Response(imageForm);
-        const generated = await env.AI.run("@cf/black-forest-labs/flux-2-dev", {
+        const generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
           multipart: {
             body: imageFormResponse.body,
             contentType: imageFormResponse.headers.get("content-type")
@@ -65,7 +64,7 @@ export default {
         await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons, requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day,metered?callNeurons:0).run();
         const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
         const quota = {metered:Number(daily?.neurons||0)>0,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota"};
-        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-2-dev",quota}), {headers});
+        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-2-klein-4b",quota}), {headers});
       }
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
       const studioMode = input.studioMode === "game" ? "game" : "chat";
