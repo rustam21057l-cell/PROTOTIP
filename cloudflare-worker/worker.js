@@ -135,12 +135,20 @@ export default {
             imageModel = "@cf/black-forest-labs/flux-1-schnell";
             if (!generated?.image) throw new Error("FLUX.1 не вернул изображение");
           } catch (fallbackError) {
-            failures.push("FLUX.1: "+String(fallbackError?.message || fallbackError).slice(0,180));
+            const fallbackMessage=String(fallbackError?.message||fallbackError);
+            failures.push("FLUX.1: "+fallbackMessage.slice(0,180));
+            if(/4006|used up your daily free allocation|daily free allocation|quota exceeded/i.test(fallbackMessage)){
+              return new Response(JSON.stringify({
+                error:"Cloudflare исчерпал бесплатный дневной лимит генерации изображений (10 000 нейронов). Код и соединение исправны, но сервис не принимает новые запросы до сброса квоты или подключения платного тарифа.",
+                code:"IMAGE_DAILY_QUOTA",
+                details:failures
+              }),{status:429,headers});
+            }
             return new Response(JSON.stringify({
-              error:"Не удалось создать изображение. Основная модель и резервная модель сейчас недоступны. Попробуй ещё раз позже.",
+              error:"Генерация временно недоступна. Ошибка обеих моделей: "+failures.join(" | "),
               code:"IMAGE_GENERATION_FAILED",
               details:failures
-            }), {status:502,headers});
+            }),{status:502,headers});
           }
         }
         const rawNeurons = generated?.usage?.neurons ?? generated?.result?.usage?.neurons ?? generated?.neurons;
