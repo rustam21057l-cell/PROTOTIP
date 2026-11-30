@@ -17,6 +17,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.SslErrorHandler;
+import android.net.http.SslError;
+import android.graphics.Color;
+import android.util.Log;
 import android.widget.Toast;
 import android.view.ViewGroup;
 import java.util.ArrayList;
@@ -35,6 +39,7 @@ public class RemoteActivity extends Activity {
         super.onCreate(state);
         webView = new WebView(this);
         webView.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
+        webView.setBackgroundColor(Color.rgb(16, 18, 27));
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
         webView.getSettings().setDomStorageEnabled(true);
@@ -59,11 +64,26 @@ public class RemoteActivity extends Activity {
                 return true;
             }
             @Override public void onPageFinished(WebView view, String url) { deliverPendingAuthUrl(); }
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse response) {
+                if (request.isForMainFrame() && response.getStatusCode() >= 400) showLoadError("Сервер вернул ошибку " + response.getStatusCode() + ".");
+            }
+            @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel();
+                showLoadError("Не удалось проверить защищённое соединение. Проверь дату и время на устройстве и обнови Android System WebView.");
+            }
+            @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                showLoadError("Компонент Android System WebView остановился. Обнови его и нажми «Повторить».");
+                return true;
+            }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
-                if (request.isForMainFrame()) Toast.makeText(RemoteActivity.this, "Не удалось загрузить PROTOTIP. Проверь интернет.", Toast.LENGTH_LONG).show();
+                if (request.isForMainFrame()) showLoadError("Не удалось загрузить страницу. Проверь интернет и попробуй ещё раз.");
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
+                Log.w("PROTOTIP-WebView", message.message() + " (строка " + message.lineNumber() + ")");
+                return true;
+            }
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
@@ -80,6 +100,13 @@ public class RemoteActivity extends Activity {
         if (state == null) webView.loadUrl(APP_URL);
         else webView.restoreState(state);
         if (isAuthCallback(getIntent())) pendingAuthUrl = getIntent().getDataString();
+    }
+
+    private void showLoadError(String message) {
+        if (webView == null) return;
+        String safe = org.json.JSONObject.quote(message);
+        String html = "<!doctype html><html lang='ru'><meta name='viewport' content='width=device-width,initial-scale=1'><meta charset='utf-8'><body style='margin:0;background:#10121b;color:#f4f5fb;font:16px sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center'><main style='padding:28px;max-width:360px'><div style='font-size:30px;font-weight:700'>PROTOTIP</div><p id='msg'></p><button onclick='PrototipAndroid.retryLoad()' style='padding:13px 22px;border:0;border-radius:14px;background:#6578f5;color:white;font-size:16px'>Повторить</button></main><script>document.getElementById('msg').textContent=" + safe + ";</script></body></html>";
+        webView.loadDataWithBaseURL(APP_URL, html, "text/html", "UTF-8", null);
     }
 
     private boolean isAuthCallback(Intent intent) {
@@ -112,6 +139,7 @@ public class RemoteActivity extends Activity {
                 } else beginVoiceInput();
             });
         }
+        @JavascriptInterface public void retryLoad() { runOnUiThread(() -> { if (webView != null) webView.loadUrl(APP_URL); }); }
         @JavascriptInterface public void openLegacyChat() {
             runOnUiThread(() -> startActivity(new Intent(RemoteActivity.this, MainActivity.class)));
         }
