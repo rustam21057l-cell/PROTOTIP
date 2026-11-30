@@ -16,6 +16,27 @@ export default {
       }
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const input = await request.json();
+      if (input.action === "search-song") {
+        const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
+        const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи)\s+(?:мне\s+)?(?:песню|трек|композицию)\s*/i, "").trim() || rawQuery;
+        if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
+        const lookup = async country => {
+          const url = "https://itunes.apple.com/search?term="+encodeURIComponent(query)+"&entity=song&limit=8&country="+country;
+          const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(9000)});
+          if (!response.ok) throw new Error("Music search unavailable");
+          const data = await response.json();
+          return (Array.isArray(data.results)?data.results:[]).slice(0,5).map(track => ({
+            trackName:String(track.trackName||"").slice(0,120),
+            artistName:String(track.artistName||"").slice(0,120),
+            previewUrl:typeof track.previewUrl==="string"&&track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")?track.previewUrl:"",
+            trackViewUrl:typeof track.trackViewUrl==="string"&&/^https:\/\/(music|itunes)\.apple\.com\//.test(track.trackViewUrl)?track.trackViewUrl:"",
+            artworkUrl:typeof track.artworkUrl100==="string"&&track.artworkUrl100.startsWith("https://")?track.artworkUrl100:""
+          }));
+        };
+        let results = await lookup("RO");
+        if (!results.length) results = await lookup("US");
+        return new Response(JSON.stringify({ok:true,results,source:"Apple Music previews"}), {headers});
+      }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
         if (!prompt) return new Response(JSON.stringify({error:"Empty prompt"}), {status:400,headers});
@@ -37,6 +58,7 @@ export default {
         return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-2-dev"}), {headers});
       }
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
+      const studioMode = input.studioMode === "game" ? "game" : "chat";
       if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 30) {
         return new Response(JSON.stringify({error:"Invalid messages"}), {status:400,headers});
       }
@@ -74,7 +96,8 @@ export default {
       }
       const modeSettings = {simple:{max_tokens:180,instruction:"Отвечай кратко: обычно 1–3 предложения. Не добавляй лишних подробностей."},medium:{max_tokens:600,instruction:"Отвечай обычной подробностью: достаточно объяснений, но без лишней воды."},large:{max_tokens:1200,instruction:"Отвечай подробно: раскрывай тему, добавляй шаги и примеры, если это полезно."}};
       messages.unshift({role:"system",content:modeSettings[mode].instruction});
-      const options = {messages, max_tokens:modeSettings[mode].max_tokens, temperature:0.55, top_p:0.9, repetition_penalty:1.05};
+      if (studioMode === "game") messages.unshift({role:"system",content:"Ты работаешь в режиме PROTOTIP Game Studio. Пользователь хочет получить ИГРУ, а не только советы. Сгенерируй полностью запускаемый самостоятельный HTML5-прототип игры. Ответ на русском: коротко опиши управление, затем выведи ровно один полный HTML-кодовый блок в тройных обратных кавычках с меткой html. Внутри должен быть полноценный HTML-документ с CSS и JavaScript, предпочтительно Canvas 2D; интерфейс адаптируй под телефон и ПК, добавь сенсорное управление, старт/рестарт, понятную цель и игровой цикл. Не используй внешние библиотеки, внешние URL, сетевые запросы, eval или Function. Все ресурсы должны быть встроены в файл. Для слишком большой идеи создай небольшой, но реально играбельный прототип и честно укажи, что это первая версия. Не утверждай, что код запускался или тестировался."});
+      const options = {messages, max_tokens:studioMode === "game" ? 3000 : modeSettings[mode].max_tokens, temperature:0.55, top_p:0.9, repetition_penalty:1.05};
       if (hasImages) options.reasoning_effort = "low";
       const result = await env.AI.run(model, options);
       const rawNeurons = result?.usage?.neurons ?? result?.result?.usage?.neurons ?? result?.neurons;
