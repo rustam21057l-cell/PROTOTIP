@@ -144,6 +144,14 @@ export default {
       try {
         if (!env.AI || typeof env.AI.run !== "function") throw new Error("Cloudflare AI binding unavailable");
         result = await env.AI.run(model, options);
+        // A successful HTTP/runtime call with an empty text payload is still a provider failure.
+        // Trigger the same SambaNova -> Groq fallback instead of returning an empty answer.
+        if (!hasImages) {
+          const cloudflareContent = result?.response ?? result?.result?.response ?? result?.choices?.[0]?.message?.content ?? result?.result?.choices?.[0]?.message?.content;
+          if (typeof cloudflareContent !== "string" || !cloudflareContent.trim()) {
+            throw new Error("Cloudflare returned an empty text response");
+          }
+        }
       } catch (cloudflareError) {
         // Image analysis stays on Workers AI; the external text fallbacks are not assumed to support every image payload.
         if (hasImages) throw cloudflareError;
