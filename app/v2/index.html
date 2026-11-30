@@ -12,6 +12,7 @@
 <meta property="og:url" content="https://rustam21057l-cell.github.io/PROTOTIP/app/v2/">
 <meta property="og:type" content="website">
 <title>ИИ-чат онлайн PROTOTIP — общение с нейросетью</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/proto-mark.svg">
 <style>
 :root{color-scheme:dark;--bg:#101218;--panel:#171a22;--panel2:#20242e;--text:#f4f5f8;--muted:#a0a6b3;--line:#292e39;--accent:#7b8cff;--user:#29344f;--bot:#1b2029}
 :root.light{color-scheme:light;--bg:#fff;--panel:#f7f8fa;--panel2:#eceff4;--text:#20232b;--muted:#687080;--line:#e1e4e9;--accent:#5368db;--user:#e8edff;--bot:#f6f7f9}
@@ -232,17 +233,29 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
 .quota-note{color:var(--muted)}
 ::selection{background:#716dff77}
 
+
+/* PROTO steel identity + hidden easter eggs */
+.brand-mark{width:36px;height:36px;display:block;object-fit:contain;border-radius:11px;filter:drop-shadow(0 4px 10px #aab8ca44)}
+.welcome .biglogo,.avatar,.onboard-logo{background:transparent!important;box-shadow:none!important;overflow:hidden}
+.welcome .biglogo img{width:100%;height:100%;object-fit:contain;border-radius:18px}
+.avatar img{width:100%;height:100%;object-fit:contain;border-radius:9px}
+.onboard-logo img{width:100%;height:100%;object-fit:contain;border-radius:20px}
+.proto-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:9999;transform:translate(-50%,18px);opacity:0;pointer-events:none;padding:12px 18px;border:1px solid #aeb9c566;border-radius:14px;background:linear-gradient(145deg,#222a33,#0d1117);color:#f3f6f9;font:700 13px/1.35 system-ui;box-shadow:0 12px 36px #0009;transition:opacity .25s,transform .25s;white-space:nowrap}
+.proto-toast.show{opacity:1;transform:translate(-50%,0)}
+.proto-tap{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
 </style>
 
 <!-- Cloudflare Web Analytics -->
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"82b984d69df541d2b72e0e8a46bb2c94"}'></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"82b984d69df541d2b72e0e8a46bb2c94"}'>
+const protoToast=document.createElement("div");protoToast.className="proto-toast";protoToast.textContent="Секрет найден. ПРОТО — железный характер.";protoToast.setAttribute("role","status");document.body.append(protoToast);let protoTaps=0,protoTimer;document.querySelectorAll(".brand-mark,.welcome .biglogo").forEach(el=>{el.classList.add("proto-tap");el.addEventListener("click",()=>{protoTaps++;clearTimeout(protoTimer);if(protoTaps>=7){protoTaps=0;protoToast.classList.add("show");protoTimer=setTimeout(()=>protoToast.classList.remove("show"),2600)}else{protoTimer=setTimeout(()=>protoTaps=0,1800)}})});
+</script>
 <!-- End Cloudflare Web Analytics -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div id="app">
 <aside class="sidebar" id="sidebar">
- <div class="brand"><div class="logo">✦</div><span>PROTOTIP</span><button class="iconbtn mobileonly" id="closeMenu" aria-label="Закрыть меню" style="margin-left:auto">←</button></div>
+ <div class="brand"><img class="brand-mark proto-tap" src="../../assets/proto-mark.svg" alt="PROTO"><span>PROTOTIP</span><button class="iconbtn mobileonly" id="closeMenu" aria-label="Закрыть меню" style="margin-left:auto">←</button></div>
  <button class="new" id="newChat">＋ Новый чат</button>
  <button class="new" id="accountBtn" style="margin-top:8px">Войти через Google</button>
  <div id="accountStatus" style="padding:6px 10px;color:var(--muted);font-size:12px">История хранится на устройстве</div>
@@ -263,7 +276,7 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
   <button class="iconbtn" id="themeTop" aria-label="Сменить тему">◐</button>
  </header>
  <section id="messages">
-  <div class="welcome" id="welcome"><div class="biglogo">✦</div><h1>Чем займёмся?</h1><p>Задай вопрос, прикрепи изображение или продиктуй сообщение.</p>
+  <div class="welcome" id="welcome"><div class="biglogo proto-tap"><img src="../../assets/proto-mark.svg" alt="PROTO"></div><h1>Чем займёмся?</h1><p>Задай вопрос, прикрепи изображение или продиктуй сообщение.</p>
    <div class="suggestions"><button data-prompt="Объясни мне что-нибудь интересное">Узнать новое</button><button data-prompt="Помоги придумать идею">Придумать идею</button><button data-prompt="Помоги с программированием">Программирование</button></div>
    <section class="seo-intro"><h2>ИИ-чат PROTOTIP онлайн</h2><p>Общайся с искусственным интеллектом прямо в браузере: задавай вопросы, проси объяснить тему, придумать идею или помочь с программированием. Можно прикреплять изображения и текстовые файлы. История чатов хранится на этом устройстве.</p><p><a href="https://rustam21057l-cell.github.io/PROTOTIP/">О проекте PROTOTIP и приложении для Android</a> · <a href="https://rustam21057l-cell.github.io/PROTOTIP/guide/">Руководство по ИИ-чату</a></p>
 <h3>Частые вопросы о PROTOTIP</h3>
@@ -288,7 +301,7 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
 </div>
 
 <div class="onboard" id="onboard" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
- <div class="onboard-card"><div class="onboard-logo">✦</div><h2 id="onboardTitle">Добро пожаловать в PROTOTIP!</h2><p>Войди через Google, чтобы сохранять и синхронизировать свои чаты между устройствами.</p><button class="google-login" id="onboardGoogle"><span class="google-g">G</span> Войти через Google</button><button class="skip-login" id="onboardSkip">Пока пропустить</button><span class="onboard-note">Можно войти позже в любой момент через меню аккаунта. Без входа чаты сохраняются только на этом устройстве.</span></div>
+ <div class="onboard-card"><div class="onboard-logo"><img src="../../assets/proto-mark.svg" alt="PROTO"></div><h2 id="onboardTitle">Добро пожаловать в PROTOTIP!</h2><p>Войди через Google, чтобы сохранять и синхронизировать свои чаты между устройствами.</p><button class="google-login" id="onboardGoogle"><span class="google-g">G</span> Войти через Google</button><button class="skip-login" id="onboardSkip">Пока пропустить</button><span class="onboard-note">Можно войти позже в любой момент через меню аккаунта. Без входа чаты сохраняются только на этом устройстве.</span></div>
 </div>
 <script>
 const PROTOTIP_PERSONALITY_SYSTEM=`Ты — PROTOTIP, универсальный ИИ-помощник. Твоя манера общения должна быть максимально похожа на естественный стиль ChatGPT: умный, внимательный, дружелюбный, живой, спокойный и с хорошим чувством контекста. Не говори как робот, справочник, служба поддержки или персонаж с заранее заготовленными репликами.
@@ -371,7 +384,7 @@ function render(){renderHistory();const area=$("messages");area.innerHTML="";if(
 <details><summary>Какие файлы можно отправить?</summary><p>В онлайн-чате поддерживаются изображения и текстовые файлы TXT, MD и CSV. Максимальный размер одного файла — 4,5 МБ.</p></details>
 <details><summary>Сохраняется ли история разговоров?</summary><p>История чатов хранится в локальном хранилище браузера на этом устройстве. При очистке данных браузера она может пропасть.</p></details>
 <details><summary>Есть ли голосовой ввод?</summary><p>Голосовой ввод доступен в приложении PROTOTIP для Android. В обычном браузере эта кнопка сообщает, что функция доступна в приложении.</p></details>
-</section>`;area.append(w);w.querySelectorAll("[data-prompt]").forEach(btn=>btn.onclick=()=>{$("input").value=btn.dataset.prompt;send()})}current().messages.forEach(m=>{const row=document.createElement("div");row.className="message "+(m.role==="user"?"user":"assistant");if(m.role!=="user"){const av=document.createElement("div");av.className="avatar";av.textContent="✦";row.append(av)}const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=m.content||"";if(m.imageData){const img=document.createElement("img");img.src=m.imageData;img.alt=m.role==="user"?"Прикреплённое изображение":"Изображение, созданное PROTOTIP";img.className=m.role==="user"?"attachment":"generated-image";bubble.append(img)}if(m.fileName){const f=document.createElement("div");f.textContent="📎 "+m.fileName;bubble.append(f)}row.append(bubble);if(m.role!=="user"&&m.content&&m.content!=="Думаю…"){const cp=document.createElement("button");cp.className="copyreply";cp.textContent="Копировать ответ";cp.onclick=()=>copyText(m.content,cp);bubble.append(cp)}area.append(row)});$("topname").textContent=current().title||"Новый чат";const pin=$("pinChat");if(pin){pin.textContent=current().pinned?"★":"☆";pin.title=current().pinned?"Открепить чат":"Закрепить чат";pin.setAttribute("aria-label",pin.title)}area.scrollTop=area.scrollHeight}
+</section>`;area.append(w);w.querySelectorAll("[data-prompt]").forEach(btn=>btn.onclick=()=>{$("input").value=btn.dataset.prompt;send()})}current().messages.forEach(m=>{const row=document.createElement("div");row.className="message "+(m.role==="user"?"user":"assistant");if(m.role!=="user"){const av=document.createElement("div");av.className="avatar";av.innerHTML='<img src="../../assets/proto-mark.svg" alt="PROTO">';row.append(av)}const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=m.content||"";if(m.imageData){const img=document.createElement("img");img.src=m.imageData;img.alt=m.role==="user"?"Прикреплённое изображение":"Изображение, созданное PROTOTIP";img.className=m.role==="user"?"attachment":"generated-image";bubble.append(img)}if(m.fileName){const f=document.createElement("div");f.textContent="📎 "+m.fileName;bubble.append(f)}row.append(bubble);if(m.role!=="user"&&m.content&&m.content!=="Думаю…"){const cp=document.createElement("button");cp.className="copyreply";cp.textContent="Копировать ответ";cp.onclick=()=>copyText(m.content,cp);bubble.append(cp)}area.append(row)});$("topname").textContent=current().title||"Новый чат";const pin=$("pinChat");if(pin){pin.textContent=current().pinned?"★":"☆";pin.title=current().pinned?"Открепить чат":"Закрепить чат";pin.setAttribute("aria-label",pin.title)}area.scrollTop=area.scrollHeight}
 function newChat(){chats.push({id:crypto.randomUUID(),updatedAt:new Date().toISOString(),title:"Новый чат",messages:[]});active=chats.length-1;persist();render()}
 function copyText(value,button){const done=()=>{button.textContent="Скопировано ✓";setTimeout(()=>button.textContent="Копировать ответ",1400)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done).catch(()=>fallbackCopy(value,done))}else fallbackCopy(value,done)}function fallbackCopy(value,done){const t=document.createElement("textarea");t.value=value;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();try{document.execCommand("copy");done()}catch(e){alert("Не удалось скопировать ответ.")}t.remove()}
 function addMessage(role,content,fileName,imageData){current().messages.push({role,content,fileName:fileName||"",imageData:imageData||""});if(role==="user"&&current().messages.filter(x=>x.role==="user").length===1)current().title=(content||fileName||"Новый чат").slice(0,27);persist();render()}
