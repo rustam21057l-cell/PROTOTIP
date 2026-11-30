@@ -49,7 +49,7 @@ export default {
       const input = await request.json();
       if (input.action === "search-song") {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
-        const query = rawQuery.replace(/^(?:пожалуйста,?\\s*)?(?:найди|найти|поищи|поискать|включи|отправь|пришли|скинь|дай)\\s+(?:мне\\s+)?(?:песню|трек|композицию|музыку)\\s*/i, "").trim() || rawQuery;
+        const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай)\s+(?:мне\s+)?(?:песню|трек|композицию|музыку)\s*/i, "").trim() || rawQuery;
         if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
         const lookup = async country => {
           const url = "https://itunes.apple.com/search?term="+encodeURIComponent(query)+"&entity=song&limit=8&country="+country;
@@ -61,7 +61,7 @@ export default {
             trackName:String(track.trackName||"").slice(0,120),
             artistName:String(track.artistName||"").slice(0,120),
             previewUrl:typeof track.previewUrl==="string"&&track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")?track.previewUrl:"",
-            trackViewUrl:typeof track.trackViewUrl==="string"&&/^https:\\/\\/(music|itunes)\\.apple\\.com\\//.test(track.trackViewUrl)?track.trackViewUrl:"",
+            trackViewUrl:typeof track.trackViewUrl==="string"&&/^https:\/\/(music|itunes)\.apple\.com\//.test(track.trackViewUrl)?track.trackViewUrl:"",
             artworkUrl:typeof track.artworkUrl100==="string"&&track.artworkUrl100.startsWith("https://")?track.artworkUrl100:""
           }));
         };
@@ -88,7 +88,7 @@ export default {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
         if (!prompt) return new Response(JSON.stringify({error:"Напиши описание изображения."}), {status:400,headers});
         if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"Сервис генерации изображений не подключён.",code:"AI_BINDING_UNAVAILABLE"}), {status:503,headers});
-        const qualityPrompt = prompt + "\\n\\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";
+        const qualityPrompt = prompt + "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";
         let generated = null;
         let imageModel = "";
         const failures = [];
