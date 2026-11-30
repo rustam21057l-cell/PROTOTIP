@@ -187,18 +187,10 @@ export default {
             details:failures
           }),{status:502,headers});
         }
-        // Count only Cloudflare-reported neurons. External provider usage is not
-        // represented as Cloudflare neurons and is deliberately not misreported.
+        // The image response does not expose reliable neuron usage here.
+        // Count requests without inventing a neuron estimate for either provider.
         const day = new Date().toISOString().slice(0,10);
-        const usedNeurons = imageModel.startsWith("@cf/");
-        if (usedNeurons) {
-          const rawNeurons = null;
-          const callNeurons = Number(rawNeurons);
-          const metered = Number.isFinite(callNeurons) && callNeurons >= 0;
-          await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons, requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day,metered?callNeurons:0).run();
-        } else {
-          await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,0,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day).run();
-        }
+        await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,0,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day).run();
         const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
         const quota = {metered:false,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,scope:"Cloudflare tracked neurons only; Pollinations usage is billed separately by its provider"};
         return new Response(JSON.stringify({imageData:"data:"+imageMime+";base64,"+imageBase64,model:imageModel,quota,userQuota}),{headers});
