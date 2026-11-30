@@ -268,6 +268,22 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
 .song-card audio{grid-column:1/-1;width:100%;height:38px}
 .song-link{grid-column:1/-1;color:var(--accent);font-size:12px;text-decoration:none}
 @media(max-width:720px){.studio-preview{height:330px}.song-results{min-width:0}.modebar #gameMode,.modebar #musicMode{font-size:11px;padding:8px 9px!important}}
+
+/* PROTOTIP tool launcher */
+.capabilities-trigger{flex:0 0 auto;padding:9px 13px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:13px;background:linear-gradient(120deg,#1d4960,#373064);color:#fff;font-size:12px;font-weight:800;box-shadow:0 5px 18px #526cff22}
+.capabilities-trigger:active{transform:scale(.97)}
+.capabilities-overlay{position:fixed;inset:0;z-index:90;display:none;place-items:center;padding:18px;background:rgba(4,8,20,.76);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.capabilities-overlay.show{display:grid}
+.capabilities-panel{width:min(760px,100%);max-height:min(88dvh,820px);overflow:auto;padding:23px;border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line));border-radius:27px;background:radial-gradient(ellipse at 10% 0%,#42dfd022,transparent 42%),radial-gradient(ellipse at 100% 0%,#8c72ff22,transparent 40%),var(--panel);box-shadow:0 28px 100px #0009;animation:neonRise .2s ease-out}
+.capabilities-head{display:flex;align-items:center;gap:12px}.capabilities-headcopy{flex:1;min-width:0}.capabilities-kicker{font-size:10px;font-weight:850;letter-spacing:.16em;color:#62dfd4}.capabilities-head h2{margin:2px 0 0;font-size:24px;line-height:1.2}.capabilities-close{width:39px;height:39px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);font-size:22px;color:var(--text)}.capabilities-lead{margin:12px 0 18px;color:var(--muted);font-size:13px;line-height:1.5}
+.capabilities-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.capability-card{display:flex;align-items:flex-start;gap:12px;min-width:0;min-height:112px;padding:15px;text-align:left;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--panel2) 85%,#3a4b9b 15%),var(--panel));color:var(--text);transition:transform .15s,border-color .15s,background .15s}
+.capability-card:hover{transform:translateY(-2px);border-color:#59dfd4;background:linear-gradient(145deg,#20485c,#30295b)}
+.capability-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border-radius:14px;background:linear-gradient(135deg,#42dfd0,#588cff 58%,#a477ff);color:#081528;font-size:21px;font-weight:900}
+.capability-copy{min-width:0}.capability-title{display:block;font-weight:850;font-size:14px;line-height:1.3}.capability-desc{display:block;margin-top:5px;color:var(--muted);font-size:11px;line-height:1.45}.capability-open{display:block;margin-top:9px;color:#67ded7;font-size:10px;font-weight:800;letter-spacing:.04em}
+.capabilities-foot{margin:15px 2px 0;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:720px){.capabilities-trigger{padding:8px 9px;font-size:11px;border-radius:11px}.capabilities-panel{align-self:end;width:100%;max-height:88dvh;padding:20px 15px max(18px,env(safe-area-inset-bottom));border-radius:25px 25px 0 0}.capabilities-head h2{font-size:21px}.capabilities-grid{gap:8px}.capability-card{min-height:125px;padding:11px;gap:9px;border-radius:15px}.capability-icon{flex-basis:36px;height:36px;border-radius:12px;font-size:18px}.capability-title{font-size:12px}.capability-desc{font-size:10px}.capability-open{font-size:9px}}
+@media(max-width:370px){.capabilities-grid{grid-template-columns:1fr}.capability-card{min-height:unset}}
 </style>
 
 <!-- Cloudflare Web Analytics -->
@@ -297,6 +313,7 @@ const protoToast=document.createElement("div");protoToast.className="proto-toast
  <header class="top">
   <button class="iconbtn mobileonly" id="menu" aria-label="Меню">☰</button>
   <div class="topname" id="topname">Новый разговор</div>
+  <button class="capabilities-trigger" id="capabilitiesBtn" type="button" aria-haspopup="dialog" aria-controls="capabilitiesSheet">✦ Возможности</button>
   <button class="iconbtn" id="pinChat" aria-label="Закрепить чат" title="Закрепить чат">☆</button>
   <button class="iconbtn" id="themeTop" aria-label="Сменить тему">◐</button>
  </header>
@@ -475,5 +492,46 @@ $("imageMode").onclick=()=>{const on=$("imageMode").dataset.active!=="1";if(on){
 $("gameMode").onclick=()=>{const on=$("gameMode").dataset.active!=="1";if(on){setMode("imageMode",false);setMode("musicMode",false)}setMode("gameMode",on,"Опиши игру, которую нужно создать…");if(on)$("input").focus()};
 $("musicMode").onclick=()=>{const on=$("musicMode").dataset.active!=="1";if(on){setMode("imageMode",false);setMode("gameMode",false)}setMode("musicMode",on,"Напиши название песни или исполнителя…");if(on)$("input").focus()};
 $("send").onclick=send;$("input").addEventListener("input",resize);$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("newChat").onclick=newChat;$("searchChats").addEventListener("input",renderHistory);$("renameChat").onclick=()=>{const name=prompt("Новое название чата:",current().title);if(name&&name.trim()){current().title=name.trim().slice(0,50);persist();render()}};$("clearChat").onclick=()=>{if(confirm("Очистить сообщения в этом чате?")){current().messages=[];current().title="Новый чат";persist();render()}};$("menu").onclick=()=>$("sidebar").classList.toggle("open");$("closeMenu").onclick=()=>$("sidebar").classList.remove("open");$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!(f.type.startsWith("image/")||/\.(txt|md|csv)$/i.test(f.name))){alert("Пока поддерживаются изображения и текстовые файлы TXT, MD, CSV.");e.target.value="";return}if(f.size>4500000){alert("Файл слишком большой. Максимум 4,5 МБ.");e.target.value="";return}attachment=f;const label=document.querySelector(".filelabel");label.textContent="✓";label.title="Прикреплён: "+f.name};function setTheme(){document.documentElement.classList.toggle("light");try{localStorage.setItem("pt_light",document.documentElement.classList.contains("light"))}catch(e){console.warn("Не удалось сохранить тему",e)}}function loadTheme(){try{if(localStorage.getItem("pt_light")==="true")document.documentElement.classList.add("light")}catch(e){console.warn("Не удалось загрузить тему",e)}}loadTheme();$("theme").onclick=setTheme;$("themeTop").onclick=setTheme;$("mic").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.startVoiceInput();else alert("Голосовой ввод доступен в приложении PROTOTIP.")};window.setVoiceText=text=>{$("input").value=($("input").value?$("input").value+" ":"")+text;resize();$("input").focus()};$("legacy").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.openLegacyChat()};document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{$("input").value=b.dataset.prompt;send()});render();
+</script>
+
+<div class="capabilities-overlay" id="capabilitiesSheet" role="dialog" aria-modal="true" aria-labelledby="capabilitiesTitle">
+ <section class="capabilities-panel">
+  <div class="capabilities-head"><div class="capabilities-icon capability-icon">✦</div><div class="capabilities-headcopy"><div class="capabilities-kicker">PROTOTIP STUDIO</div><h2 id="capabilitiesTitle">Что умеет PROTOTIP</h2></div><button class="capabilities-close" id="capabilitiesClose" type="button" aria-label="Закрыть">×</button></div>
+  <p class="capabilities-lead">Выбери инструмент. Он откроется в отдельной вкладке, а текущий разговор останется на месте.</p>
+  <div class="capabilities-grid">
+   <button class="capability-card" type="button" data-open-tool="chat"><span class="capability-icon">◉</span><span class="capability-copy"><span class="capability-title">ИИ-чат</span><span class="capability-desc">Задавай вопросы, обсуждай идеи и получай объяснения.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <button class="capability-card" type="button" data-open-tool="game"><span class="capability-icon">🎮</span><span class="capability-copy"><span class="capability-title">Создание игр</span><span class="capability-desc">Опиши игру, получи код и запусти HTML5-проект.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <button class="capability-card" type="button" data-open-tool="image"><span class="capability-icon">✧</span><span class="capability-copy"><span class="capability-title">Генерация изображений</span><span class="capability-desc">Создавай картинки по текстовому описанию.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <button class="capability-card" type="button" data-open-tool="music"><span class="capability-icon">♫</span><span class="capability-copy"><span class="capability-title">Поиск музыки</span><span class="capability-desc">Ищи песни и слушай доступные аудиофрагменты.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <button class="capability-card" type="button" data-open-tool="code"><span class="capability-icon">&lt;/&gt;</span><span class="capability-copy"><span class="capability-title">Программирование</span><span class="capability-desc">Пиши код, разбирай ошибки и проси объяснить решения.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <button class="capability-card" type="button" data-open-tool="files"><span class="capability-icon">▧</span><span class="capability-copy"><span class="capability-title">Анализ фото и файлов</span><span class="capability-desc">Загружай изображения, TXT, MD и CSV для разбора.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <button class="capability-card" type="button" data-open-tool="voice"><span class="capability-icon">🎙</span><span class="capability-copy"><span class="capability-title">Голосовой ввод</span><span class="capability-desc">Надиктуй сообщение через микрофон приложения Android.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+  </div>
+  <p class="capabilities-foot">Инструменты используют возможности, уже подключённые к PROTOTIP.</p>
+ </section>
+</div>
+<script>
+(()=>{
+ const sheet=document.getElementById("capabilitiesSheet");
+ const openButton=document.getElementById("capabilitiesBtn");
+ const closeButton=document.getElementById("capabilitiesClose");
+ if(!sheet||!openButton||!closeButton)return;
+ const close=()=>{sheet.classList.remove("show");openButton.focus()};
+ openButton.addEventListener("click",()=>{sheet.classList.add("show");closeButton.focus()});
+ closeButton.addEventListener("click",close);
+ sheet.addEventListener("click",e=>{if(e.target===sheet)close()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sheet.classList.contains("show"))close()});
+ sheet.querySelectorAll("[data-open-tool]").forEach(card=>card.addEventListener("click",()=>{
+  const url=new URL(window.location.href);url.searchParams.set("tool",card.dataset.openTool);url.hash="";
+  const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener";link.style.display="none";document.body.append(link);link.click();link.remove();close();
+ }));
+ const tool=new URLSearchParams(window.location.search).get("tool");
+ const modeButtons={image:"imageMode",game:"gameMode",music:"musicMode"};
+ if(modeButtons[tool])document.getElementById(modeButtons[tool])?.click();
+ const input=document.getElementById("input");
+ if(tool==="code"){input.placeholder="Опиши задачу по программированию…";input.value="Помоги мне с программированием: ";input.focus();}
+ if(tool==="files"){input.placeholder="Прикрепи фото или файл и напиши, что нужно разобрать…";document.querySelector(".filelabel").title="Прикрепить фото или файл";}
+ if(tool==="voice"){input.placeholder="Нажми на микрофон и продиктуй сообщение…";document.getElementById("mic").title="Начать голосовой ввод";}
+})();
 </script>
 </body></html>
