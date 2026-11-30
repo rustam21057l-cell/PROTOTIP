@@ -54,6 +54,9 @@ async function searchArchiveFreeTracks(rawQuery) {
           !/_(?:spectrogram|thumbnail|sample)\.mp3$/i.test(name);
       });
       if (!mp3) return null;
+      const duration = Number(mp3.length || 0);
+      // Exclude short clips and preview fragments: only return audio files at least one minute long.
+      if (!Number.isFinite(duration) || duration < 60) return null;
       const creators = Array.isArray(metadata.creator) ? metadata.creator.join(", ") : String(metadata.creator || "");
       return {
         trackName: String(metadata.title || doc.title || identifier).slice(0, 140),
@@ -63,7 +66,7 @@ async function searchArchiveFreeTracks(rawQuery) {
         licenseUrl: license.url,
         licenseLabel: license.label,
         fileSize: Number(mp3.size || 0),
-        duration: Number(mp3.length || 0) || null
+        duration
       };
     } catch (_) { return null; }
   }));
