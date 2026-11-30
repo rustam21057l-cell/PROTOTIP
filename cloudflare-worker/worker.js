@@ -12,7 +12,9 @@ export default {
         const day = new Date().toISOString().slice(0,10);
         const row = await env.USAGE_DB.prepare("SELECT neurons, requests FROM daily_usage WHERE day = ?").bind(day).first();
         const used = Number(row?.neurons || 0);
-        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests:Number(row?.requests || 0),metered:false,remainingEstimate:null,scope:"Text chat only; image generation and other Workers AI projects are not included"}), {headers});
+        const requests = Number(row?.requests || 0);
+        const metered = used > 0;
+        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests,metered,remainingEstimate:null,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota"}), {headers});
       }
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const input = await request.json();
@@ -56,7 +58,14 @@ export default {
           }
         });
         if (!generated?.image) return new Response(JSON.stringify({error:"Image generation failed",detail:"Модель не вернула изображение"}), {status:502,headers});
-        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-2-dev"}), {headers});
+        const rawNeurons = generated?.usage?.neurons ?? generated?.result?.usage?.neurons ?? generated?.neurons;
+        const callNeurons = Number(rawNeurons);
+        const metered = Number.isFinite(callNeurons) && callNeurons >= 0;
+        const day = new Date().toISOString().slice(0,10);
+        await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons, requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day,metered?callNeurons:0).run();
+        const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
+        const quota = {metered:Number(daily?.neurons||0)>0,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota"};
+        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-2-dev",quota}), {headers});
       }
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
       const studioMode = input.studioMode === "game" ? "game" : "chat";
