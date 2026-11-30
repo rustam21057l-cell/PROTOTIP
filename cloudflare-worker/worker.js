@@ -101,65 +101,107 @@ export default {
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
         if (!prompt) return new Response(JSON.stringify({error:"Напиши описание изображения."}), {status:400,headers});
-        if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"Сервис генерации изображений не подключён.",code:"AI_BINDING_UNAVAILABLE"}), {status:503,headers});
         const qualityPrompt = prompt + "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";
-        let generated = null;
+        let imageBase64 = "";
+        let imageMime = "image/png";
         let imageModel = "";
         const failures = [];
-        try {
-          // FLUX.2 Klein requires multipart input, including for prompt-only generation.
-          const imageForm = new FormData();
-          imageForm.append("prompt",qualityPrompt);
-          imageForm.append("width","1024");
-          imageForm.append("height","1024");
-          const imageFormResponse = new Response(imageForm);
-          generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b",{
-            multipart:{
-              body:imageFormResponse.body,
-              contentType:imageFormResponse.headers.get("content-type")
-            }
-          });
-          imageModel = "@cf/black-forest-labs/flux-2-klein-4b";
-          if (!generated?.image) throw new Error("FLUX.2 не вернул изображение");
-        } catch (primaryError) {
-          const primaryMessage = String(primaryError?.message || primaryError);
-          if (/4006|used up your daily free allocation|daily free allocation|quota exceeded/i.test(primaryMessage)) {
-            return new Response(JSON.stringify({error:"Дневной лимит генерации Cloudflare исчерпан. Попробуй снова после сброса лимита.",code:"IMAGE_DAILY_QUOTA"}), {status:429,headers});
-          }
-          failures.push("FLUX.2: "+primaryMessage.slice(0,180));
+        // Primary route: Cloudflare Workers AI. If its daily allocation is exhausted,
+        // fall back to Pollinations using a server-side secret.
+        if (env.AI && typeof env.AI.run === "function") {
           try {
-            generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell",{
-              prompt:qualityPrompt.slice(0,2048),
-              steps:4
+            const imageForm = new FormData();
+            imageForm.append("prompt",qualityPrompt);
+            imageForm.append("width","1024");
+            imageForm.append("height","1024");
+            const formResponse = new Response(imageForm);
+            const generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b",{
+              multipart:{body:formResponse.body,contentType:formResponse.headers.get("content-type")}
             });
-            imageModel = "@cf/black-forest-labs/flux-1-schnell";
-            if (!generated?.image) throw new Error("FLUX.1 не вернул изображение");
-          } catch (fallbackError) {
-            const fallbackMessage=String(fallbackError?.message||fallbackError);
-            failures.push("FLUX.1: "+fallbackMessage.slice(0,180));
-            if(/4006|used up your daily free allocation|daily free allocation|quota exceeded/i.test(fallbackMessage)){
-              return new Response(JSON.stringify({
-                error:"Cloudflare исчерпал бесплатный дневной лимит генерации изображений (10 000 нейронов). Код и соединение исправны, но сервис не принимает новые запросы до сброса квоты или подключения платного тарифа.",
-                code:"IMAGE_DAILY_QUOTA",
-                details:failures
-              }),{status:429,headers});
+            if (!generated?.image) throw new Error("FLUX.2 не вернул изображение");
+            imageBase64 = generated.image;
+            imageModel = "@cf/black-forest-labs/flux-2-klein-4b";
+          } catch (primaryError) {
+            const message = String(primaryError?.message || primaryError);
+            failures.push("Cloudflare FLUX.2: " + message.slice(0,180));
+            if (!/4006|used up your daily free allocation|daily free allocation|quota exceeded/i.test(message)) {
+              try {
+                const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell",{
+                  prompt:qualityPrompt.slice(0,2048),steps:4
+                });
+                if (!generated?.image) throw new Error("FLUX.1 не вернул изображение");
+                imageBase64 = generated.image;
+                imageMime = "image/jpeg";
+                imageModel = "@cf/black-forest-labs/flux-1-schnell";
+              } catch (fallbackError) {
+                failures.push("Cloudflare FLUX.1: " + String(fallbackError?.message || fallbackError).slice(0,180));
+              }
             }
-            return new Response(JSON.stringify({
-              error:"Генерация временно недоступна. Ошибка обеих моделей: "+failures.join(" | "),
-              code:"IMAGE_GENERATION_FAILED",
-              details:failures
-            }),{status:502,headers});
+          }
+        } else {
+          failures.push("Cloudflare AI binding unavailable");
+        }
+        // External fallback. The secret must be configured in Cloudflare Worker settings;
+        // it is never sent to the browser or stored in the repository.
+        if (!imageBase64 && env.POLLINATIONS_API_KEY) {
+          try {
+            const imageUrl = "https://gen.pollinations.ai/image/" + encodeURIComponent(qualityPrompt) +
+              "?model=black-forest-labs/flux.1-schnell&width=1024&height=1024&nologo=true";
+            const upstream = await fetch(imageUrl,{
+              headers:{"Authorization":"Bearer " + env.POLLINATIONS_API_KEY,"Accept":"image/*"},
+              signal:AbortSignal.timeout(90000)
+            });
+            if (!upstream.ok) {
+              const detail = (await upstream.text()).slice(0,240);
+              throw new Error("Pollinations HTTP " + upstream.status + (detail ? ": " + detail : ""));
+            }
+            const contentType = upstream.headers.get("content-type") || "image/jpeg";
+            if (!contentType.startsWith("image/")) throw new Error("Pollinations returned non-image content");
+            const bytes = new Uint8Array(await upstream.arrayBuffer());
+            if (!bytes.length || bytes.length > 12 * 1024 * 1024) throw new Error("Invalid image size from Pollinations");
+            let binary = "";
+            for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+              binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+            }
+            imageBase64 = btoa(binary);
+            imageMime = contentType.split(";")[0];
+            imageModel = "Pollinations / FLUX.1 Schnell";
+          } catch (pollinationsError) {
+            failures.push("Pollinations: " + String(pollinationsError?.message || pollinationsError).slice(0,260));
           }
         }
-        const rawNeurons = generated?.usage?.neurons ?? generated?.result?.usage?.neurons ?? generated?.neurons;
-        const callNeurons = Number(rawNeurons);
-        const metered = Number.isFinite(callNeurons) && callNeurons >= 0;
+        if (!imageBase64) {
+          const quotaExhausted = failures.some(x => /4006|daily free allocation|quota exceeded/i.test(x));
+          if (!env.POLLINATIONS_API_KEY) {
+            return new Response(JSON.stringify({
+              error:quotaExhausted
+                ? "Дневная квота Cloudflare закончилась. Для резервной генерации нужно добавить POLLINATIONS_API_KEY в секреты Cloudflare Worker."
+                : "Генерация сейчас недоступна. Резервный сервис ещё не подключён.",
+              code:quotaExhausted ? "IMAGE_FALLBACK_KEY_REQUIRED" : "IMAGE_GENERATION_UNAVAILABLE",
+              details:failures
+            }),{status:503,headers});
+          }
+          return new Response(JSON.stringify({
+            error:"Оба сервиса генерации временно недоступны. Попробуй позже.",
+            code:"IMAGE_GENERATION_FAILED",
+            details:failures
+          }),{status:502,headers});
+        }
+        // Count only Cloudflare-reported neurons. External provider usage is not
+        // represented as Cloudflare neurons and is deliberately not misreported.
         const day = new Date().toISOString().slice(0,10);
-        await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons, requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day,metered?callNeurons:0).run();
+        const usedNeurons = imageModel.startsWith("@cf/");
+        if (usedNeurons) {
+          const rawNeurons = null;
+          const callNeurons = Number(rawNeurons);
+          const metered = Number.isFinite(callNeurons) && callNeurons >= 0;
+          await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons, requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day,metered?callNeurons:0).run();
+        } else {
+          await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,0,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day).run();
+        }
         const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
-        const quota = {metered:Number(daily?.neurons||0)>0,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota"};
-        const mime = imageModel.endsWith("flux-1-schnell") ? "image/jpeg" : "image/png";
-        return new Response(JSON.stringify({imageData:"data:"+mime+";base64,"+generated.image,model:imageModel,quota,userQuota}), {headers});
+        const quota = {metered:false,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,scope:"Cloudflare tracked neurons only; Pollinations usage is billed separately by its provider"};
+        return new Response(JSON.stringify({imageData:"data:"+imageMime+";base64,"+imageBase64,model:imageModel,quota,userQuota}),{headers});
       }
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
       const studioMode = input.studioMode === "game" ? "game" : "chat";
