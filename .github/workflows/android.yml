@@ -1,6 +1,7 @@
 name: Build PROTOTIP APK
 on:
   workflow_dispatch:
+  pull_request:
   push:
     branches: [ "main" ]
 permissions:
@@ -19,6 +20,7 @@ jobs:
         run: |
           sed -n '/<script>/,/<\/script>/p' app/v2/index.html | sed '1d;$d' > /tmp/prototip-ui.js
           node --check /tmp/prototip-ui.js
+          node --check cloudflare-worker/worker.js
       - name: Build APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
