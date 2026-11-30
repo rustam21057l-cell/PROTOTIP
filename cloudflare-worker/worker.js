@@ -107,12 +107,17 @@ export default {
         let imageModel = "";
         const failures = [];
         try {
-          // Workers AI image models accept a plain JSON object through the binding.
-          generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
-            prompt:qualityPrompt,
-            width:1024,
-            height:1024,
-            num_steps:20
+          // FLUX.2 Klein requires multipart input, including for prompt-only generation.
+          const imageForm = new FormData();
+          imageForm.append("prompt",qualityPrompt);
+          imageForm.append("width","1024");
+          imageForm.append("height","1024");
+          const imageFormResponse = new Response(imageForm);
+          generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b",{
+            multipart:{
+              body:imageFormResponse.body,
+              contentType:imageFormResponse.headers.get("content-type")
+            }
           });
           imageModel = "@cf/black-forest-labs/flux-2-klein-4b";
           if (!generated?.image) throw new Error("FLUX.2 не вернул изображение");
@@ -123,11 +128,9 @@ export default {
           }
           failures.push("FLUX.2: "+primaryMessage.slice(0,180));
           try {
-            generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+            generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell",{
               prompt:qualityPrompt.slice(0,2048),
-              width:1024,
-              height:1024,
-              num_steps:4
+              steps:4
             });
             imageModel = "@cf/black-forest-labs/flux-1-schnell";
             if (!generated?.image) throw new Error("FLUX.1 не вернул изображение");
