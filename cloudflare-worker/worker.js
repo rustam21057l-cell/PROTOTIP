@@ -73,29 +73,31 @@ export default {
         let content = m?.content ?? "";
         if (Array.isArray(content)) {
           content = content.filter(p => p && (p.type === "text" || p.type === "image_url")).map(p => {
-            if (p.type === "text") return {type:"text", text:String(p.text || "").slice(0,4000)};
+            if (p.type === "text") return {type:"text", text:String(p.text || "").slice(0,2200)};
             const url = p.image_url?.url || "";
             if (!url.startsWith("data:image/") || url.length > 6500000) return null;
             return {type:"image_url", image_url:{url}};
           }).filter(Boolean);
         } else {
-          content = String(content).slice(0,4000);
+          content = String(content).slice(0,2200);
         }
         return {
           role: m && ["system","user","assistant"].includes(m.role) ? m.role : "user",
           content
         };
       });
+      // Keep only recent context so every request does not resend a huge chat history.
+      if (messages.length > 12) messages.splice(0, messages.length - 12);
       const model = hasImages
         ? "@cf/qwen/qwen3.8-27b"
-        : "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+        : "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
       if (hasImages) {
         messages.unshift({
           role: "system",
           content: "Ты анализируешь изображения, прикреплённые пользователем. Если передано несколько кадров, воспринимай их как последовательность видео по порядку. Отвечай только на основании видимого содержимого. Внимательно проверяй объекты и действия на каждом кадре. Не утверждай, что не имеешь доступа к файлу: изображения уже переданы тебе. Если изображение или кадры не позволяют уверенно определить объект, честно скажи, что именно неразборчиво. Учитывай уточнения пользователя и перепроверь кадры, а не спорь автоматически."
         });
       }
-      const modeSettings = {simple:{max_tokens:180,instruction:"Отвечай кратко: обычно 1–3 предложения. Не добавляй лишних подробностей."},medium:{max_tokens:600,instruction:"Отвечай обычной подробностью: достаточно объяснений, но без лишней воды."},large:{max_tokens:1200,instruction:"Отвечай подробно: раскрывай тему, добавляй шаги и примеры, если это полезно."}};
+      const modeSettings = {simple:{max_tokens:160,instruction:"Отвечай кратко: обычно 1–3 предложения. Не добавляй лишних подробностей."},medium:{max_tokens:420,instruction:"Отвечай обычной подробностью: достаточно объяснений, но без лишней воды."},large:{max_tokens:800,instruction:"Отвечай подробно, но не повторяйся. Раскрывай тему и добавляй шаги, если это полезно."}};
       messages.unshift({role:"system",content:modeSettings[mode].instruction});
       if (studioMode === "game") messages.unshift({role:"system",content:"Ты работаешь в режиме PROTOTIP Game Studio. Пользователь хочет получить ИГРУ, а не только советы. Сгенерируй полностью запускаемый самостоятельный HTML5-прототип игры. Ответ на русском: коротко опиши управление, затем выведи ровно один полный HTML-кодовый блок в тройных обратных кавычках с меткой html. Внутри должен быть полноценный HTML-документ с CSS и JavaScript, предпочтительно Canvas 2D; интерфейс адаптируй под телефон и ПК, добавь сенсорное управление, старт/рестарт, понятную цель и игровой цикл. Не используй внешние библиотеки, внешние URL, сетевые запросы, eval или Function. Все ресурсы должны быть встроены в файл. Для слишком большой идеи создай небольшой, но реально играбельный прототип и честно укажи, что это первая версия. Не утверждай, что код запускался или тестировался."});
       const options = {messages, max_tokens:studioMode === "game" ? 3000 : modeSettings[mode].max_tokens, temperature:0.55, top_p:0.9, repetition_penalty:1.05};
