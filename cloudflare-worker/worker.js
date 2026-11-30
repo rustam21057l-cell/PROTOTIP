@@ -27,10 +27,10 @@ export default {
       if (!authResponse.ok) return new Response(JSON.stringify({error:"Сессия истекла. Войди через Google ещё раз.",code:"INVALID_SESSION"}), {status:401,headers});
       const authUser = await authResponse.json();
       if (!authUser?.id) return new Response(JSON.stringify({error:"Не удалось подтвердить аккаунт.",code:"INVALID_SESSION"}), {status:401,headers});
-      const day = new Date().toISOString().slice(0,10);
-      const reservation = await env.USAGE_DB.prepare("INSERT INTO user_daily_limits(user_id,day,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP WHERE requests<50 RETURNING requests").bind(authUser.id,day).first();
+      const userDay = new Date().toISOString().slice(0,10);
+      const reservation = await env.USAGE_DB.prepare("INSERT INTO user_daily_limits(user_id,day,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP WHERE requests<50 RETURNING requests").bind(authUser.id,userDay).first();
       if (!reservation) return new Response(JSON.stringify({error:"Ты использовал все 50 запросов на сегодня. Лимит обновится в 00:00 UTC.",code:"USER_DAILY_LIMIT",limit:50}), {status:429,headers});
-      const userQuota = {limit:50,used:Number(reservation.requests||0),remaining:Math.max(0,50-Number(reservation.requests||0)),day};
+      const userQuota = {limit:50,used:Number(reservation.requests||0),remaining:Math.max(0,50-Number(reservation.requests||0)),day:userDay};
       const input = await request.json();
       if (input.action === "search-song") {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
