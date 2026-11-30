@@ -3,7 +3,7 @@ export default {
     const headers = {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Content-Type": "application/json"
     };
     if (request.method === "OPTIONS") return new Response(null, {headers});
@@ -17,6 +17,20 @@ export default {
         return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests,metered,remainingEstimate:null,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota"}), {headers});
       }
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
+      const authHeader = request.headers.get("Authorization") || "";
+      const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+      if (!accessToken) return new Response(JSON.stringify({error:"Войди через Google, чтобы пользоваться PROTOTIP.",code:"AUTH_REQUIRED"}), {status:401,headers});
+      const authResponse = await fetch("https://jbwwirvicrigqxacyqww.supabase.co/auth/v1/user", {
+        headers: {"apikey":"sb_publishable_-fJseg0faIDbDBM74rZUnA_sdCIIViM","Authorization":"Bearer "+accessToken},
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!authResponse.ok) return new Response(JSON.stringify({error:"Сессия истекла. Войди через Google ещё раз.",code:"INVALID_SESSION"}), {status:401,headers});
+      const authUser = await authResponse.json();
+      if (!authUser?.id) return new Response(JSON.stringify({error:"Не удалось подтвердить аккаунт.",code:"INVALID_SESSION"}), {status:401,headers});
+      const day = new Date().toISOString().slice(0,10);
+      const reservation = await env.USAGE_DB.prepare("INSERT INTO user_daily_limits(user_id,day,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP WHERE requests<50 RETURNING requests").bind(authUser.id,day).first();
+      if (!reservation) return new Response(JSON.stringify({error:"Ты использовал все 50 запросов на сегодня. Лимит обновится в 00:00 UTC.",code:"USER_DAILY_LIMIT",limit:50}), {status:429,headers});
+      const userQuota = {limit:50,used:Number(reservation.requests||0),remaining:Math.max(0,50-Number(reservation.requests||0)),day};
       const input = await request.json();
       if (input.action === "search-song") {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
@@ -38,7 +52,7 @@ export default {
         };
         let results = await lookup("RO");
         if (!results.length) results = await lookup("US");
-        return new Response(JSON.stringify({ok:true,results,source:"Apple Music previews"}), {headers});
+        return new Response(JSON.stringify({ok:true,results,source:"Apple Music previews",userQuota}), {headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
@@ -64,7 +78,7 @@ export default {
         await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons, requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day,metered?callNeurons:0).run();
         const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
         const quota = {metered:Number(daily?.neurons||0)>0,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota"};
-        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-2-klein-4b",quota}), {headers});
+        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-2-klein-4b",quota,userQuota}), {headers});
       }
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
       const studioMode = input.studioMode === "game" ? "game" : "chat";
@@ -182,6 +196,7 @@ export default {
         usage: result?.usage ?? result?.result?.usage ?? {},
         mode,
         provider: providerUsed,
+        userQuota,
         quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP Cloudflare Workers AI only; external provider usage is not included"}
       }), {headers});
     } catch (e) {
