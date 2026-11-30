@@ -449,7 +449,9 @@ function copyText(value,button){const done=()=>{button.textContent="Скопир
 function addMessage(role,content,fileName,imageData){current().messages.push({role,content,fileName:fileName||"",imageData:imageData||""});if(role==="user"&&current().messages.filter(x=>x.role==="user").length===1)current().title=(content||fileName||"Новый чат").slice(0,27);persist();render()}
 function parseYandexTrackEmbed(value){
  try{
-  const u=new URL(value.trim());if(u.protocol!=="https:"||u.hostname!=="music.yandex.ru")return "";
+  const raw=String(value||"").trim();
+  const src=raw.match(/src=["'](https:\/\/music\.yandex\.ru\/iframe\/#[^"']+)["']/i);
+  const u=new URL(src?src[1]:raw);if(u.protocol!=="https:"||u.hostname!=="music.yandex.ru")return "";
   let match=u.pathname.match(/^\/album\/(\d+)\/track\/(\d+)\/?$/);
   if(match)return "https://music.yandex.ru/iframe/#track/"+match[2]+"/"+match[1];
   const hash=u.hash.match(/^#track\/(\d+)\/(\d+)$/);
