@@ -79,7 +79,7 @@ export default {
             return {type:"image_url", image_url:{url}};
           }).filter(Boolean);
         } else {
-          content = String(content).slice(0,4000);
+          content = String(content).slice(0,2200);
         }
         return {
           role: m && ["system","user","assistant"].includes(m.role) ? m.role : "user",
