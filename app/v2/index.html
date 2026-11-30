@@ -448,15 +448,13 @@ function newChat(){chats.push({id:crypto.randomUUID(),updatedAt:new Date().toISO
 function copyText(value,button){const done=()=>{button.textContent="Скопировано ✓";setTimeout(()=>button.textContent="Копировать ответ",1400)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done).catch(()=>fallbackCopy(value,done))}else fallbackCopy(value,done)}function fallbackCopy(value,done){const t=document.createElement("textarea");t.value=value;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();try{document.execCommand("copy");done()}catch(e){alert("Не удалось скопировать ответ.")}t.remove()}
 function addMessage(role,content,fileName,imageData){current().messages.push({role,content,fileName:fileName||"",imageData:imageData||""});if(role==="user"&&current().messages.filter(x=>x.role==="user").length===1)current().title=(content||fileName||"Новый чат").slice(0,27);persist();render()}
 function parseYandexTrackEmbed(value){
- try{
-  const raw=String(value||"").trim();
-  const src=raw.match(/src=["'](https:\/\/music\.yandex\.ru\/iframe\/#[^"']+)["']/i);
-  const u=new URL(src?src[1]:raw);if(u.protocol!=="https:"||u.hostname!=="music.yandex.ru")return "";
-  let match=u.pathname.match(/^\/album\/(\d+)\/track\/(\d+)\/?$/);
-  if(match)return "https://music.yandex.ru/iframe/#track/"+match[2]+"/"+match[1];
-  const hash=u.hash.match(/^#track\/(\d+)\/(\d+)$/);
-  if(u.pathname==="/iframe/"&&hash)return "https://music.yandex.ru/iframe/#track/"+hash[1]+"/"+hash[2];
- }catch(e){}
+ const raw=String(value||"").trim();
+ const src=raw.match(/src=["'](https:\/\/music\.yandex\.ru\/iframe\/#[^"']+)["']/i);
+ const candidate=src?src[1]:raw;
+ const album=candidate.match(/^https:\/\/music\.yandex\.ru\/album\/(\d+)\/track\/(\d+)\/?(?:[?#].*)?$/i);
+ if(album)return "https://music.yandex.ru/iframe/#track/"+album[2]+"/"+album[1];
+ const iframe=candidate.match(/^https:\/\/music\.yandex\.ru\/iframe\/#track\/(\d+)\/(\d+)$/i);
+ if(iframe)return "https://music.yandex.ru/iframe/#track/"+iframe[1]+"/"+iframe[2];
  return "";
 }
 async function send(){
