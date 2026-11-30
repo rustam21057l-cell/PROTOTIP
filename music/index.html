@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07131f"><title>Музыка — PROTOTIP</title>
+<style>
+:root{color-scheme:dark;--bg:#07131f;--panel:#102337;--panel2:#173148;--line:#285064;--text:#f2fbff;--muted:#a5bfcb;--cyan:#55e4d3;--blue:#659cff;--purple:#a18aff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#286c7860,transparent 42%),radial-gradient(ellipse at 90% 20%,#57428a55,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}.wrap{width:min(920px,calc(100% - 28px));margin:auto;padding:20px 0 50px}
+header{display:flex;align-items:center;gap:12px;padding:8px 0 22px;border-bottom:1px solid #a4e9e51c}
+.logo{width:43px;height:43px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan),var(--blue),var(--purple));color:#07131f;font-size:23px;font-weight:900}
+.brand{font-weight:900;letter-spacing:.12em}.sub{font-size:12px;color:var(--muted);letter-spacing:0}
+.back{margin-left:auto;text-decoration:none;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:#ffffff08;font-size:13px}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;letter-spacing:-.05em;margin:34px 0 8px}
+.lead{color:var(--muted);margin:0 0 24px}
+.panel{border:1px solid #70dfd533;border-radius:22px;background:linear-gradient(145deg,#102b3ceF,#171d38eF);padding:18px;box-shadow:0 20px 60px #0005}
+.searchrow{display:flex;gap:9px;flex-wrap:wrap}
+input{flex:1;min-width:180px;padding:14px 15px;border:1px solid var(--line);border-radius:13px;background:#071725;color:var(--text);font:inherit;outline:none}
+input:focus{border-color:var(--cyan)}
+button{font:inherit;cursor:pointer;border:0}
+.primary{padding:13px 17px;border-radius:13px;background:linear-gradient(110deg,var(--cyan),var(--blue),var(--purple));color:#07131f;font-weight:850}
+.secondary{padding:11px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-weight:700}
+.small{font-size:12px;color:var(--muted);margin:11px 2px 0;line-height:1.6}
+.playerbox{margin-top:18px;border:1px solid var(--line);border-radius:17px;background:#07131f;padding:12px}
+.playerhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.disc{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 30deg,var(--cyan),var(--blue),var(--purple),var(--cyan));color:#06131c;font-size:19px}
+.now{font-weight:800}.status{font-size:12px;color:var(--muted)}
+iframe{display:block;width:100%;height:180px;border:0;border-radius:12px;background:#101b29}
+.empty{padding:28px 14px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:28px 0 12px}
+h2{font-size:18px;margin:0}.hint{font-size:12px;color:var(--muted)}
+.favorites{display:grid;gap:9px}
+.track{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:14px;background:#0e2131}
+.trackinfo{min-width:0;flex:1}.trackname{font-weight:750;overflow-wrap:anywhere}.trackurl{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.track button{padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+footer{margin-top:28px;color:var(--muted);font-size:12px;line-height:1.7;text-align:center}
+@media(max-width:560px){.panel{padding:13px}.searchrow{display:grid;grid-template-columns:1fr}.primary{width:100%}.back{padding:8px 10px}.track{align-items:flex-start}.track button{font-size:12px;padding:7px}}
+</style>
+</head>
+<body><div class="wrap">
+<header><div class="logo">♫</div><div><div class="brand">PROTOTIP</div><div class="sub">Музыкальный раздел</div></div><a class="back" href="../app/v2/">← Вернуться в чат</a></header>
+<main>
+<h1>Слушай музыку целиком</h1>
+<p class="lead">Открывай полные треки через официальный встроенный плеер Яндекс Музыки и сохраняй любимые ссылки.</p>
+<section class="panel">
+ <div class="searchrow"><input id="trackInput" type="url" autocomplete="url" placeholder="Вставь ссылку на трек Яндекс Музыки"><button class="primary" id="loadBtn">Открыть трек</button></div>
+ <p class="small">Чтобы найти песню, нажми «Найти музыку», выбери трек в каталоге Яндекс Музыки → «Поделиться» → скопируй ссылку и вставь её сюда. Полное воспроизведение и доступность зависят от Яндекс Музыки, региона и подписки.</p>
+ <div class="actions"><button class="secondary" id="searchBtn">⌕ Найти музыку</button><button class="secondary" id="saveBtn" disabled>＋ В избранное</button></div>
+ <div class="playerbox" id="playerBox"><div class="empty">Выбери песню или вставь ссылку на трек, чтобы начать прослушивание.</div></div>
+</section>
+<div class="sectionhead"><h2>Избранное</h2><span class="hint" id="count">0 треков</span></div>
+<div class="favorites" id="favorites"><div class="empty">Здесь появятся сохранённые песни.</div></div>
+</main>
+<footer>PROTOTIP использует официальный встроенный плеер Яндекс Музыки. Музыкальные права, ограничения воспроизведения и подписка регулируются Яндексом и правообладателями.</footer>
+</div>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ let current=null, favorites=[];
+ try{const v=JSON.parse(localStorage.getItem("prototip_music_favorites")||"[]");if(Array.isArray(v))favorites=v.filter(x=>x&&typeof x.url==="string"&&typeof x.embed==="string").slice(0,100)}catch(e){}
+ function parse(value){
+  const raw=String(value||"").trim();
+  const src=raw.match(/src=["'](https:\/\/music\.yandex\.ru\/iframe\/#track\/\d+\/\d+)["']/i);
+  const candidate=src?src[1]:raw;
+  let m=candidate.match(/^https:\/\/music\.yandex\.ru\/album\/(\d+)\/track\/(\d+)\/?(?:[?#].*)?$/i);
+  if(m)return {url:"https://music.yandex.ru/album/"+m[1]+"/track/"+m[2],embed:"https://music.yandex.ru/iframe/#track/"+m[2]+"/"+m[1]};
+  m=candidate.match(/^https:\/\/music\.yandex\.ru\/iframe\/#track\/(\d+)\/(\d+)$/i);
+  if(m)return {url:"https://music.yandex.ru/album/"+m[2]+"/track/"+m[1],embed:candidate};
+  return null;
+ }
+ function renderFavorites(){
+  $("count").textContent=favorites.length+" треков";
+  const list=$("favorites");list.innerHTML="";
+  if(!favorites.length){list.innerHTML='<div class="empty">Здесь появятся сохранённые песни.</div>';return}
+  favorites.forEach((item,index)=>{
+   const row=document.createElement("div");row.className="track";
+   const info=document.createElement("div");info.className="trackinfo";
+   const name=document.createElement("div");name.className="trackname";name.textContent=item.title||"Сохранённый трек";
+   const url=document.createElement("div");url.className="trackurl";url.textContent=item.url;
+   info.append(name,url);
+   const play=document.createElement("button");play.textContent="▶ Слушать";play.onclick=()=>load(item.url);
+   const remove=document.createElement("button");remove.textContent="×";remove.title="Удалить из избранного";remove.onclick=()=>{favorites.splice(index,1);persist();renderFavorites()};
+   row.append(info,play,remove);list.append(row);
+  });
+ }
+ function persist(){try{localStorage.setItem("prototip_music_favorites",JSON.stringify(favorites))}catch(e){}}
+ function load(value){
+  const parsed=parse(value);
+  if(!parsed){alert("Не удалось распознать ссылку. Нужна ссылка вида music.yandex.ru/album/ID/track/ID.");return}
+  current=parsed;$("trackInput").value=parsed.url;$("saveBtn").disabled=false;
+  const box=$("playerBox");box.innerHTML="";
+  const head=document.createElement("div");head.className="playerhead";
+  const disc=document.createElement("div");disc.className="disc";disc.textContent="♫";
+  const info=document.createElement("div");const name=document.createElement("div");name.className="now";name.textContent="Сейчас играет";const status=document.createElement("div");status.className="status";status.textContent="Официальный плеер Яндекс Музыки";info.append(name,status);head.append(disc,info);
+  const frame=document.createElement("iframe");frame.src=parsed.embed;frame.title="Полный музыкальный плеер Яндекс Музыки";frame.loading="eager";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="autoplay; encrypted-media; fullscreen";frame.allowFullscreen=true;
+  box.append(head,frame);
+ }
+ $("loadBtn").onclick=()=>load($("trackInput").value);
+ $("trackInput").addEventListener("keydown",e=>{if(e.key==="Enter")load($("trackInput").value)});
+ $("searchBtn").onclick=()=>{const q=prompt("Какую песню или исполнителя ищем?");if(q&&q.trim())window.open("https://music.yandex.ru/search?text="+encodeURIComponent(q.trim()),"_blank","noopener")};
+ $("saveBtn").onclick=()=>{if(!current)return;const title=prompt("Название для избранного:","Мой трек");if(title===null)return;if(!favorites.some(x=>x.embed===current.embed)){favorites.unshift({url:current.url,embed:current.embed,title:title.trim().slice(0,100)||"Мой трек"});favorites=favorites.slice(0,100);persist();renderFavorites()}};
+ renderFavorites();
+ const params=new URLSearchParams(location.search);const track=params.get("track");if(track)load(track);
+})();
+</script>
+</body></html>
