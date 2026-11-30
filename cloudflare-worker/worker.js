@@ -122,58 +122,22 @@ export default {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай)\s+(?:мне\s+)?(?:песню|трек|композицию|музыку)\s*/i, "").trim() || rawQuery;
         if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
-        const failures = [];
-        let results = [];
-        // Try Deezer first: it provides playable 30-second previews and avoids Apple's shared search throttle.
-        try {
-          const deezerUrl = "https://api.deezer.com/search?q="+encodeURIComponent(query)+"&limit=8";
-          const response = await fetch(deezerUrl,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
-          if (!response.ok) throw new Error("DEEZER_HTTP_"+response.status);
-          const data = await response.json();
-          results = (Array.isArray(data.data)?data.data:[]).slice(0,5).map(track=>({
-            trackName:String(track.title||"").slice(0,120),
-            artistName:String(track.artist?.name||"").slice(0,120),
-            previewUrl:typeof track.preview==="string"&&track.preview.startsWith("https://")?track.preview:"",
-            trackViewUrl:typeof track.link==="string"&&track.link.startsWith("https://www.deezer.com/")?track.link:"",
-            artworkUrl:typeof track.album?.cover_medium==="string"&&track.album.cover_medium.startsWith("https://")?track.album.cover_medium:""
-          }));
-        } catch(error) {
-          failures.push(String(error?.message||error));
-        }
-        // Apple is a fallback, not the only catalog.
-        if (!results.length) {
-          for (const country of ["RO","US","GB"]) {
-            try {
-              const url="https://itunes.apple.com/search?term="+encodeURIComponent(query)+"&entity=song&limit=8&country="+country;
-              const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
-              if(response.status===429) throw new Error("MUSIC_RATE_LIMIT");
-              if(!response.ok) throw new Error("MUSIC_HTTP_"+response.status);
-              const data=await response.json();
-              results=(Array.isArray(data.results)?data.results:[]).slice(0,5).map(track=>({
-                trackName:String(track.trackName||"").slice(0,120),
-                artistName:String(track.artistName||"").slice(0,120),
-                previewUrl:typeof track.previewUrl==="string"&&track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")?track.previewUrl:"",
-                trackViewUrl:typeof track.trackViewUrl==="string"&&(track.trackViewUrl.startsWith("https://music.apple.com/")||track.trackViewUrl.startsWith("https://itunes.apple.com/"))?track.trackViewUrl:"",
-                artworkUrl:typeof track.artworkUrl100==="string"&&track.artworkUrl100.startsWith("https://")?track.artworkUrl100:""
-              }));
-              if(results.length) break;
-            } catch(error) { failures.push(String(error?.message||error)); }
-          }
-        }
         let freeTracks = [];
         try {
           freeTracks = await searchArchiveFreeTracks(query);
         } catch (error) {
-          failures.push(String(error?.message || error).slice(0,160));
-        }
-        if (!results.length && !freeTracks.length) {
-          const limited=failures.length>0&&failures.every(x=>x==="MUSIC_RATE_LIMIT");
+          console.error("[PROTOTIP] full music search failed", String(error?.message || error).slice(0,180));
           return new Response(JSON.stringify({
-            error:limited?"Каталог временно ограничил поиск. Попробуй ещё раз через минуту.":"Сервисы поиска музыки временно недоступны. Попробуй позже.",
-            code:limited?"MUSIC_RATE_LIMIT":"MUSIC_SEARCH_UNAVAILABLE"
-          }),{status:limited?429:502,headers});
+            error:"Каталог полных песен временно недоступен. Попробуй ещё раз позже.",
+            code:"FULL_MUSIC_SEARCH_UNAVAILABLE"
+          }),{status:502,headers});
         }
-        return new Response(JSON.stringify({ok:true,results,freeTracks,source:"Deezer / Apple Music + Internet Archive",userQuota}),{headers});
+        return new Response(JSON.stringify({
+          ok:true,
+          freeTracks,
+          source:"Internet Archive — full recordings with approved open licenses",
+          userQuota
+        }),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
