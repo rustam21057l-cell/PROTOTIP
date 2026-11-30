@@ -505,7 +505,7 @@ async function send(){
    const item=chat.messages[chat.messages.length-1];const fullTracks=Array.isArray(data.freeTracks)?data.freeTracks:[];
    item.content=fullTracks.length?"Нашёл полные песни, которые можно распространять по открытой лицензии. Нажми Play, чтобы слушать прямо здесь.":"Не нашёл полных песен с подходящей открытой лицензией. Попробуй другое название или исполнителя.";
    item.songs=[];item.freeTracks=fullTracks;item.yandexEmbedUrl="";persist();render();
-  }  }else if(imageMode){
+  }else if(imageMode){
    const res=await fetch(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-image",prompt:text})});
    const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
    if(!data.imageData)throw new Error("Модель не вернула изображение.");const item=chat.messages[chat.messages.length-1];item.content="Готово! Вот изображение:";item.imageData=await compressImageData(data.imageData);persist();render();
