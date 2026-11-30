@@ -12,6 +12,7 @@ on:
       - "faq/**"
       - "privacy/**"
       - "app/v2/**"
+      - "music/**"
       - "sitemap.xml"
       - "robots.txt"
       - ".github/workflows/pages.yml"
