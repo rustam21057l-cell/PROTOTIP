@@ -471,7 +471,7 @@ async function send(){
  const musicIntent=!imageMode&&/(найди|найти|поищи|поискать|включи|послушать|хочу послушать|отправь|пришли|скинь|дай|подбери).{0,65}(песн|трек|композиц|музык)|(песн|трек|музык).{0,65}(найди|найти|поищи|послушать|отправь|пришли|скинь|дай)/i.test(text);
  const musicMode=$("musicMode")?.dataset.active==="1"||musicIntent;
  const gameMode=!musicMode&&($("gameMode")?.dataset.active==="1"||gameIntent);
- if(musicIntent&&!imageMode){setMode("imageMode",false);setMode("gameMode",false);setMode("musicMode",true,"Напиши название песни или исполнителя…")}
+ if(musicIntent&&!imageMode){setMode("imageMode",false);setMode("gameMode",false);setMode("musicMode",true,"Название песни или ссылка на трек из Яндекс Музыки…")}
  else if(gameIntent&&!imageMode&&!musicMode){setMode("imageMode",false);setMode("musicMode",false);setMode("gameMode",true,"Опиши игру, которую нужно создать…")}
  const file=attachment;attachment=null;$("file").value="";document.querySelector(".filelabel").textContent="＋";document.querySelector(".filelabel").title="Прикрепить фото или текстовый файл";$("input").value="";resize();
  addMessage("user",imageMode?"Создать изображение: "+text:text,file?.name);
@@ -481,7 +481,7 @@ async function send(){
   if(musicMode){
    const res=await fetch(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"search-song",query:text})});
    const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.error||"Не удалось найти песню");
-   const item=chat.messages[chat.messages.length-1];item.content=data.results?.length?"Нашёл совпадения по названию. Нажми «Найти и включить в Яндекс Музыке». Чтобы PROTOTIP показал официальный плеер прямо здесь, отправь ссылку на конкретный трек из Яндекс Музыки.":"Не нашёл доступных совпадений. Попробуй точное название или имя исполнителя.";item.songs=Array.isArray(data.results)?data.results:[];persist();render();
+   const item=chat.messages[chat.messages.length-1];item.content=data.results?.length?"Нашёл совпадения по названию. Нажми «Найти и включить в Яндекс Музыке». Чтобы вставить официальный плеер сюда, открой трек в Яндекс Музыке → «Поделиться» → «HTML-код» и отправь сюда весь код или ссылку.":"Не нашёл доступных совпадений. Попробуй точное название или имя исполнителя.";item.songs=Array.isArray(data.results)?data.results:[];persist();render();
   }else if(imageMode){
    const res=await fetch(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-image",prompt:text})});
    const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
