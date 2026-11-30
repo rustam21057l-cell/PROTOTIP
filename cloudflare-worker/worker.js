@@ -23,6 +23,7 @@ export default {
         const lookup = async country => {
           const url = "https://itunes.apple.com/search?term="+encodeURIComponent(query)+"&entity=song&limit=8&country="+country;
           const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(9000)});
+          if (response.status === 429) throw new Error("Music search rate limited");
           if (!response.ok) throw new Error("Music search unavailable");
           const data = await response.json();
           return (Array.isArray(data.results)?data.results:[]).slice(0,5).map(track => ({
@@ -118,6 +119,19 @@ export default {
         quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP only; other Workers AI projects are not included"}
       }), {headers});
     } catch (e) {
+      const errorMessage = String(e?.message || e);
+      if (/4006|used up your daily free allocation/i.test(errorMessage)) {
+        return new Response(JSON.stringify({
+          error:"Бесплатный дневной лимит Cloudflare Workers AI (10 000 нейронов) исчерпан. Попробуй снова после суточного сброса.",
+          code:"DAILY_QUOTA_EXCEEDED"
+        }), {status:429,headers});
+      }
+      if (errorMessage.includes("Music search rate limited")) {
+        return new Response(JSON.stringify({
+          error:"Apple временно ограничил поиск музыки. Подожди немного и попробуй ещё раз.",
+          code:"MUSIC_RATE_LIMIT"
+        }), {status:429,headers});
+      }
       const requestId = request.headers.get("cf-ray") || crypto.randomUUID();
       // Technical diagnostics only: never log prompts, message bodies, or uploaded files.
       console.error("[PROTOTIP] request failed", {
