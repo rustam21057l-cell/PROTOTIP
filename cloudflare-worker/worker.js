@@ -14,7 +14,22 @@ export default {
         const used = Number(row?.neurons || 0);
         const requests = Number(row?.requests || 0);
         const metered = used > 0;
-        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests,metered,remainingEstimate:null,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota"}), {headers});
+        let userQuota = null;
+        const authHeader = request.headers.get("Authorization") || "";
+        const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+        if (accessToken) {
+          const authResponse = await fetch("https://jbwwirvicrigqxacyqww.supabase.co/auth/v1/user", {headers:{"apikey":"sb_publishable_-fJseg0faIDbDBM74rZUnA_sdCIIViM","Authorization":"Bearer "+accessToken},signal:AbortSignal.timeout(10000)});
+          if (authResponse.ok) {
+            const authUser = await authResponse.json();
+            if (authUser?.id) {
+              const userDay = new Date().toISOString().slice(0,10);
+              const userRow = await env.USAGE_DB.prepare("SELECT requests FROM user_daily_limits WHERE user_id=? AND day=?").bind(authUser.id,userDay).first();
+              const userUsed = Number(userRow?.requests || 0);
+              userQuota = {limit:50,used:userUsed,remaining:Math.max(0,50-userUsed),day:userDay};
+            }
+          }
+        }
+        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests,metered,remainingEstimate:null,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota",userQuota}), {headers});
       }
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const authHeader = request.headers.get("Authorization") || "";
@@ -29,7 +44,7 @@ export default {
       if (!authUser?.id) return new Response(JSON.stringify({error:"Не удалось подтвердить аккаунт.",code:"INVALID_SESSION"}), {status:401,headers});
       const userDay = new Date().toISOString().slice(0,10);
       const reservation = await env.USAGE_DB.prepare("INSERT INTO user_daily_limits(user_id,day,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP WHERE requests<50 RETURNING requests").bind(authUser.id,userDay).first();
-      if (!reservation) return new Response(JSON.stringify({error:"Ты использовал все 50 запросов на сегодня. Лимит обновится в 00:00 UTC.",code:"USER_DAILY_LIMIT",limit:50}), {status:429,headers});
+      if (!reservation) return new Response(JSON.stringify({error:"Ты использовал все 50 запросов на сегодня. Лимит обновится в 00:00 UTC.",code:"USER_DAILY_LIMIT",limit:50,userQuota:{limit:50,used:50,remaining:0,day:userDay}}), {status:429,headers});
       const userQuota = {limit:50,used:Number(reservation.requests||0),remaining:Math.max(0,50-Number(reservation.requests||0)),day:userDay};
       const input = await request.json();
       if (input.action === "search-song") {
