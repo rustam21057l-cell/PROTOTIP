@@ -21,10 +21,20 @@ jobs:
           node - <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('app/v2/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
+          const scripts = [];
+          let cursor = 0;
+          while (true) {
+            const start = html.indexOf('<script', cursor);
+            if (start === -1) break;
+            const openEnd = html.indexOf('>', start);
+            const close = html.indexOf('</script>', openEnd + 1);
+            if (openEnd === -1 || close === -1) throw new Error('Malformed script tag');
+            scripts.push(html.slice(openEnd + 1, close));
+            cursor = close + 9;
+          }
           if (!scripts.length) throw new Error('No inline scripts found in app/v2/index.html');
-          scripts.forEach((match, index) => {
-            fs.writeFileSync('/tmp/prototip-ui-' + index + '.js', match[1]);
+          scripts.forEach((source, index) => {
+            fs.writeFileSync('/tmp/prototip-ui-' + index + '.js', source);
           });
           NODE
           for file in /tmp/prototip-ui-*.js; do node --check "$file"; done
