@@ -95,7 +95,18 @@ export default {
         quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP only; other Workers AI projects are not included"}
       }), {headers});
     } catch (e) {
-      return new Response(JSON.stringify({error:"Workers AI error",detail:String(e).slice(0,500)}), {status:500,headers});
+      const requestId = request.headers.get("cf-ray") || crypto.randomUUID();
+      // Technical diagnostics only: never log prompts, message bodies, or uploaded files.
+      console.error("[PROTOTIP] request failed", {
+        requestId,
+        name: e?.name || "Error",
+        message: String(e?.message || e).slice(0,300),
+        stack: typeof e?.stack === "string" ? e.stack.slice(0,1200) : undefined
+      });
+      return new Response(JSON.stringify({
+        error:"Не удалось обработать запрос. Попробуй ещё раз.",
+        requestId
+      }), {status:500,headers});
     }
   }
 };
