@@ -243,6 +243,20 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
 .proto-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:9999;transform:translate(-50%,18px);opacity:0;pointer-events:none;padding:12px 18px;border:1px solid #aeb9c566;border-radius:14px;background:linear-gradient(145deg,#222a33,#0d1117);color:#f3f6f9;font:700 13px/1.35 system-ui;box-shadow:0 12px 36px #0009;transition:opacity .25s,transform .25s;white-space:nowrap}
 .proto-toast.show{opacity:1;transform:translate(-50%,0)}
 .proto-tap{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+
+/* PERFORMANCE FIX: keep the interface responsive on low-end Android/WebView */
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 720px) {
+  .sidebar,.top { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .message { animation: none !important; }
+  .composer,.new,.iconbtn,.suggestions button { transition: none !important; }
+  .composer { box-shadow: none !important; }
+  body { background: var(--bg) !important; }
+  #messages { scroll-behavior: auto !important; }
+}
+
 </style>
 
 <!-- Cloudflare Web Analytics -->
