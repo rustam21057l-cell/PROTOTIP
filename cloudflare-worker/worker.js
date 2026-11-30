@@ -49,43 +49,85 @@ export default {
       const input = await request.json();
       if (input.action === "search-song") {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
-        const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи)\s+(?:мне\s+)?(?:песню|трек|композицию)\s*/i, "").trim() || rawQuery;
+        const query = rawQuery.replace(/^(?:пожалуйста,?\\s*)?(?:найди|найти|поищи|поискать|включи|отправь|пришли|скинь|дай)\\s+(?:мне\\s+)?(?:песню|трек|композицию|музыку)\\s*/i, "").trim() || rawQuery;
         if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
         const lookup = async country => {
           const url = "https://itunes.apple.com/search?term="+encodeURIComponent(query)+"&entity=song&limit=8&country="+country;
-          const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(9000)});
-          if (response.status === 429) throw new Error("Music search rate limited");
-          if (!response.ok) throw new Error("Music search unavailable");
+          const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(12000)});
+          if (response.status === 429) throw new Error("MUSIC_RATE_LIMIT");
+          if (!response.ok) throw new Error("MUSIC_HTTP_"+response.status);
           const data = await response.json();
           return (Array.isArray(data.results)?data.results:[]).slice(0,5).map(track => ({
             trackName:String(track.trackName||"").slice(0,120),
             artistName:String(track.artistName||"").slice(0,120),
             previewUrl:typeof track.previewUrl==="string"&&track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")?track.previewUrl:"",
-            trackViewUrl:typeof track.trackViewUrl==="string"&&/^https:\/\/(music|itunes)\.apple\.com\//.test(track.trackViewUrl)?track.trackViewUrl:"",
+            trackViewUrl:typeof track.trackViewUrl==="string"&&/^https:\\/\\/(music|itunes)\\.apple\\.com\\//.test(track.trackViewUrl)?track.trackViewUrl:"",
             artworkUrl:typeof track.artworkUrl100==="string"&&track.artworkUrl100.startsWith("https://")?track.artworkUrl100:""
           }));
         };
-        let results = await lookup("RO");
-        if (!results.length) results = await lookup("US");
+        let results = [];
+        const failures = [];
+        for (const country of ["RO","US","GB"]) {
+          try {
+            results = await lookup(country);
+            if (results.length) break;
+          } catch (error) {
+            failures.push(String(error?.message || error));
+          }
+        }
+        if (!results.length && failures.length === 3) {
+          const limited = failures.every(x => x === "MUSIC_RATE_LIMIT");
+          return new Response(JSON.stringify({
+            error:limited ? "Музыкальный каталог временно ограничил поиск. Попробуй ещё раз через минуту." : "Сервис поиска музыки временно недоступен. Попробуй ещё раз позже.",
+            code:limited ? "MUSIC_RATE_LIMIT" : "MUSIC_SEARCH_UNAVAILABLE"
+          }), {status:limited ? 429 : 502,headers});
+        }
         return new Response(JSON.stringify({ok:true,results,source:"Apple Music previews",userQuota}), {headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
-        if (!prompt) return new Response(JSON.stringify({error:"Empty prompt"}), {status:400,headers});
-        if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"AI binding unavailable"}), {status:503,headers});
-        const qualityPrompt = prompt + "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";
-        const imageForm = new FormData();
-        imageForm.append("prompt", qualityPrompt);
-        imageForm.append("width", "1024");
-        imageForm.append("height", "1024");
-        const imageFormResponse = new Response(imageForm);
-        const generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
-          multipart: {
-            body: imageFormResponse.body,
-            contentType: imageFormResponse.headers.get("content-type")
+        if (!prompt) return new Response(JSON.stringify({error:"Напиши описание изображения."}), {status:400,headers});
+        if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"Сервис генерации изображений не подключён.",code:"AI_BINDING_UNAVAILABLE"}), {status:503,headers});
+        const qualityPrompt = prompt + "\\n\\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";
+        let generated = null;
+        let imageModel = "";
+        const failures = [];
+        try {
+          const imageForm = new FormData();
+          imageForm.append("prompt", qualityPrompt);
+          imageForm.append("width", "1024");
+          imageForm.append("height", "1024");
+          const imageFormResponse = new Response(imageForm);
+          generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+            multipart: {
+              body: imageFormResponse.body,
+              contentType: imageFormResponse.headers.get("content-type")
+            }
+          });
+          imageModel = "@cf/black-forest-labs/flux-2-klein-4b";
+          if (!generated?.image) throw new Error("FLUX.2 не вернул изображение");
+        } catch (primaryError) {
+          const primaryMessage = String(primaryError?.message || primaryError);
+          if (/4006|used up your daily free allocation|daily free allocation|quota exceeded/i.test(primaryMessage)) {
+            return new Response(JSON.stringify({error:"Дневной лимит генерации Cloudflare исчерпан. Попробуй снова после сброса лимита.",code:"IMAGE_DAILY_QUOTA"}), {status:429,headers});
           }
-        });
-        if (!generated?.image) return new Response(JSON.stringify({error:"Image generation failed",detail:"Модель не вернула изображение"}), {status:502,headers});
+          failures.push("FLUX.2: "+primaryMessage.slice(0,180));
+          try {
+            generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+              prompt: qualityPrompt.slice(0,2048),
+              steps: 4
+            });
+            imageModel = "@cf/black-forest-labs/flux-1-schnell";
+            if (!generated?.image) throw new Error("FLUX.1 не вернул изображение");
+          } catch (fallbackError) {
+            failures.push("FLUX.1: "+String(fallbackError?.message || fallbackError).slice(0,180));
+            return new Response(JSON.stringify({
+              error:"Не удалось создать изображение. Основная модель и резервная модель сейчас недоступны. Попробуй ещё раз позже.",
+              code:"IMAGE_GENERATION_FAILED",
+              details:failures
+            }), {status:502,headers});
+          }
+        }
         const rawNeurons = generated?.usage?.neurons ?? generated?.result?.usage?.neurons ?? generated?.neurons;
         const callNeurons = Number(rawNeurons);
         const metered = Number.isFinite(callNeurons) && callNeurons >= 0;
@@ -93,7 +135,8 @@ export default {
         await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons, requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day,metered?callNeurons:0).run();
         const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
         const quota = {metered:Number(daily?.neurons||0)>0,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota"};
-        return new Response(JSON.stringify({imageData:"data:image/jpeg;base64,"+generated.image,model:"@cf/black-forest-labs/flux-2-klein-4b",quota,userQuota}), {headers});
+        const mime = imageModel.endsWith("flux-1-schnell") ? "image/jpeg" : "image/png";
+        return new Response(JSON.stringify({imageData:"data:"+mime+";base64,"+generated.image,model:imageModel,quota,userQuota}), {headers});
       }
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
       const studioMode = input.studioMode === "game" ? "game" : "chat";
