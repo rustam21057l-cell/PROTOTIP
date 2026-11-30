@@ -16,10 +16,18 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Validate remote UI JavaScript
+      - name: Validate remote UI and Worker JavaScript
         run: |
-          sed -n '/<script>/,/<\/script>/p' app/v2/index.html | sed '1d;$d' > /tmp/prototip-ui.js
-          node --check /tmp/prototip-ui.js
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('app/v2/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No inline scripts found in app/v2/index.html');
+          scripts.forEach((match, index) => {
+            fs.writeFileSync('/tmp/prototip-ui-' + index + '.js', match[1]);
+          });
+          NODE
+          for file in /tmp/prototip-ui-*.js; do node --check "$file"; done
           node --check cloudflare-worker/worker.js
       - name: Build APK
         run: gradle assembleDebug
