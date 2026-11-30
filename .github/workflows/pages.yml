@@ -4,6 +4,13 @@ on:
     branches: ["main"]
     paths:
       - "index.html"
+      - "blog/**"
+      - "guide/**"
+      - "about/**"
+      - "android/**"
+      - "features/**"
+      - "faq/**"
+      - "privacy/**"
       - "app/v2/**"
       - "sitemap.xml"
       - "robots.txt"
