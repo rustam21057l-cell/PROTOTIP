@@ -631,8 +631,8 @@ window.__ptMainReady=true;
   fallback("newChat",()=>typeof window.newChat==="function"?window.newChat():alert("Основной скрипт PROTOTIP не загрузился."));
   fallback("menu",()=> $("sidebar")?.classList.toggle("open"));
   fallback("closeMenu",()=> $("sidebar")?.classList.remove("open"));
-  fallback("theme",toggleTheme); fallback("themeTop",toggleTheme);  fallback("imageMode",()=>{const b=$("imageMode");const on=b.dataset.active!=="1";["gameMode","musicMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши картинку, которую нужно создать…":"Спросите что-нибудь...";});
-  fallback("gameMode",()=>{const b=$("gameMode");const on=b.dataset.active!=="1";["imageMode","musicMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши игру, которую нужно создать…":"Спросите что-нибудь...";});
+  fallback("theme",toggleTheme); fallback("themeTop",toggleTheme);  fallback("imageMode",()=>{const b=$("imageMode");const on=b.dataset.active!=="1";["gameMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши картинку, которую нужно создать…":"Спросите что-нибудь...";});
+  fallback("gameMode",()=>{const b=$("gameMode");const on=b.dataset.active!=="1";["imageMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши игру, которую нужно создать…":"Спросите что-нибудь...";});
   const input=$("input");
   if(input&&!input.dataset.ptRecoveryEnter){input.dataset.ptRecoveryEnter="1";input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(typeof window.send==="function")window.send();else alert("Основной скрипт PROTOTIP не загрузился. Обнови страницу.")}})}
   console.error("PROTOTIP main script did not finish initialization");
@@ -668,7 +668,7 @@ window.__ptMainReady=true;
  sheet.addEventListener("click",e=>{if(e.target===sheet)close()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sheet.classList.contains("show"))close()});
  sheet.querySelectorAll("[data-open-tool]").forEach(card=>card.addEventListener("click",()=>{
-  if(card.dataset.openTool==="music"){close();document.getElementById("musicMode")?.click();document.getElementById("input")?.focus();return;}
+  
   const url=new URL(window.location.href);url.searchParams.set("tool",card.dataset.openTool);url.hash="";
   const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener";link.style.display="none";document.body.append(link);link.click();link.remove();close();
  }));
