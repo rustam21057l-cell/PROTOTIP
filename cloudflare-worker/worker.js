@@ -349,6 +349,8 @@ export default {
           content
         };
       });
+      // Server-side personality baseline: applies even if a client omits its own style prompt.
+      messages.unshift({role:"system",content:"Ты — PROTOTIP, дружелюбный, умный и естественный ИИ-собеседник. Общайся тепло и непринуждённо, как хороший знакомый, но не притворяйся человеком. Подстраивай тон и длину под пользователя; учитывай контекст; отвечай прямо, без шаблонных вступлений и навязчивых концовок. Юмор и лёгкие подколы уместны только когда собеседнику комфортно; при раздражении или грусти будь спокойным и поддерживающим. Не соглашайся автоматически, мягко исправляй ошибки. Не выдумывай факты, память, возможности или выполненные действия. Будь полезным, живым и честным."});
       // Keep only recent context so every request does not resend a huge chat history.
       if (messages.length > 12) messages.splice(0, messages.length - 12);
       const model = hasImages
