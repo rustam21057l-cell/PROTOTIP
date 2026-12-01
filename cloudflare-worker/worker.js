@@ -20,75 +20,6 @@ function cleanMusicQuery(rawQuery) {
     .trim()
     .slice(0, 120);
 }
-async function searchArchiveFreeTracks(rawQuery) {
-  const query = cleanMusicQuery(rawQuery).replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
-  if (!query) return [];
-  const words = query.split(/\s+/).filter(Boolean).slice(0, 7);
-  const phrase = query.replace(/["\\]/g, " ").trim();
-  const broadTerms = words.length > 1 ? words.map(word => '"' + word + '"').join(" AND ") : '"' + phrase + '"';
-  const licenseTerms = [
-    "licenseurl:http*creativecommons.org/publicdomain/zero/1.0*",
-    "licenseurl:http*creativecommons.org/publicdomain/mark/1.0*",
-    "licenseurl:http*creativecommons.org/licenses/by/3.0*",
-    "licenseurl:http*creativecommons.org/licenses/by/4.0*",
-    "licenseurl:http*creativecommons.org/licenses/by-sa/3.0*",
-    "licenseurl:http*creativecommons.org/licenses/by-sa/4.0*"
-  ];
-  const searchQueries = [
-    'mediatype:audio AND (title:"' + phrase + '" OR creator:"' + phrase + '") AND (' + licenseTerms.join(" OR ") + ')',
-    'mediatype:audio AND (title:(' + broadTerms + ') OR creator:(' + broadTerms + ')) AND (' + licenseTerms.join(" OR ") + ')'
-  ];
-  const seen = new Set();
-  const docs = [];
-  for (const q of searchQueries) {
-    const params = new URLSearchParams({ q, rows: "20", page: "1", output: "json", sort: "downloads desc" });
-    for (const field of ["identifier", "title", "creator", "licenseurl"]) params.append("fl[]", field);
-    const response = await fetch("https://archive.org/advancedsearch.php?" + params.toString(), {
-      headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(12000)
-    });
-    if (!response.ok) throw new Error("ARCHIVE_SEARCH_HTTP_" + response.status);
-    const data = await response.json();
-    for (const doc of (Array.isArray(data?.response?.docs) ? data.response.docs : [])) {
-      if (doc.identifier && !seen.has(doc.identifier)) { seen.add(doc.identifier); docs.push(doc); }
-    }
-    if (docs.length >= 20) break;
-  }
-  const checked = await Promise.all(docs.slice(0, 20).map(async doc => {
-    const identifier = String(doc.identifier || "");
-    if (!/^[a-zA-Z0-9._-]{1,100}$/.test(identifier)) return null;
-    try {
-      const response = await fetch("https://archive.org/metadata/" + encodeURIComponent(identifier), {
-        headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(10000)
-      });
-      if (!response.ok) return null;
-      const item = await response.json();
-      const metadata = item?.metadata || {};
-      if (String(metadata.mediatype || "").toLowerCase() !== "audio") return null;
-      const license = allowedFreeMusicLicense(metadata.licenseurl || doc.licenseurl);
-      if (!license) return null;
-      const files = Array.isArray(item.files) ? item.files : [];
-      const mp3 = files.find(file => {
-        const name = String(file?.name || "");
-        const size = Number(file?.size || 0);
-        return /^[^/\\]+\.mp3$/i.test(name) && size > 1024 && size <= 150 * 1024 * 1024 &&
-          !/_(?:spectrogram|thumbnail|sample)\.mp3$/i.test(name);
-      });
-      if (!mp3) return null;
-      const duration = Number(mp3.length || 0);
-      if (!Number.isFinite(duration) || duration < 60) return null;
-      const creators = Array.isArray(metadata.creator) ? metadata.creator.join(", ") : String(metadata.creator || "");
-      return {
-        trackName: String(metadata.title || doc.title || identifier).slice(0, 140),
-        artistName: creators.slice(0, 140),
-        audioUrl: "https://archive.org/download/" + identifier + "/" + encodeURIComponent(String(mp3.name)),
-        itemUrl: "https://archive.org/details/" + identifier,
-        licenseUrl: license.url, licenseLabel: license.label,
-        fileSize: Number(mp3.size || 0), duration
-      };
-    } catch (_) { return null; }
-  }));
-  return checked.filter(Boolean).slice(0, 5);
-}
 async function searchAppleMusicTracks(rawQuery){
   const q=cleanMusicQuery(rawQuery);
   if(!q)return [];
@@ -227,30 +158,22 @@ export default {
         // Apple Music is the fallback when Deezer has no playable previews.
         if (!results.length) {
           try {
-            results = (await searchAppleMusicTracks(query)).slice(0,5).map(track => ({...track,source:"Apple Music"}));
+            results = (await searchAppleMusicTracks(query)).filter(track => typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).slice(0,5).map(track => ({...track,source:"Apple Music"}));
             if (results.length) source = "Apple Music";
           } catch(error) {
             musicErrors.push("Apple Music: " + String(error?.message || error).slice(0,140));
           }
         }
 
-        // Keep the separate openly licensed full-length catalog available too.
-        let freeTracks = [];
-        try {
-          freeTracks = await searchArchiveFreeTracks(query);
-        } catch(error) {
-          musicErrors.push("Internet Archive: " + String(error?.message || error).slice(0,140));
-        }
-
-        if (!results.length && !freeTracks.length) {
-          console.error("[PROTOTIP] music catalogs failed", musicErrors);
+        if (!results.length) {
+          console.error("[PROTOTIP] preview music catalogs failed", musicErrors);
           return new Response(JSON.stringify({
-            error:"Музыкальные каталоги временно недоступны. Попробуй ещё раз позже.",
-            code:"MUSIC_SEARCH_UNAVAILABLE",
+            error:"Не удалось найти доступные 30-секундные превью. Попробуй другое название или исполнителя.",
+            code:"MUSIC_PREVIEWS_NOT_FOUND",
             musicErrors
-          }),{status:502,headers});
+          }),{status:404,headers});
         }
-        return new Response(JSON.stringify({ok:true,results,freeTracks,source:source || "Internet Archive",musicErrors,userQuota}),{headers});
+        return new Response(JSON.stringify({ok:true,results,source,musicErrors,userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
