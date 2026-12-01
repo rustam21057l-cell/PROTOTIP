@@ -6,14 +6,15 @@ function cleanMusicQuery(rawQuery) {
     .replace(/[“”„"]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 120);
+    .replace(/м[еэ]дкид+/gi, "madk1d").replace(/mad\s*kid/gi, "madk1d").slice(0, 120);
 }
 async function searchAppleMusicTracks(rawQuery){
   const q=cleanMusicQuery(rawQuery);
   if(!q)return [];
   const normalized=q.replace(/[—–|:]+/g," ").replace(/\s+/g," ").trim();
   const split=String(rawQuery||"").split(/\s+[—–|:]\s+/).map(part=>cleanMusicQuery(part)).filter(Boolean);
-  const terms=[...new Set([normalized,split.length>1?split[split.length-1]:""].filter(Boolean))].slice(0,2);
+  const tokens=normalized.split(/\s+/).filter(Boolean);
+  const terms=[...new Set([normalized,split.length>1?split[split.length-1]:"",tokens.length>1?tokens[0]:""].filter(Boolean))].slice(0,3);
   const countries=["ro","ru","kz","us","gb"];
   const requests=[];
   for(const term of terms){
