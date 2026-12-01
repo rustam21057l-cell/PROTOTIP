@@ -826,13 +826,12 @@ window.__ptMainReady=true;
    if(!response.ok){if(data.code==="AUTH_REQUIRED"||data.code==="INVALID_SESSION"){status("Сначала войди в PROTOTIP, затем повтори поиск.");showOnboard?.();return}throw new Error(data.error||"Ошибка поиска");}
    results.replaceChildren();
    const tracks=Array.isArray(data.results)?data.results:[];
-   const free=Array.isArray(data.freeTracks)?data.freeTracks:[];
-   tracks.forEach(t=>addTrackCard(t,false));free.forEach(t=>addTrackCard(t,true));
-   if(!tracks.length&&!free.length){const errs=Array.isArray(data.musicErrors)?data.musicErrors:[];status(errs.length?"Музыкальный каталог временно не ответил. "+errs.join(" · "):"По этому запросу ничего не найдено.");return}
-   const note=document.createElement("div");note.className="music-status";note.textContent=(data.source==="Deezer"?"Сначала найдено в Deezer":"Найдено через Apple Music")+" · короткие превью примерно по 30 секунд. Полные аудиофайлы доступны только там, где указана открытая лицензия.";results.append(note);
+   tracks.forEach(t=>addTrackCard(t,false));
+   if(!tracks.length){const errs=Array.isArray(data.musicErrors)?data.musicErrors:[];status(errs.length?"Музыкальный каталог временно не ответил. "+errs.join(" · "):"По этому запросу ничего не найдено.");return}
+   const note=document.createElement("div");note.className="music-status";note.textContent=(data.source==="Deezer"?"Сначала найдено в Deezer":"Найдено через Apple Music")+" · только короткие превью примерно по 30 секунд.";results.append(note);
    if(typeof current==="function"&&typeof persist==="function"&&typeof render==="function"){
     const previews=tracks.filter(t=>typeof t.previewUrl==="string"&&(t.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")||/^https:\/\/[^/]+\.dzcdn\.net\//.test(t.previewUrl))).map(t=>({trackName:t.trackName,artistName:t.artistName,previewUrl:t.previewUrl,artworkUrl:t.artworkUrl,trackViewUrl:t.trackViewUrl,source:t.source})).slice(0,6);
-    const reply={role:"assistant",content:"Нашёл варианты по запросу «"+q+"». Ниже доступны короткие превью примерно по 30 секунд.",songs:previews,appleTracks:tracks.filter(t=>t.source==="Apple Music"),freeTracks:free,youtubeQuery:q};
+    const reply={role:"assistant",content:"Нашёл варианты по запросу «"+q+"». Ниже доступны короткие превью примерно по 30 секунд.",songs:previews};
     current().messages.push(reply);persist();render();
    }
   }catch(error){status(error.message||"Не удалось выполнить поиск. Попробуй ещё раз.")}
