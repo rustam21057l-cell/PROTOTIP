@@ -13,18 +13,18 @@ function allowedFreeMusicLicense(value) {
 function cleanMusicQuery(rawQuery) {
   return String(rawQuery || "")
     .normalize("NFKC")
-    .replace(/^(?:(?:пожалуйста|плиз)[,!\\s]*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай|хочу\\s+послушать)\\s+/i, "")
-    .replace(/^(?:мне\\s+)?(?:песню|песня|трек|композицию|музыку)\\s*/i, "")
+    .replace(/^(?:(?:пожалуйста|плиз)[,!\s]*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай|хочу\s+послушать)\s+/i, "")
+    .replace(/^(?:мне\s+)?(?:песню|песня|трек|композицию|музыку)\s*/i, "")
     .replace(/[“”„"]/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, 120);
 }
 async function searchArchiveFreeTracks(rawQuery) {
-  const query = cleanMusicQuery(rawQuery).replace(/[^\\p{L}\\p{N}\\s'-]/gu, " ").replace(/\\s+/g, " ").trim();
+  const query = cleanMusicQuery(rawQuery).replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
   if (!query) return [];
-  const words = query.split(/\\s+/).filter(Boolean).slice(0, 7);
-  const phrase = query.replace(/["\\\\]/g, " ").trim();
+  const words = query.split(/\s+/).filter(Boolean).slice(0, 7);
+  const phrase = query.replace(/["\\]/g, " ").trim();
   const broadTerms = words.length > 1 ? words.map(word => '"' + word + '"').join(" AND ") : '"' + phrase + '"';
   const licenseTerms = [
     "licenseurl:http*creativecommons.org/publicdomain/zero/1.0*",
@@ -70,8 +70,8 @@ async function searchArchiveFreeTracks(rawQuery) {
       const mp3 = files.find(file => {
         const name = String(file?.name || "");
         const size = Number(file?.size || 0);
-        return /^[^/\\\\]+\\.mp3$/i.test(name) && size > 1024 && size <= 150 * 1024 * 1024 &&
-          !/_(?:spectrogram|thumbnail|sample)\\.mp3$/i.test(name);
+        return /^[^/\\]+\.mp3$/i.test(name) && size > 1024 && size <= 150 * 1024 * 1024 &&
+          !/_(?:spectrogram|thumbnail|sample)\.mp3$/i.test(name);
       });
       if (!mp3) return null;
       const duration = Number(mp3.length || 0);
