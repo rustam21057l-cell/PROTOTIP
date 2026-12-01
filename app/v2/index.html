@@ -335,6 +335,18 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
 @media(max-width:720px){#protoCompanion{right:5px;top:auto;bottom:118px;transform:none;width:76px;opacity:.96}#protoCompanion svg{width:72px;height:100px}#protoCompanion .proto-bubble{font-size:10px;max-width:125px;padding:5px 7px}}
 @media(prefers-reduced-motion:reduce){#protoCompanion *,#protoCompanion *:before{animation:none!important;transition:none!important}}
 
+
+#protoCompanion{pointer-events:none}
+#protoCompanion .wardrobe-open{pointer-events:auto;position:absolute;right:0;top:0;width:29px;height:29px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--text);font-size:16px}
+#protoWardrobe{pointer-events:auto;position:absolute;right:0;top:34px;width:190px;max-height:45vh;overflow:auto;padding:9px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 12px 30px #0006;display:none;gap:6px}
+#protoWardrobe.open{display:grid}#protoWardrobe strong{font-size:12px}#protoWardrobe button{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:12px;text-align:left}#protoWardrobe button[aria-pressed=true]{border-color:var(--accent)}#protoWardrobe .swatch{width:18px;height:18px;border-radius:6px;flex:0 0 18px}
+#protoCompanion .outfit{display:none}
+#protoCompanion[data-outfit="hoodie"] .hoodie,#protoCompanion[data-outfit="street"] .street,#protoCompanion[data-outfit="suit"] .suit,#protoCompanion[data-outfit="winter"] .winter,#protoCompanion[data-outfit="scarf"] .scarf{display:block}
+#protoCompanion[data-outfit="gold"] .metal{fill:#d9ad54;stroke:#79552a}#protoCompanion[data-outfit="gold"] .darkmetal{fill:#49321c;stroke:#e7c078}
+#protoCompanion[data-outfit="winter"] .metal{fill:#e5f3ff;stroke:#82b8df}#protoCompanion[data-outfit="winter"] .darkmetal{fill:#527a9c;stroke:#c5e9ff}
+#protoCompanion[data-outfit="street"] .metal{fill:#566174;stroke:#aebbd0}#protoCompanion[data-outfit="street"] .darkmetal{fill:#202b3c;stroke:#8f9db5}
+#protoCompanion[data-outfit="suit"] .metal{fill:#222b3b;stroke:#c4a76c}#protoCompanion[data-outfit="suit"] .darkmetal{fill:#111827;stroke:#d4b777}
+@media(max-width:720px){#protoWardrobe{width:175px;max-height:38vh}}
 </style>
 
 <!-- Cloudflare Web Analytics -->
@@ -654,7 +666,7 @@ window.__ptMainReady=true;
 </script>
 
 <div id="protoCompanion" class="waving show-bubble" aria-label="Робот-помощник PROTOTIP">
- <div class="proto-bubble" id="protoCompanionText">Привет! Рад тебя видеть</div>
+ <div class="proto-bubble" id="protoCompanionText">Привет! Рад тебя видеть</div><button class="wardrobe-open" id="protoWardrobeOpen" type="button" aria-label="Гардероб">✦</button><div id="protoWardrobe"><strong>Гардероб PROTO</strong><button data-outfit="default" aria-pressed="true"><span class="swatch" style="background:#aeb9c4"></span>Оригинальный</button><button data-outfit="hoodie" aria-pressed="false"><span class="swatch" style="background:#303b50"></span>Худи PROTO</button><button data-outfit="street" aria-pressed="false"><span class="swatch" style="background:#26364b"></span>Streetwear</button><button data-outfit="suit" aria-pressed="false"><span class="swatch" style="background:#172131"></span>Костюм</button><button data-outfit="winter" aria-pressed="false"><span class="swatch" style="background:#dceeff"></span>Зимний комплект</button><button data-outfit="scarf" aria-pressed="false"><span class="swatch" style="background:#f0b342"></span>Шарф и шапка</button><button data-outfit="gold" aria-pressed="false"><span class="swatch" style="background:#d9ad54"></span>Золотой</button></div>
  <svg viewBox="0 0 130 180" role="img" aria-hidden="true">
   <g class="head">
    <path class="darkmetal" d="M48 17 67 7 86 17 91 39 78 55 51 51 39 35Z"/>
@@ -673,6 +685,11 @@ window.__ptMainReady=true;
    <circle class="joint" cx="10" cy="130" r="3"/><circle class="joint" cx="23" cy="139" r="3"/><circle class="joint" cx="37" cy="133" r="3"/>
   </g>
   <path class="metal" d="M46 111 39 147 88 147 83 111Z"/>
+  <g class="outfit hoodie"><path d="M43 57Q64 47 86 57L90 111 39 111Z" fill="#303b50" stroke="#9baac0" stroke-width="2"/><path d="M47 58Q64 43 81 58L76 72 53 72Z" fill="#1b2638" stroke="#9baac0" stroke-width="2"/><path d="M57 83h14v3H57z" fill="#b6c5d8"/></g>
+  <g class="outfit street"><path d="M43 57 84 57 91 112 38 112Z" fill="#26364b" stroke="#91a2bb" stroke-width="2"/><path d="M64 58v52M46 82h36" stroke="#d3a94c" stroke-width="3"/></g>
+  <g class="outfit suit"><path d="M45 57 83 57 89 112 39 112Z" fill="#172131" stroke="#c7ad78" stroke-width="2"/><path d="m56 58 8 12 8-12-5 43h-6Z" fill="#d6c6a1"/><path d="M64 72v36" stroke="#c7ad78" stroke-width="2"/></g>
+  <g class="outfit winter"><path d="M43 57 84 57 90 112 38 112Z" fill="#dceeff" stroke="#80b9df" stroke-width="2"/><path d="M42 60Q64 36 86 60" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M46 98h38" stroke="#80b9df" stroke-width="5"/><path d="M48 15Q64 -1 83 15" fill="#dceeff" stroke="#80b9df" stroke-width="3"/></g>
+  <g class="outfit scarf"><path d="M47 57 82 57 88 111 40 111Z" fill="#35465f" stroke="#9aaac0" stroke-width="2"/><path d="M50 59 78 59 75 72 53 72Z" fill="#f0b342"/><path d="M52 94h27v7H52zM78 96v24h-7V96Z" fill="#f0b342"/><path d="M43 16Q64 0 86 16L83 22H46Z" fill="#f0b342" stroke="#9a6b25" stroke-width="2"/></g>
   <path class="darkmetal" d="M35 147h57l9 13H26Z"/>
   <path d="M43 160h40" stroke="#57ead8" stroke-width="3" stroke-linecap="round"/>
  </svg>
@@ -712,4 +729,4 @@ window.__ptMainReady=true;
 })();
 </script>
 
-</body></html>
+<script>(()=>{const bot=document.getElementById("protoCompanion"),open=document.getElementById("protoWardrobeOpen"),panel=document.getElementById("protoWardrobe");if(!bot||!open||!panel)return;let saved="default";try{saved=localStorage.getItem("pt_proto_outfit")||"default"}catch(e){}function apply(v){bot.dataset.outfit=v;panel.querySelectorAll("[data-outfit]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.outfit===v)));try{localStorage.setItem("pt_proto_outfit",v)}catch(e){}}apply(saved);open.addEventListener("click",e=>{e.stopPropagation();panel.classList.toggle("open")});panel.addEventListener("click",e=>{const b=e.target.closest("[data-outfit]");if(b)apply(b.dataset.outfit)});document.addEventListener("click",e=>{if(!panel.contains(e.target)&&e.target!==open)panel.classList.remove("open")})})();</script></body></html>
