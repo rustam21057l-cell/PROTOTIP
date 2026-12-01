@@ -12,9 +12,10 @@
 if(!window.THREE){document.getElementById('hint').textContent='Нужен интернет для загрузки 3D-движка';return}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x80d4e5);scene.fog=new THREE.Fog(0x80d4e5,45,130);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,250);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc9f5ff,0x456044,2));const sun=new THREE.DirectionalLight(0xffedc4,2.3);sun.position.set(-25,40,20);sun.castShadow=true;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const toon=(c)=>new THREE.MeshToonMaterial({color:c});
 const sand=mat(0xe7cf8e),grass=mat(0x397c42),leaf=mat(0x176b3b),leaf2=mat(0x2d934c),wood=mat(0x79502d),rock=mat(0x777d7c),water=mat(0x168ca8,.35),dark=mat(0x314b32);
 const ocean=new THREE.Mesh(new THREE.PlaneGeometry(240,240),water);ocean.rotation.x=-Math.PI/2;ocean.position.y=-1.3;scene.add(ocean);
 const island=new THREE.Mesh(new THREE.CylinderGeometry(23,27,5,12,1),sand);island.position.y=-.2;island.receiveShadow=true;scene.add(island);
@@ -28,13 +29,31 @@ function box(x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,
 box(7,3.1,-7,5,2.5,4,wood);box(7,4.7,-7,5.8,.5,4.8,dark);box(7,4,-4.9,.25,1.5,.2,sand);
 for(let i=0;i<5;i++)box(-10+i*.7,2.5,5, .18,1.1,.18,wood);
 const fire=new THREE.Mesh(new THREE.ConeGeometry(.55,1.6,7),mat(0xff8a25));fire.position.set(5,2.7,5);scene.add(fire);
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(0x2c6d8c));body.position.y=1.25;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0xe5b68b));head.position.y=2.1;player.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.55,.65,.3),wood);pack.position.set(0,1.35,-.48);player.add(pack);player.position.set(0,2.1,12);scene.add(player);
+const player=new THREE.Group();
+const skin=toon(0xffd4b2),hair=toon(0x34243e),hairLight=toon(0x60405d),coat=toon(0x2369a5),coatLight=toon(0x55b4d7),gold=toon(0xf5c75e),white=toon(0xfff4e8),boot=toon(0x342e43),eye=toon(0x293a68);
+function part(parent,geo,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+const torso=part(player,new THREE.CapsuleGeometry(.34,.65,5,10),coat,0,1.25,0,1,1,.72);
+part(player,new THREE.SphereGeometry(.19,16,12),skin,0,2.05,0,1.05,1.08,.95);
+part(player,new THREE.SphereGeometry(.205,16,12),hair,0,2.17,-.035,1.12,.72,1.02);
+part(player,new THREE.SphereGeometry(.18,12,10),hairLight,-.12,2.1,.12,.65,.8,.7);
+for(let i=0;i<5;i++){const bang=part(player,new THREE.ConeGeometry(.105,.34,7),i%2?hair:hairLight,-.19+i*.095,2.02,.17,.9,1,.75);bang.rotation.z=-.22+i*.1}
+part(player,new THREE.SphereGeometry(.035,10,8),eye,-.105,2.055,.19,1,1,.45);part(player,new THREE.SphereGeometry(.035,10,8),eye,.105,2.055,.19,1,1,.45);
+part(player,new THREE.SphereGeometry(.045,10,8),white,-.115,2.07,.205,.45,.45,.3);part(player,new THREE.SphereGeometry(.045,10,8),white,.095,2.07,.205,.45,.45,.3);
+part(player,new THREE.BoxGeometry(.48,.12,.12),gold,0,1.67,.02);
+const armL=part(player,new THREE.CapsuleGeometry(.105,.48,4,8),coatLight,-.39,1.28,0);armL.rotation.z=-.18;
+const armR=part(player,new THREE.CapsuleGeometry(.105,.48,4,8),coatLight,.39,1.28,0);armR.rotation.z=.18;
+part(player,new THREE.SphereGeometry(.12,12,10),skin,-.42,.98,.02);part(player,new THREE.SphereGeometry(.12,12,10),skin,.42,.98,.02);
+const legL=part(player,new THREE.CapsuleGeometry(.13,.42,4,8),white,-.16,.48,0);const legR=part(player,new THREE.CapsuleGeometry(.13,.42,4,8),white,.16,.48,0);
+part(player,new THREE.BoxGeometry(.25,.16,.38),boot,-.16,.16,.07);part(player,new THREE.BoxGeometry(.25,.16,.38),boot,.16,.16,.07);
+part(player,new THREE.BoxGeometry(.5,.52,.25),gold,0,1.32,-.3);
+part(player,new THREE.ConeGeometry(.13,.5,8),hair,-.34,1.96,-.02,1,1,.7);
+player.position.set(0,2.1,12);scene.add(player);
 let yaw=0,pitch=.15,first=false,woodCount=0,stoneCount=0;const keys={};let dragging=false,lastX=0,lastY=0;
 function move(id,k){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[k]=false))}
 move('up','w');move('down','s');move('left','a');move('right','d');
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const look=document.getElementById('look');look.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.006;pitch=Math.max(-.35,Math.min(.8,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY});look.addEventListener('pointerup',()=>dragging=false);look.addEventListener('pointercancel',()=>dragging=false);
-document.getElementById('camera').onclick=()=>{first=!first;document.getElementById('camera').textContent='КАМЕРА: '+(first?'1 ЛИЦО':'3 ЛИЦО');body.visible=!first;head.visible=!first;pack.visible=!first};
+document.getElementById('camera').onclick=()=>{first=!first;document.getElementById('camera').textContent='КАМЕРА: '+(first?'1 ЛИЦО':'3 ЛИЦО');player.children.forEach((m)=>{if(m.position.y>1.7)m.visible=!first})};
 function collect(){woodCount+=Math.floor(Math.random()*2)+1;stoneCount+=Math.floor(Math.random()*2);document.getElementById('wood').textContent=woodCount;document.getElementById('stone').textContent=stoneCount;document.getElementById('hint').textContent='Собрано ресурсов! Подойди к деревьям и камням';}
 document.getElementById('collect').onclick=collect;document.getElementById('use').onclick=()=>{if(woodCount>=4){woodCount-=4;document.getElementById('wood').textContent=woodCount;fire.scale.setScalar(1.25);document.getElementById('hint').textContent='Костёр улучшен!'}else document.getElementById('hint').textContent='Для костра нужно 4 дерева'};
 let t=0;function animate(){requestAnimationFrame(animate);t+=.016;const f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);const speed=.105;player.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed;player.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;player.position.x=Math.max(-19,Math.min(19,player.position.x));player.position.z=Math.max(-19,Math.min(19,player.position.z));if(f||s)player.rotation.y=yaw;const target=new THREE.Vector3(player.position.x,player.position.y+1.4,player.position.z);if(first){camera.position.copy(target);camera.rotation.set(pitch,yaw,0,'YXZ')}else{const offset=new THREE.Vector3(Math.sin(yaw)*7,3.7+pitch*2,Math.cos(yaw)*7);camera.position.copy(target).add(offset);camera.lookAt(target)}ocean.position.y=-1.3+Math.sin(t)*.06;renderer.render(scene,camera)}animate();
