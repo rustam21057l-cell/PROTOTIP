@@ -92,20 +92,31 @@ async function searchArchiveFreeTracks(rawQuery) {
 async function searchAppleMusicTracks(rawQuery){
   const q=cleanMusicQuery(rawQuery);
   if(!q)return [];
-  const countries=["us","gb","ro"];
-  const results=await Promise.allSettled(countries.map(async country=>{
-    const url="https://itunes.apple.com/search?"+new URLSearchParams({term:q,entity:"song",limit:"25",media:"music",country}).toString();
-    const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
-    if(!response.ok)throw new Error(country.toUpperCase()+"_HTTP_"+response.status);
-    const data=await response.json();
-    if(!data||!Array.isArray(data.results))throw new Error(country.toUpperCase()+"_INVALID_RESPONSE");
-    return data.results;
-  }));
+  const normalized=q.replace(/[—–|:]+/g," ").replace(/\\s+/g," ").trim();
+  const split=String(rawQuery||"").split(/\\s+[—–|:]\\s+/).map(part=>cleanMusicQuery(part)).filter(Boolean);
+  const terms=[...new Set([normalized,split.length>1?split[split.length-1]:""].filter(Boolean))].slice(0,2);
+  const countries=["ro","ru","kz","us","gb"];
+  const requests=[];
+  for(const term of terms){
+    for(const country of countries){
+      requests.push((async()=>{
+        const url="https://itunes.apple.com/search?"+new URLSearchParams({term,entity:"song",limit:"50",media:"music",country}).toString();
+        const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(10000)});
+        if(!response.ok)throw new Error(country.toUpperCase()+"_HTTP_"+response.status);
+        const data=await response.json();
+        if(!data||!Array.isArray(data.results))throw new Error(country.toUpperCase()+"_INVALID_RESPONSE");
+        return data.results;
+      })());
+    }
+  }
+  const results=await Promise.allSettled(requests);
   const successful=results.filter(result=>result.status==="fulfilled");
   const failures=results.filter(result=>result.status==="rejected").map(result=>String(result.reason?.message||result.reason).slice(0,100));
   if(!successful.length)throw new Error("APPLE_CATALOG_UNAVAILABLE: "+failures.join("; "));
   const seen=new Set();
   const tracks=[];
+  const queryTokens=normalized.toLocaleLowerCase().split(/\\s+/).filter(token=>token.length>1);
+  const titleHint=split.length>1?split[split.length-1].toLocaleLowerCase():"";
   for(const result of successful){
     for(const x of result.value){
       const trackViewUrl=String(x.trackViewUrl||"");
@@ -117,19 +128,24 @@ async function searchAppleMusicTracks(rawQuery){
         const u=new URL(trackViewUrl);
         if(u.hostname==="music.apple.com"){u.hostname="embed.music.apple.com";embedUrl=u.toString();}
       }catch(_){}
+      const trackName=String(x.trackName||"").slice(0,140);
+      const artistName=String(x.artistName||"").slice(0,140);
+      const haystack=(trackName+" "+artistName+" "+String(x.collectionName||"")).toLocaleLowerCase();
+      let score=0;
+      if(titleHint&&trackName.toLocaleLowerCase()===titleHint)score+=20;
+      if(titleHint&&trackName.toLocaleLowerCase().includes(titleHint))score+=10;
+      if(normalized&&haystack.includes(normalized.toLocaleLowerCase()))score+=15;
+      for(const token of queryTokens)if(haystack.includes(token))score+=2;
       tracks.push({
-        trackName:String(x.trackName||"").slice(0,140),
-        artistName:String(x.artistName||"").slice(0,140),
-        albumName:String(x.collectionName||"").slice(0,140),
-        embedUrl, trackViewUrl,
-        artworkUrl:String(x.artworkUrl100||""),
-        previewUrl:String(x.previewUrl||""),
-        durationMs:Number(x.trackTimeMillis||0)
+        trackName,artistName,albumName:String(x.collectionName||"").slice(0,140),
+        embedUrl,trackViewUrl,artworkUrl:String(x.artworkUrl100||""),
+        previewUrl:String(x.previewUrl||"").replace(/^http:\\/\\//i,"https://"),
+        durationMs:Number(x.trackTimeMillis||0),_score:score
       });
-      if(tracks.length>=15)return tracks;
     }
   }
-  return tracks;
+  tracks.sort((a,b)=>b._score-a._score);
+  return tracks.slice(0,25).map(({_score,...track})=>track);
 }
 export default {
   async fetch(request, env) {
