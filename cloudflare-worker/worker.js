@@ -11,12 +11,12 @@ function cleanMusicQuery(rawQuery) {
 async function searchAudiusTracks(rawQuery){
   const query=cleanMusicQuery(rawQuery);
   if(!query)return [];
-  const url="https://api.audius.co/v1/tracks/search?"+new URLSearchParams({query,limit:"8",sort_method:"relevant"}).toString();
+  const url="https://api.audius.co/v1/tracks/search?"+new URLSearchParams({query,limit:"20",offset:"0",sort_method:"relevant"}).toString();
   const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw new Error("AUDIUS_HTTP_"+response.status);
   const payload=await response.json();
   const rows=Array.isArray(payload?.data)?payload.data:[];
-  return rows.slice(0,8).map(track=>{
+  return rows.slice(0,20).map(track=>{
     const id=String(track?.id||"");
     if(!id||!/^[A-Za-z0-9_-]{1,128}$/.test(id))return null;
     return {
@@ -155,13 +155,21 @@ export default {
         let results = [];
         let source = "";
 
-        // Restore the original PROTOTIP order: Deezer first, Apple Music as fallback.
+        // Audius first: prioritize playable full tracks; Deezer/Apple remain preview fallbacks.
+        try {
+          results = await searchAudiusTracks(query);
+          if (results.length) source = "Audius";
+        } catch(error) {
+          musicErrors.push("Audius: " + String(error?.message || error).slice(0,140));
+        }
+
+        // Add Deezer previews without replacing full Audius results.
         try {
           const url = "https://api.deezer.com/search?q=" + encodeURIComponent(query) + "&limit=8";
           const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(12000)});
           if (!response.ok) throw new Error("DEEZER_HTTP_" + response.status);
           const data = await response.json();
-          results = (Array.isArray(data.data) ? data.data : []).slice(0,5).map(track => ({
+          const deezerResults = (Array.isArray(data.data) ? data.data : []).slice(0,5).map(track => ({
             trackName:String(track.title || "").slice(0,120),
             artistName:String(track.artist?.name || "").slice(0,120),
             previewUrl:typeof track.preview === "string" && /^https?:\/\//i.test(track.preview) ? track.preview.replace(/^http:\/\//i,"https://") : "",
@@ -169,12 +177,17 @@ export default {
             artworkUrl:typeof track.album?.cover_medium === "string" && track.album.cover_medium.startsWith("https://") ? track.album.cover_medium : "",
             source:"Deezer"
           })).filter(track => track.previewUrl);
-          if (results.length) source = "Deezer";
+          const existing=new Set(results.map(track=>(String(track.trackName||"")+"|"+String(track.artistName||"")).toLocaleLowerCase()));
+          for(const track of deezerResults){
+            const key=(String(track.trackName||"")+"|"+String(track.artistName||"")).toLocaleLowerCase();
+            if(!existing.has(key)){results.push(track);existing.add(key);}
+          }
+          if (deezerResults.length && !source) source = "Deezer";
         } catch(error) {
           musicErrors.push("Deezer: " + String(error?.message || error).slice(0,140));
         }
 
-        // Apple Music is the fallback when Deezer has no playable previews.
+        // Apple Music is a final preview fallback only when no Audius or Deezer result exists.
         if (!results.length) {
           try {
             results = (await searchAppleMusicTracks(query)).filter(track => typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).slice(0,5).map(track => ({...track,source:"Apple Music"}));
@@ -182,19 +195,6 @@ export default {
           } catch(error) {
             musicErrors.push("Apple Music: " + String(error?.message || error).slice(0,140));
           }
-        }
-
-        // Audius adds full-track streaming from its open catalog; keep Deezer/Apple previews as fallback.
-        try {
-          const audiusResults=await searchAudiusTracks(query);
-          const existing=new Set(results.map(track=>(String(track.trackName||"")+"|"+String(track.artistName||"")).toLocaleLowerCase()));
-          for(const track of audiusResults){
-            const key=(String(track.trackName||"")+"|"+String(track.artistName||"")).toLocaleLowerCase();
-            if(!existing.has(key)){results.push(track);existing.add(key);}
-          }
-          if(audiusResults.length&&!source)source="Audius";
-        } catch(error) {
-          musicErrors.push("Audius: "+String(error?.message||error).slice(0,140));
         }
         if (!results.length) {
           console.error("[PROTOTIP] music catalogs failed", musicErrors);
