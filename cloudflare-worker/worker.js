@@ -8,6 +8,30 @@ function cleanMusicQuery(rawQuery) {
     .trim()
     .replace(/м[еэ]дкид+/gi, "madk1d").replace(/mad\s*kid/gi, "madk1d").slice(0, 120);
 }
+async function searchAudiusTracks(rawQuery){
+  const query=cleanMusicQuery(rawQuery);
+  if(!query)return [];
+  const url="https://api.audius.co/v1/tracks/search?"+new URLSearchParams({query,limit:"8",sort_method:"relevant"}).toString();
+  const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error("AUDIUS_HTTP_"+response.status);
+  const payload=await response.json();
+  const rows=Array.isArray(payload?.data)?payload.data:[];
+  return rows.slice(0,8).map(track=>{
+    const id=String(track?.id||"");
+    if(!id||!/^[A-Za-z0-9_-]{1,128}$/.test(id))return null;
+    return {
+      trackName:String(track.title||"").slice(0,140),
+      artistName:String(track.user?.name||track.artist_name||"").slice(0,140),
+      albumName:String(track.playlist_name||"").slice(0,140),
+      previewUrl:"",
+      streamUrl:"https://api.audius.co/v1/tracks/"+encodeURIComponent(id)+"/stream",
+      trackViewUrl:"",
+      artworkUrl:String(track.artwork?.["480x480"]||track.artwork?.["150x150"]||"").startsWith("https://")?String(track.artwork?.["480x480"]||track.artwork?.["150x150"]):"",
+      durationMs:Number(track.duration||0)*1000,
+      source:"Audius"
+    };
+  }).filter(Boolean);
+}
 async function searchAppleMusicTracks(rawQuery){
   const q=cleanMusicQuery(rawQuery);
   if(!q)return [];
@@ -160,15 +184,27 @@ export default {
           }
         }
 
+        // Audius adds full-track streaming from its open catalog; keep Deezer/Apple previews as fallback.
+        try {
+          const audiusResults=await searchAudiusTracks(query);
+          const existing=new Set(results.map(track=>(String(track.trackName||"")+"|"+String(track.artistName||"")).toLocaleLowerCase()));
+          for(const track of audiusResults){
+            const key=(String(track.trackName||"")+"|"+String(track.artistName||"")).toLocaleLowerCase();
+            if(!existing.has(key)){results.push(track);existing.add(key);}
+          }
+          if(audiusResults.length&&!source)source="Audius";
+        } catch(error) {
+          musicErrors.push("Audius: "+String(error?.message||error).slice(0,140));
+        }
         if (!results.length) {
-          console.error("[PROTOTIP] preview music catalogs failed", musicErrors);
+          console.error("[PROTOTIP] music catalogs failed", musicErrors);
           return new Response(JSON.stringify({
-            error:"Не удалось найти доступные 30-секундные превью. Попробуй другое название или исполнителя.",
-            code:"MUSIC_PREVIEWS_NOT_FOUND",
+            error:"Не удалось найти треки. Попробуй другое название или исполнителя.",
+            code:"MUSIC_TRACKS_NOT_FOUND",
             musicErrors
           }),{status:404,headers});
         }
-        return new Response(JSON.stringify({ok:true,results,source,musicErrors,userQuota}),{headers});
+        return new Response(JSON.stringify({ok:true,results:results.slice(0,12),source,musicErrors,userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
