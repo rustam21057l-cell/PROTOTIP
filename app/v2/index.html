@@ -533,7 +533,7 @@ async function send(){
   if(musicMode){
    const res=await fetch(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"search-song",query:text})});
    const data=await res.json();if(!res.ok)throw new Error(data.detail||data.error||"Не удалось найти песню");
-   const item=chat.messages[chat.messages.length-1];item.content=data.results?.length?"Нашёл варианты. Нажми ▶, чтобы послушать доступный фрагмент (обычно около 30 секунд).":"Не нашёл доступных фрагментов по этому запросу. Попробуй указать точное название или исполнителя.";item.songs=Array.isArray(data.results)?data.results:[];persist();render();
+   const item=chat.messages[chat.messages.length-1];item.content=data.results?.length?"Нашёл варианты. Короткое превью можно включить здесь, а полную версию открыть в музыкальном сервисе ниже.":"Не нашёл доступных фрагментов по этому запросу. Попробуй указать точное название или исполнителя.";item.songs=Array.isArray(data.results)?data.results:[];item.youtubeQuery=text.slice(0,180);persist();render();
   }else if(imageMode){
    const res=await fetch(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-image",prompt:text})});
    const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
