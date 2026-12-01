@@ -8,6 +8,19 @@ function cleanMusicQuery(rawQuery) {
     .trim()
     .replace(/м[еэ]дкид+/gi, "madk1d").replace(/mad\s*kid/gi, "madk1d").slice(0, 120);
 }
+function musicQueryVariants(rawQuery) {
+  const query = cleanMusicQuery(rawQuery);
+  if (!query) return [];
+  const lower = query.toLocaleLowerCase("ru");
+  const variants = [query];
+  if (/виктор\s+цой|\bцой\b|\bкино\b|viktor\s+tsoi|\btsoi\b/i.test(lower)) {
+    variants.push("Виктор Цой", "Viktor Tsoi", "Кино");
+  }
+  if (/молчат\s+дома|molchat\s+doma/i.test(lower)) {
+    variants.push("Молчат Дома", "Molchat Doma");
+  }
+  return [...new Set(variants.map(value => value.trim()).filter(Boolean))].slice(0, 3);
+}
 async function searchAudiusTracks(rawQuery){
   const query=cleanMusicQuery(rawQuery);
   if(!query)return [];
@@ -149,27 +162,35 @@ export default {
       if (input.action === "search-song") {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = cleanMusicQuery(rawQuery) || rawQuery;
-        if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
+        const variants = musicQueryVariants(query);
+        if (!query || !variants.length) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
 
         const musicErrors = [];
-        let results = [];
-        let source = "";
+        const results = [];
+        const seen = new Set();
+        const addTracks = (tracks) => {
+          for (const track of tracks || []) {
+            const key = (String(track.trackName||"").trim()+"|"+String(track.artistName||"").trim()).toLocaleLowerCase();
+            if (!track.trackName || !key || seen.has(key)) continue;
+            seen.add(key);
+            results.push(track);
+          }
+        };
 
-        // Audius first: prioritize playable full tracks; Deezer/Apple remain preview fallbacks.
-        try {
-          results = await searchAudiusTracks(query);
-          if (results.length) source = "Audius";
-        } catch(error) {
-          musicErrors.push("Audius: " + String(error?.message || error).slice(0,140));
+        // Search the requested spelling and common artist-name variants across catalogs.
+        const audiusSearches = await Promise.allSettled(variants.map(value => searchAudiusTracks(value)));
+        for (const result of audiusSearches) {
+          if (result.status === "fulfilled") addTracks(result.value);
+          else musicErrors.push("Audius: " + String(result.reason?.message || result.reason).slice(0,140));
         }
 
-        // Add Deezer previews without replacing full Audius results.
-        try {
-          const url = "https://api.deezer.com/search?q=" + encodeURIComponent(query) + "&limit=8";
+        const deezerSearches = await Promise.allSettled(variants.map(async value => {
+          const url = "https://api.deezer.com/search?q=" + encodeURIComponent(value) + "&limit=8";
           const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(12000)});
           if (!response.ok) throw new Error("DEEZER_HTTP_" + response.status);
           const data = await response.json();
-          const deezerResults = (Array.isArray(data.data) ? data.data : []).slice(0,5).map(track => ({
+          if (!Array.isArray(data?.data)) throw new Error("DEEZER_INVALID_RESPONSE");
+          return data.data.slice(0,8).map(track => ({
             trackName:String(track.title || "").slice(0,120),
             artistName:String(track.artist?.name || "").slice(0,120),
             previewUrl:typeof track.preview === "string" && /^https?:\/\//i.test(track.preview) ? track.preview.replace(/^http:\/\//i,"https://") : "",
@@ -177,25 +198,25 @@ export default {
             artworkUrl:typeof track.album?.cover_medium === "string" && track.album.cover_medium.startsWith("https://") ? track.album.cover_medium : "",
             source:"Deezer"
           })).filter(track => track.previewUrl);
-          const existing=new Set(results.map(track=>(String(track.trackName||"")+"|"+String(track.artistName||"")).toLocaleLowerCase()));
-          for(const track of deezerResults){
-            const key=(String(track.trackName||"")+"|"+String(track.artistName||"")).toLocaleLowerCase();
-            if(!existing.has(key)){results.push(track);existing.add(key);}
-          }
-          if (deezerResults.length && !source) source = "Deezer";
-        } catch(error) {
-          musicErrors.push("Deezer: " + String(error?.message || error).slice(0,140));
+        }));
+        for (const result of deezerSearches) {
+          if (result.status === "fulfilled") addTracks(result.value);
+          else musicErrors.push("Deezer: " + String(result.reason?.message || result.reason).slice(0,140));
         }
 
-        // Apple Music is a final preview fallback only when no Audius or Deezer result exists.
-        if (!results.length) {
-          try {
-            results = (await searchAppleMusicTracks(query)).filter(track => typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).slice(0,5).map(track => ({...track,source:"Apple Music"}));
-            if (results.length) source = "Apple Music";
-          } catch(error) {
-            musicErrors.push("Apple Music: " + String(error?.message || error).slice(0,140));
+        // Apple Music is also queried when other catalogs return something: this prevents
+        // unrelated Audius matches from suppressing a useful mainstream-catalog result.
+        if (results.length < 12) {
+          const appleSearches = await Promise.allSettled(variants.map(value => searchAppleMusicTracks(value)));
+          for (const result of appleSearches) {
+            if (result.status === "fulfilled") {
+              addTracks(result.value.filter(track => typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).map(track => ({...track,source:"Apple Music"})));
+            } else {
+              musicErrors.push("Apple Music: " + String(result.reason?.message || result.reason).slice(0,140));
+            }
           }
         }
+
         if (!results.length) {
           console.error("[PROTOTIP] music catalogs failed", musicErrors);
           return new Response(JSON.stringify({
@@ -204,7 +225,7 @@ export default {
             musicErrors
           }),{status:404,headers});
         }
-        return new Response(JSON.stringify({ok:true,results:results.slice(0,12),source,musicErrors,userQuota}),{headers});
+        return new Response(JSON.stringify({ok:true,results:results.slice(0,20),source:results[0]?.source||"",musicErrors,userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
