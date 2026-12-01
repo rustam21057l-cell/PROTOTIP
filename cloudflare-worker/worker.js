@@ -72,6 +72,7 @@ async function searchArchiveFreeTracks(rawQuery) {
   }));
   return checked.filter(Boolean).slice(0, 5);
 }
+async function searchAppleMusicTracks(query){const q=String(query||"").trim().slice(0,120);if(!q)return [];const url="https://itunes.apple.com/search?"+new URLSearchParams({term:q,entity:"song",limit:"12",media:"music"}).toString();const r=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error("MUSIC_CATALOG_HTTP_"+r.status);const data=await r.json();return (Array.isArray(data.results)?data.results:[]).filter(x=>typeof x.previewUrl==="string"&&x.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).slice(0,6).map(x=>({trackName:String(x.trackName||"").slice(0,140),artistName:String(x.artistName||"").slice(0,140),previewUrl:x.previewUrl,trackViewUrl:String(x.trackViewUrl||""),artworkUrl:String(x.artworkUrl100||"")}));}
 export default {
   async fetch(request, env) {
     const headers = {
@@ -125,22 +126,14 @@ export default {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай)\s+(?:мне\s+)?(?:песню|трек|композицию|музыку)\s*/i, "").trim() || rawQuery;
         if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
-        let freeTracks = [];
+        let songs = [];
         try {
-          freeTracks = await searchArchiveFreeTracks(query);
+          songs = await searchAppleMusicTracks(query);
         } catch (error) {
-          console.error("[PROTOTIP] full music search failed", String(error?.message || error).slice(0,180));
-          return new Response(JSON.stringify({
-            error:"Каталог полных песен временно недоступен. Попробуй ещё раз позже.",
-            code:"FULL_MUSIC_SEARCH_UNAVAILABLE"
-          }),{status:502,headers});
+          console.error("[PROTOTIP] music catalog search failed", String(error?.message || error).slice(0,180));
+          return new Response(JSON.stringify({error:"Музыкальный каталог временно недоступен. Попробуй ещё раз позже.",code:"MUSIC_SEARCH_UNAVAILABLE"}),{status:502,headers});
         }
-        return new Response(JSON.stringify({
-          ok:true,
-          freeTracks,
-          source:"Internet Archive — full recordings with approved open licenses",
-          userQuota
-        }),{headers});
+        return new Response(JSON.stringify({ok:true,songs,source:"Apple iTunes Search API",userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
