@@ -307,6 +307,34 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
 .free-music-card audio{display:block;width:100%;max-width:440px;height:42px;margin-top:3px}
 .free-music-details{font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .free-music-details a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+
+/* PROTOTIP robotic companion */
+#protoCompanion{position:fixed;z-index:8;right:12px;top:50%;width:116px;transform:translateY(-42%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;filter:drop-shadow(0 12px 22px rgba(0,0,0,.28))}
+#protoCompanion .proto-bubble{max-width:150px;padding:7px 10px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);font-size:11px;line-height:1.3;text-align:center;box-shadow:0 5px 18px #0002;opacity:0;transform:translateY(5px);transition:opacity .2s,transform .2s}
+#protoCompanion.show-bubble .proto-bubble{opacity:1;transform:translateY(0)}
+#protoCompanion svg{width:108px;height:150px;overflow:visible}
+#protoCompanion .arm-part{transform-box:fill-box;transform-origin:center;transition:transform .35s ease}
+#protoCompanion .hand{transform-box:fill-box;transform-origin:20% 80%}
+#protoCompanion .spring{transform-box:fill-box;transform-origin:center}
+#protoCompanion .eye{fill:#57ead8}
+#protoCompanion .metal{fill:#aeb9c4;stroke:#596675;stroke-width:2}
+#protoCompanion .darkmetal{fill:#3c4b5b;stroke:#91a4b2;stroke-width:2}
+#protoCompanion .joint{fill:#263746;stroke:#c5d0d8;stroke-width:3}
+#protoCompanion .glow{filter:drop-shadow(0 0 5px #55ead8)}
+#protoCompanion.waving .hand{animation:protoWave .42s ease-in-out 4}
+#protoCompanion.thinking .head{animation:protoThink .65s ease-in-out infinite alternate}
+#protoCompanion.thinking .spring{animation:protoSpring .5s ease-in-out infinite alternate}
+#protoCompanion.replying .hand{animation:protoPoint .7s ease-in-out 2}
+#protoCompanion.leaving .hand{animation:protoWave .35s ease-in-out 5}
+#protoCompanion.idle .head{animation:protoBreathe 3s ease-in-out infinite}
+@keyframes protoWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-27deg)}}
+@keyframes protoThink{to{transform:translateY(-5px) rotate(-4deg)}}
+@keyframes protoSpring{to{transform:scaleY(.82)}}
+@keyframes protoPoint{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}}
+@keyframes protoBreathe{50%{transform:translateY(-3px)}}
+@media(max-width:720px){#protoCompanion{right:5px;top:auto;bottom:118px;transform:none;width:76px;opacity:.96}#protoCompanion svg{width:72px;height:100px}#protoCompanion .proto-bubble{font-size:10px;max-width:125px;padding:5px 7px}}
+@media(prefers-reduced-motion:reduce){#protoCompanion *,#protoCompanion *:before{animation:none!important;transition:none!important}}
+
 </style>
 
 <!-- Cloudflare Web Analytics -->
@@ -624,4 +652,64 @@ window.__ptMainReady=true;
  if(tool==="voice"){input.placeholder="Нажми на микрофон и продиктуй сообщение…";document.getElementById("mic").title="Начать голосовой ввод";}
 })();
 </script>
+
+<div id="protoCompanion" class="waving show-bubble" aria-label="Робот-помощник PROTOTIP">
+ <div class="proto-bubble" id="protoCompanionText">Привет! Рад тебя видеть</div>
+ <svg viewBox="0 0 130 180" role="img" aria-hidden="true">
+  <g class="head">
+   <path class="darkmetal" d="M48 17 67 7 86 17 91 39 78 55 51 51 39 35Z"/>
+   <rect class="metal" x="43" y="17" width="43" height="34" rx="12"/>
+   <rect x="49" y="25" width="31" height="17" rx="7" fill="#172c3a"/>
+   <circle class="eye glow" cx="58" cy="33" r="3.5"/><circle class="eye glow" cx="72" cy="33" r="3.5"/>
+   <path d="M60 44q5 4 10 0" fill="none" stroke="#57ead8" stroke-width="2" stroke-linecap="round"/>
+   <path d="M64 17V9" stroke="#9eacb8" stroke-width="3"/><circle cx="64" cy="7" r="4" fill="#57ead8"/>
+  </g>
+  <path class="darkmetal" d="M49 54 80 55 91 111 43 111Z"/>
+  <path class="metal" d="M50 59 79 59 84 100 46 100Z"/>
+  <g class="spring"><path d="m54 67 22 6-22 7 22 7-22 7" fill="none" stroke="#f2ad35" stroke-width="5" stroke-linejoin="round"/></g>
+  <g class="arm-part"><path class="metal" d="M45 68 27 83 18 108 29 113 45 91 59 83Z"/><circle class="joint" cx="29" cy="86" r="7"/><circle class="joint" cx="20" cy="108" r="6"/></g>
+  <g class="hand"><path class="metal" d="M17 106 8 119 17 132 29 127 31 113Z"/>
+   <path class="darkmetal" d="m12 121-7 8 4 7 8-5M20 126l-2 12 6 5 6-10M28 121l5 11 7 1 1-10" fill="none" stroke-width="5" stroke-linecap="round"/>
+   <circle class="joint" cx="10" cy="130" r="3"/><circle class="joint" cx="23" cy="139" r="3"/><circle class="joint" cx="37" cy="133" r="3"/>
+  </g>
+  <path class="metal" d="M46 111 39 147 88 147 83 111Z"/>
+  <path class="darkmetal" d="M35 147h57l9 13H26Z"/>
+  <path d="M43 160h40" stroke="#57ead8" stroke-width="3" stroke-linecap="round"/>
+ </svg>
+</div>
+<script>
+(()=> {
+ const bot=document.getElementById("protoCompanion"), label=document.getElementById("protoCompanionText"), messages=document.getElementById("messages");
+ if(!bot||!label||!messages)return;
+ let timer;
+ function pose(name,text,hold=2600){
+  bot.classList.remove("idle","waving","thinking","replying","leaving","show-bubble");
+  bot.classList.add(name,"show-bubble");label.textContent=text;
+  clearTimeout(timer);
+  if(name!=="idle")timer=setTimeout(()=>{bot.classList.remove(name);bot.classList.add("idle");bot.classList.remove("show-bubble")},hold);
+ }
+ pose("waving","Привет! Рад тебя видеть",3400);
+ setTimeout(()=>pose("idle",""),3500);
+ const input=document.getElementById("input"), send=document.getElementById("send");
+ function startThinking(){if(input&&input.value.trim())pose("thinking","Думаю над твоим вопросом…",18000)}
+ send?.addEventListener("click",startThinking,true);
+ input?.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey)startThinking()},true);
+ let lastAssistant=0;
+ const observer=new MutationObserver(records=>{
+  for(const record of records)for(const node of record.addedNodes){
+   if(node.nodeType===1&&(node.matches?.(".message.assistant")||node.querySelector?.(".message.assistant"))){
+    lastAssistant=Date.now();pose("replying","Вот что я нашёл!",3000);
+    setTimeout(()=>{if(Date.now()-lastAssistant>=2800)pose("idle","")},3100);
+   }
+  }
+ });
+ observer.observe(messages,{childList:true,subtree:true});
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)pose("leaving","Пока! Возвращайся скорее",3000);
+  else pose("waving","С возвращением!",2600);
+ });
+ window.addEventListener("pagehide",()=>{bot.classList.add("leaving")});
+})();
+</script>
+
 </body></html>
