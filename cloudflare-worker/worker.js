@@ -126,14 +126,14 @@ export default {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай)\s+(?:мне\s+)?(?:песню|трек|композицию|музыку)\s*/i, "").trim() || rawQuery;
         if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
-        let songs = [];
+        let freeTracks = [];
         try {
-          songs = await searchAppleMusicTracks(query);
+          freeTracks = await searchArchiveFreeTracks(query);
         } catch (error) {
-          console.error("[PROTOTIP] music catalog search failed", String(error?.message || error).slice(0,180));
-          return new Response(JSON.stringify({error:"Музыкальный каталог временно недоступен. Попробуй ещё раз позже.",code:"MUSIC_SEARCH_UNAVAILABLE"}),{status:502,headers});
+          console.error("[PROTOTIP] full-track search failed", String(error?.message || error).slice(0,180));
+          return new Response(JSON.stringify({error:"Поиск аудиозаписей временно недоступен. Попробуй ещё раз позже.",code:"MUSIC_SEARCH_UNAVAILABLE"}),{status:502,headers});
         }
-        return new Response(JSON.stringify({ok:true,songs,source:"Apple iTunes Search API",userQuota}),{headers});
+        return new Response(JSON.stringify({ok:true,freeTracks,source:"Internet Archive — лицензированные полные аудиозаписи",userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
