@@ -206,12 +206,14 @@ export default {
 
         // Always query Apple Music as a mainstream catalog, even if Audius returned matches.
         // Audius results are capped above so unrelated uploads cannot crowd out known artists.
-        const appleSearches = await Promise.allSettled(variants.map(value => searchAppleMusicTracks(value)));
-        for (const result of appleSearches) {
-          if (result.status === "fulfilled") {
-            addTracks(result.value.filter(track => typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).map(track => ({...track,source:"Apple Music"})));
-          } else {
-            musicErrors.push("Apple Music: " + String(result.reason?.message || result.reason).slice(0,140));
+        if (results.length < 12 || /виктор|цой|кино|tsoi|молчат|molchat/i.test(query)) {
+          const appleSearches = await Promise.allSettled(variants.map(value => searchAppleMusicTracks(value)));
+          for (const result of appleSearches) {
+            if (result.status === "fulfilled") {
+              addTracks(result.value.filter(track => typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).map(track => ({...track,source:"Apple Music"})));
+            } else {
+              musicErrors.push("Apple Music: " + String(result.reason?.message || result.reason).slice(0,140));
+            }
           }
         }
 
