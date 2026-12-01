@@ -17,7 +17,11 @@ scene.add(new THREE.HemisphereLight(0xc9f5ff,0x456044,2));const sun=new THREE.Di
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const toon=(c)=>new THREE.MeshToonMaterial({color:c});
 const sand=mat(0xe7cf8e),grass=mat(0x397c42),leaf=mat(0x176b3b),leaf2=mat(0x2d934c),wood=mat(0x79502d),rock=mat(0x777d7c),water=mat(0x168ca8,.35),dark=mat(0x314b32);
-const ocean=new THREE.Mesh(new THREE.PlaneGeometry(240,240),water);ocean.rotation.x=-Math.PI/2;ocean.position.y=-1.3;scene.add(ocean);
+const oceanGeo=new THREE.PlaneGeometry(240,240,48,48);const ocean=new THREE.Mesh(oceanGeo,water);ocean.rotation.x=-Math.PI/2;ocean.position.y=-1.3;scene.add(ocean);
+// Stylized distant cloud banks and floating tropical details
+const cloudMat=new THREE.MeshToonMaterial({color:0xffffff,transparent:true,opacity:.88});
+for(let i=0;i<13;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1.15+(j%2)*.25,10,8),cloudMat);puff.position.set((j-1.5)*1.05,Math.sin(j)*.2,Math.cos(j*2)*.25);cloud.add(puff)}cloud.position.set(-42+i*7,17+(i%3)*2,-48-(i%4)*7);cloud.scale.setScalar(.8+(i%3)*.22);scene.add(cloud)}
+
 const island=new THREE.Mesh(new THREE.CylinderGeometry(23,27,5,12,1),sand);island.position.y=-.2;island.receiveShadow=true;scene.add(island);
 const top=new THREE.Mesh(new THREE.CylinderGeometry(21,23,2,12),grass);top.position.y=2.1;top.receiveShadow=true;scene.add(top);
 const beach=new THREE.Mesh(new THREE.TorusGeometry(22,2.3,5,18),sand);beach.rotation.x=Math.PI/2;beach.position.y=.65;scene.add(beach);
@@ -25,6 +29,9 @@ const hill=new THREE.Mesh(new THREE.ConeGeometry(11,12,7),grass);hill.position.s
 function tree(x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,3*s,6),wood);trunk.position.set(x,3*s,z);trunk.castShadow=true;scene.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(2.1*s,3.2*s,7),i%2?leaf:leaf2);crown.position.set(x,(4.1+i*1.25)*s,z);crown.castShadow=true;scene.add(crown)}}
 for(let i=0;i<28;i++){let a=i*2.399,r=8+(i%5)*2.2;tree(Math.cos(a)*r,Math.sin(a)*r,.65+(i%4)*.13)}
 for(let i=0;i<17;i++){let a=i*2.4,r=17+(i%3)*1.5;const b=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+(i%3)*.25,0),rock);b.position.set(Math.cos(a)*r,2.1,Math.sin(a)*r);b.castShadow=true;scene.add(b)}
+// Small grass clumps and bright island flowers for a hand-painted look
+const grassMat=new THREE.MeshToonMaterial({color:0x70ad4b}),flowerMats=[0xffd66b,0xff91ad,0xf5f0df].map(c=>new THREE.MeshToonMaterial({color:c}));
+for(let i=0;i<95;i++){const a=i*2.399,r=5+(i%11)*1.35,x=Math.cos(a)*r,z=Math.sin(a)*r;const tuft=new THREE.Group();for(let k=0;k<3;k++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.09,.65,5),grassMat);blade.position.set((k-1)*.13,.34,0);blade.rotation.z=(k-1)*-.28;tuft.add(blade)}tuft.position.set(x,2.95,z);scene.add(tuft);if(i%7===0){const flower=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),flowerMats[i%3]);flower.position.set(x,3.5,z);scene.add(flower)}}
 function box(x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 box(7,3.1,-7,5,2.5,4,wood);box(7,4.7,-7,5.8,.5,4.8,dark);box(7,4,-4.9,.25,1.5,.2,sand);
 for(let i=0;i<5;i++)box(-10+i*.7,2.5,5, .18,1.1,.18,wood);
@@ -36,9 +43,16 @@ const torso=part(player,new THREE.CapsuleGeometry(.34,.65,5,10),coat,0,1.25,0,1,
 part(player,new THREE.SphereGeometry(.19,16,12),skin,0,2.05,0,1.05,1.08,.95);
 part(player,new THREE.SphereGeometry(.205,16,12),hair,0,2.17,-.035,1.12,.72,1.02);
 part(player,new THREE.SphereGeometry(.18,12,10),hairLight,-.12,2.1,.12,.65,.8,.7);
+// Long layered anime hair flowing behind the head
+const backHair=part(player,new THREE.SphereGeometry(.22,14,12),hair,0,1.91,-.17,1.18,1.25,1.05);
+const hairTailL=part(player,new THREE.CapsuleGeometry(.105,.62,5,8),hair,-.19,1.55,-.22,.95,1.15,.85);hairTailL.rotation.x=-.22;hairTailL.rotation.z=-.12;
+const hairTailR=part(player,new THREE.CapsuleGeometry(.105,.62,5,8),hair,.19,1.55,-.22,.95,1.15,.85);hairTailR.rotation.x=-.22;hairTailR.rotation.z=.12;
 for(let i=0;i<5;i++){const bang=part(player,new THREE.ConeGeometry(.105,.34,7),i%2?hair:hairLight,-.19+i*.095,2.02,.17,.9,1,.75);bang.rotation.z=-.22+i*.1}
 part(player,new THREE.SphereGeometry(.035,10,8),eye,-.105,2.055,.19,1,1,.45);part(player,new THREE.SphereGeometry(.035,10,8),eye,.105,2.055,.19,1,1,.45);
 part(player,new THREE.SphereGeometry(.045,10,8),white,-.115,2.07,.205,.45,.45,.3);part(player,new THREE.SphereGeometry(.045,10,8),white,.095,2.07,.205,.45,.45,.3);
+const irisL=part(player,new THREE.SphereGeometry(.024,10,8),toon(0x63c9df),-.105,2.052,.226,1,1,.4);const irisR=part(player,new THREE.SphereGeometry(.024,10,8),toon(0x63c9df),.105,2.052,.226,1,1,.4);
+part(player,new THREE.SphereGeometry(.018,8,6),toon(0x8e5360),0,1.99,.206,.8,.55,.4);
+part(player,new THREE.ConeGeometry(.08,.18,6),gold,-.23,1.98,.08,1,.8,1);part(player,new THREE.ConeGeometry(.08,.18,6),gold,.23,1.98,.08,1,.8,1);
 part(player,new THREE.BoxGeometry(.48,.12,.12),gold,0,1.67,.02);
 const armL=part(player,new THREE.CapsuleGeometry(.105,.48,4,8),coatLight,-.39,1.28,0);armL.rotation.z=-.18;
 const armR=part(player,new THREE.CapsuleGeometry(.105,.48,4,8),coatLight,.39,1.28,0);armR.rotation.z=.18;
@@ -46,6 +60,13 @@ part(player,new THREE.SphereGeometry(.12,12,10),skin,-.42,.98,.02);part(player,n
 const legL=part(player,new THREE.CapsuleGeometry(.13,.42,4,8),white,-.16,.48,0);const legR=part(player,new THREE.CapsuleGeometry(.13,.42,4,8),white,.16,.48,0);
 part(player,new THREE.BoxGeometry(.25,.16,.38),boot,-.16,.16,.07);part(player,new THREE.BoxGeometry(.25,.16,.38),boot,.16,.16,.07);
 part(player,new THREE.BoxGeometry(.5,.52,.25),gold,0,1.32,-.3);
+// Tailored tunic panels, belt, shoulder accents and a small cape
+part(player,new THREE.ConeGeometry(.39,.48,4),coatLight,0,.83,-.015,1,.72,.8);
+part(player,new THREE.BoxGeometry(.7,.12,.77),gold,0,.91,0);
+part(player,new THREE.SphereGeometry(.09,10,8),gold,0,.92,.39,1,1,.45);
+part(player,new THREE.BoxGeometry(.17,.42,.08),gold,-.28,1.39,.03,.7,1,.7);part(player,new THREE.BoxGeometry(.17,.42,.08),gold,.28,1.39,.03,.7,1,.7);
+const cape=part(player,new THREE.ConeGeometry(.48,.9,5),coat,-.0,1.18,-.42,1,.9,.45);cape.rotation.x=-.12;
+part(player,new THREE.BoxGeometry(.28,.09,.08),gold,0,1.76,.02);
 part(player,new THREE.ConeGeometry(.13,.5,8),hair,-.34,1.96,-.02,1,1,.7);
 player.position.set(0,2.1,12);scene.add(player);
 let yaw=0,pitch=.15,first=false,woodCount=0,stoneCount=0;const keys={};let dragging=false,lastX=0,lastY=0;
@@ -56,7 +77,7 @@ const look=document.getElementById('look');look.addEventListener('pointerdown',e
 document.getElementById('camera').onclick=()=>{first=!first;document.getElementById('camera').textContent='КАМЕРА: '+(first?'1 ЛИЦО':'3 ЛИЦО');player.children.forEach((m)=>{if(m.position.y>1.7)m.visible=!first})};
 function collect(){woodCount+=Math.floor(Math.random()*2)+1;stoneCount+=Math.floor(Math.random()*2);document.getElementById('wood').textContent=woodCount;document.getElementById('stone').textContent=stoneCount;document.getElementById('hint').textContent='Собрано ресурсов! Подойди к деревьям и камням';}
 document.getElementById('collect').onclick=collect;document.getElementById('use').onclick=()=>{if(woodCount>=4){woodCount-=4;document.getElementById('wood').textContent=woodCount;fire.scale.setScalar(1.25);document.getElementById('hint').textContent='Костёр улучшен!'}else document.getElementById('hint').textContent='Для костра нужно 4 дерева'};
-let t=0;function animate(){requestAnimationFrame(animate);t+=.016;const f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);const speed=.105;player.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed;player.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;player.position.x=Math.max(-19,Math.min(19,player.position.x));player.position.z=Math.max(-19,Math.min(19,player.position.z));if(f||s)player.rotation.y=yaw;const target=new THREE.Vector3(player.position.x,player.position.y+1.4,player.position.z);if(first){camera.position.copy(target);camera.rotation.set(pitch,yaw,0,'YXZ')}else{const offset=new THREE.Vector3(Math.sin(yaw)*7,3.7+pitch*2,Math.cos(yaw)*7);camera.position.copy(target).add(offset);camera.lookAt(target)}ocean.position.y=-1.3+Math.sin(t)*.06;renderer.render(scene,camera)}animate();
+let t=0;function animate(){requestAnimationFrame(animate);t+=.016;const f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);const speed=.105;player.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed;player.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;player.position.x=Math.max(-19,Math.min(19,player.position.x));player.position.z=Math.max(-19,Math.min(19,player.position.z));if(f||s)player.rotation.y=yaw;const walking=!!(f||s);legL.rotation.x=walking?Math.sin(t*10)*.48:Math.sin(t*2)*.025;legR.rotation.x=walking?-Math.sin(t*10)*.48:Math.sin(t*2)*.025;armL.rotation.x=walking?-Math.sin(t*10)*.32:Math.sin(t*1.8)*.025;armR.rotation.x=walking?Math.sin(t*10)*.32:Math.sin(t*1.8)*.025;hairTailL.rotation.z=-.12+Math.sin(t*4)*.045;hairTailR.rotation.z=.12+Math.sin(t*4+1)*.045;player.position.y=2.1+(walking?Math.abs(Math.sin(t*10))*.045:Math.sin(t*2)*.018);const target=new THREE.Vector3(player.position.x,player.position.y+1.4,player.position.z);if(first){camera.position.copy(target);camera.rotation.set(pitch,yaw,0,'YXZ')}else{const offset=new THREE.Vector3(Math.sin(yaw)*7,3.7+pitch*2,Math.cos(yaw)*7);camera.position.copy(target).add(offset);camera.lookAt(target)}const pos=ocean.geometry.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(x*.13+t*1.1)*.12+Math.cos(y*.16+t*.8)*.09)}pos.needsUpdate=true;ocean.geometry.computeVertexNormals();ocean.position.y=-1.3+Math.sin(t)*.025;renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 })();
 </script></body></html>
