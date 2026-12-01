@@ -338,15 +338,15 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
 
 #protoCompanion{pointer-events:none}
 #protoCompanion .wardrobe-open{pointer-events:auto;position:absolute;right:0;top:0;width:29px;height:29px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--text);font-size:16px}
-#protoWardrobe{pointer-events:auto;position:absolute;right:0;top:34px;width:190px;max-height:45vh;overflow:auto;padding:9px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 12px 30px #0006;display:none;gap:6px}
-#protoWardrobe.open{display:grid}#protoWardrobe strong{font-size:12px}#protoWardrobe button{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:12px;text-align:left}#protoWardrobe button[aria-pressed=true]{border-color:var(--accent)}#protoWardrobe .swatch{width:18px;height:18px;border-radius:6px;flex:0 0 18px}
+#protoWardrobe{pointer-events:auto;position:absolute;right:0;bottom:34px;top:auto;width:min(292px,calc(100vw - 28px));max-height:52vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:13px;border:1px solid var(--line);border-radius:17px;background:var(--panel);box-shadow:0 14px 36px #0007;display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;z-index:30}
+#protoWardrobe.open{display:grid}#protoWardrobe strong{grid-column:1/-1;font-size:14px;padding:2px 3px 5px}#protoWardrobe button{min-height:48px;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:12px;text-align:left;line-height:1.25;min-width:0}#protoWardrobe button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}#protoWardrobe .swatch{width:24px;height:24px;border-radius:8px;border:1px solid #ffffff55;flex:0 0 24px}
 #protoCompanion .outfit{display:none}
 #protoCompanion[data-outfit="hoodie"] .hoodie,#protoCompanion[data-outfit="street"] .street,#protoCompanion[data-outfit="suit"] .suit,#protoCompanion[data-outfit="winter"] .winter,#protoCompanion[data-outfit="scarf"] .scarf{display:block}
 #protoCompanion[data-outfit="gold"] .metal{fill:#d9ad54;stroke:#79552a}#protoCompanion[data-outfit="gold"] .darkmetal{fill:#49321c;stroke:#e7c078}
 #protoCompanion[data-outfit="winter"] .metal{fill:#e5f3ff;stroke:#82b8df}#protoCompanion[data-outfit="winter"] .darkmetal{fill:#527a9c;stroke:#c5e9ff}
 #protoCompanion[data-outfit="street"] .metal{fill:#566174;stroke:#aebbd0}#protoCompanion[data-outfit="street"] .darkmetal{fill:#202b3c;stroke:#8f9db5}
 #protoCompanion[data-outfit="suit"] .metal{fill:#222b3b;stroke:#c4a76c}#protoCompanion[data-outfit="suit"] .darkmetal{fill:#111827;stroke:#d4b777}
-@media(max-width:720px){#protoWardrobe{width:175px;max-height:38vh}}
+@media(max-width:720px){#protoWardrobe{position:fixed;right:10px;bottom:220px;top:auto;width:min(340px,calc(100vw - 20px));max-height:48vh;padding:12px;gap:8px}#protoWardrobe button{min-height:46px;font-size:12px}}
 </style>
 
 <!-- Cloudflare Web Analytics -->
