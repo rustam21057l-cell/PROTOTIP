@@ -779,9 +779,8 @@ window.__ptMainReady=true;
 <div class="music-overlay" id="musicOverlay" role="dialog" aria-modal="true" aria-labelledby="musicTitle">
  <section class="music-panel">
   <div class="music-head"><div class="capability-icon">🎵</div><h2 id="musicTitle">Музыка PROTOTIP</h2><button class="music-close" id="musicClose" type="button" aria-label="Закрыть">×</button></div>
-  <p class="music-sub">Ищи по названию или исполнителю. В результатах есть бесплатные превью примерно по 30 секунд. Полные аудиофайлы доступны только при открытой лицензии.</p>
-  <div class="music-searchrow"><input id="musicQuery" type="search" maxlength="120" placeholder="Например, исполнитель или название трека"><button id="musicSearch" type="button">Найти</button></div>
-  <div class="music-links"><a id="musicTikTokLink" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer">Искать этот звук в TikTok</a><a id="musicAppleLink" href="https://music.apple.com/" target="_blank" rel="noopener noreferrer">Открыть Apple Music</a></div>
+  <p class="music-sub">Введи название песни или исполнителя. В результатах только короткие аудиопревью примерно по 30 секунд.</p>
+  <div class="music-searchrow"><input id="musicQuery" type="search" maxlength="120" placeholder="Например, исполнитель или название трека"><button id="musicSearch" type="button">Искать песню</button></div>
   <div class="music-results" id="musicResults"><div class="music-status">Введи название песни или исполнителя.</div></div>
  </section>
 </div>
@@ -798,25 +797,19 @@ window.__ptMainReady=true;
  const tool=new URLSearchParams(location.search).get("tool");
  if(tool==="music")open();
  function status(text){results.replaceChildren();const el=document.createElement("div");el.className="music-status";el.textContent=text;results.append(el)}
- function linkFor(query){const a=document.getElementById("musicTikTokLink");a.href="https://www.tiktok.com/search?q="+encodeURIComponent(query);a.textContent="Искать «"+query+"» в TikTok";}
- function addTrackCard(track,free){
+ function addTrackCard(track){
   const card=document.createElement("article");card.className="music-result";
   if(track.artworkUrl){const img=document.createElement("img");img.src=track.artworkUrl;img.alt="Обложка альбома";img.loading="lazy";card.append(img)}else{const spacer=document.createElement("div");card.append(spacer)}
   const body=document.createElement("div"),title=document.createElement("h3"),artist=document.createElement("p");
   title.textContent=track.trackName||"Без названия";artist.textContent=track.artistName||"Исполнитель не указан";body.append(title,artist);
-  if(free){
-   const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=track.audioUrl;audio.setAttribute("aria-label","Полный аудиофайл "+title.textContent);body.append(audio);
-   const license=document.createElement("p");license.textContent=(track.licenseLabel||"Открытая лицензия")+" · полный файл";license.style.marginTop="7px";body.append(license);
-   if(track.itemUrl){const a=document.createElement("a");a.href=track.itemUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Источник и лицензия";body.append(a)}
-  }else{
-   if(track.previewUrl&&(track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")||/^https:\/\/[^/]+\.dzcdn\.net\//.test(track.previewUrl))){const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=track.previewUrl;audio.setAttribute("aria-label","30-секундное превью "+title.textContent);body.append(audio);const note=document.createElement("small");note.textContent="Бесплатное превью · около 30 секунд · "+(track.source==="Deezer"?"Deezer":"предоставлено iTunes");body.append(note)}
-   if(track.trackViewUrl){const a=document.createElement("a");a.href=track.trackViewUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent=track.trackViewUrl.includes("deezer.com")?"Открыть в Deezer":"Открыть в Apple Music";body.append(a)}
+  if(typeof track.previewUrl==="string"&&(track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")||/^https:\/\/[^/]+\.dzcdn\.net\//.test(track.previewUrl))){
+   const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=track.previewUrl;audio.setAttribute("aria-label","30-секундное превью "+title.textContent);body.append(audio);
+   const note=document.createElement("small");note.textContent="Аудиопревью · около 30 секунд · "+(track.source==="Deezer"?"Deezer":"Apple Music");body.append(note);
   }
   card.append(body);results.append(card);
  }
  async function runSearch(){
   const q=query.value.trim();if(!q){status("Введи название песни или исполнителя.");return}
-  linkFor(q);document.getElementById("musicAppleLink").href="https://music.apple.com/search?term="+encodeURIComponent(q);
   status("Ищу треки…");
   search.disabled=true;search.textContent="Ищу…";
   try{
@@ -825,8 +818,8 @@ window.__ptMainReady=true;
    const data=await response.json();
    if(!response.ok){if(data.code==="AUTH_REQUIRED"||data.code==="INVALID_SESSION"){status("Сначала войди в PROTOTIP, затем повтори поиск.");showOnboard?.();return}throw new Error(data.error||"Ошибка поиска");}
    results.replaceChildren();
-   const tracks=Array.isArray(data.results)?data.results:[];
-   tracks.forEach(t=>addTrackCard(t,false));
+   const tracks=(Array.isArray(data.results)?data.results:[]).filter(t=>typeof t.previewUrl==="string"&&(t.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")||/^https:\/\/[^/]+\.dzcdn\.net\//.test(t.previewUrl)));
+   tracks.forEach(t=>addTrackCard(t));
    if(!tracks.length){const errs=Array.isArray(data.musicErrors)?data.musicErrors:[];status(errs.length?"Музыкальный каталог временно не ответил. "+errs.join(" · "):"По этому запросу ничего не найдено.");return}
    const note=document.createElement("div");note.className="music-status";note.textContent=(data.source==="Deezer"?"Сначала найдено в Deezer":"Найдено через Apple Music")+" · только короткие превью примерно по 30 секунд.";results.append(note);
    if(typeof current==="function"&&typeof persist==="function"&&typeof render==="function"){
@@ -835,7 +828,7 @@ window.__ptMainReady=true;
     current().messages.push(reply);persist();render();
    }
   }catch(error){status(error.message||"Не удалось выполнить поиск. Попробуй ещё раз.")}
-  finally{search.disabled=false;search.textContent="Найти"}
+  finally{search.disabled=false;search.textContent="Искать песню"}
  }
  search?.addEventListener("click",runSearch);
  query?.addEventListener("keydown",e=>{if(e.key==="Enter")runSearch()});
