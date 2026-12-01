@@ -92,8 +92,8 @@ async function searchArchiveFreeTracks(rawQuery) {
 async function searchAppleMusicTracks(rawQuery){
   const q=cleanMusicQuery(rawQuery);
   if(!q)return [];
-  const normalized=q.replace(/[—–|:]+/g," ").replace(/\\s+/g," ").trim();
-  const split=String(rawQuery||"").split(/\\s+[—–|:]\\s+/).map(part=>cleanMusicQuery(part)).filter(Boolean);
+  const normalized=q.replace(/[—–|:]+/g," ").replace(/\s+/g," ").trim();
+  const split=String(rawQuery||"").split(/\s+[—–|:]\s+/).map(part=>cleanMusicQuery(part)).filter(Boolean);
   const terms=[...new Set([normalized,split.length>1?split[split.length-1]:""].filter(Boolean))].slice(0,2);
   const countries=["ro","ru","kz","us","gb"];
   const requests=[];
@@ -115,7 +115,7 @@ async function searchAppleMusicTracks(rawQuery){
   if(!successful.length)throw new Error("APPLE_CATALOG_UNAVAILABLE: "+failures.join("; "));
   const seen=new Set();
   const tracks=[];
-  const queryTokens=normalized.toLocaleLowerCase().split(/\\s+/).filter(token=>token.length>1);
+  const queryTokens=normalized.toLocaleLowerCase().split(/\s+/).filter(token=>token.length>1);
   const titleHint=split.length>1?split[split.length-1].toLocaleLowerCase():"";
   for(const result of successful){
     for(const x of result.value){
@@ -139,7 +139,7 @@ async function searchAppleMusicTracks(rawQuery){
       tracks.push({
         trackName,artistName,albumName:String(x.collectionName||"").slice(0,140),
         embedUrl,trackViewUrl,artworkUrl:String(x.artworkUrl100||""),
-        previewUrl:String(x.previewUrl||"").replace(/^http:\\/\\//i,"https://"),
+        previewUrl:String(x.previewUrl||"").replace(/^http:\/\//i,"https://"),
         durationMs:Number(x.trackTimeMillis||0),_score:score
       });
     }
