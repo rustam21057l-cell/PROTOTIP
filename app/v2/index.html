@@ -270,7 +270,7 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
 .song-card audio{grid-column:1/-1;width:100%;height:38px}.youtube-song-search{display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}.youtube-song-search a{color:var(--accent);font-size:13px;text-decoration:none;overflow-wrap:anywhere}.youtube-song-search a:hover{text-decoration:underline}
 .song-link{grid-column:1/-1;color:var(--accent);font-size:12px;text-decoration:none}
 .yandex-player{display:block;width:min(100%,520px);height:180px;margin-top:12px;border:0;border-radius:13px;background:var(--panel2)}
-@media(max-width:720px){.studio-preview{height:330px}.song-results{min-width:0}.modebar #gameMode,.modebar #musicMode{font-size:11px;padding:8px 9px!important}}
+@media(max-width:720px){.studio-preview{height:330px}.song-results{min-width:0}.modebar #gameMode{font-size:11px;padding:8px 9px!important}}
 
 /* PROTOTIP tool launcher */
 .capabilities-trigger{flex:0 0 auto;padding:9px 13px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:13px;background:linear-gradient(120deg,#1d4960,#373064);color:#fff;font-size:12px;font-weight:800;box-shadow:0 5px 18px #526cff22}
@@ -429,7 +429,7 @@ const protoToast=document.createElement("div");protoToast.className="proto-toast
 </section>
   </div>
  </section>
- <div class="composerwrap"><div class="modebar"><div class="mode-tools"><button class="new" id="imageMode" type="button" aria-pressed="false">✧ Создать картинку</button><button class="new" id="musicMode" type="button" aria-pressed="false">♫ Найти полную песню</button><button class="new" id="gameMode" type="button" aria-pressed="false">🎮 Создать игру</button></div><div class="mode-options"><label for="responseMode">Ответ</label><select id="responseMode" aria-label="Режим ответа"><option value="simple">Коротко</option><option value="medium" selected>Обычно</option><option value="large">Подробно</option></select></div><span class="quota-note" id="quotaNote">Общая квота: статистика не подключена</span></div>
+ <div class="composerwrap"><div class="modebar"><div class="mode-tools"><button class="new" id="imageMode" type="button" aria-pressed="false">✧ Создать картинку</button><button class="new" id="gameMode" type="button" aria-pressed="false">🎮 Создать игру</button></div><div class="mode-options"><label for="responseMode">Ответ</label><select id="responseMode" aria-label="Режим ответа"><option value="simple">Коротко</option><option value="medium" selected>Обычно</option><option value="large">Подробно</option></select></div><span class="quota-note" id="quotaNote">Общая квота: статистика не подключена</span></div>
   <div class="composer">
    <label class="filelabel" for="file" title="Прикрепить фото или текстовый файл">＋</label><input id="file" type="file" accept="image/*,.txt,.md,.csv,text/plain,text/markdown,text/csv">
    <textarea id="input" rows="1" placeholder="Спросите что-нибудь..."></textarea>
@@ -568,26 +568,14 @@ async function send(){
  if(imageMode&&!text){alert("Напиши, какую картинку создать.");return}
  if(!text&&attachment)text="Проанализируй прикреплённый файл.";
  const gameIntent=!imageMode&&/(создай|сделай|напиши|сгенерируй|построй|разработай).{0,40}(игр|game)|(игр|game).{0,40}(создай|сделай|напиши|сгенерируй|код)/i.test(text);
- const musicIntent=!imageMode&&/(найди|найти|поищи|поискать|включи|послушать|хочу послушать|отправь|пришли|скинь|дай|подбери).{0,65}(песн|трек|композиц|музык)|(песн|трек|музык).{0,65}(найди|найти|поищи|послушать|отправь|пришли|скинь|дай)/i.test(text);
- const musicMode=$("musicMode")?.dataset.active==="1"||musicIntent;
- const gameMode=!musicMode&&($("gameMode")?.dataset.active==="1"||gameIntent);
- if(musicIntent&&!imageMode){setMode("imageMode",false);setMode("gameMode",false);setMode("musicMode",true,"Название песни, исполнитель или ссылка Spotify…")}
- else if(gameIntent&&!imageMode&&!musicMode){setMode("imageMode",false);setMode("musicMode",false);setMode("gameMode",true,"Опиши игру, которую нужно создать…")}
+ const gameMode=gameIntent&&!imageMode||$("gameMode")?.dataset.active==="1";
+ if(gameIntent&&!imageMode){setMode("imageMode",false);setMode("gameMode",true,"Опиши игру, которую нужно создать…")}
  const file=attachment;attachment=null;$("file").value="";document.querySelector(".filelabel").textContent="＋";document.querySelector(".filelabel").title="Прикрепить фото или текстовый файл";$("input").value="";resize();
  addMessage("user",imageMode?"Создать изображение: "+text:text,file?.name);
  const chat=current();busy=true;activeController=new AbortController();$("send").disabled=true;$("stop").style.display="inline-grid";$("stop").disabled=false;
- addMessage("assistant",imageMode?"Создаю изображение…":musicMode?"Ищу полные аудиозаписи и плееры…":gameMode?"Создаю игру и пишу код…":"Думаю…");
+ addMessage("assistant",imageMode?"Создаю изображение…":gameMode?"Создаю игру и пишу код…":"Думаю…");
  try{
-  if(musicMode){
-   const yandexTrackMatch=String(text||"").match(new RegExp("https?:\\/\\/(?:www\\.)?music\\.yandex\\.ru\\/(?:album\\/(\\d+)\\/track\\/(\\d+)|iframe\\/#track\\/(\\d+)\\/(\\d+))","i"));
-   if(yandexTrackMatch){const albumId=yandexTrackMatch[1]||yandexTrackMatch[4];const trackId=yandexTrackMatch[2]||yandexTrackMatch[3];const item=chat.messages[chat.messages.length-1];item.content="Вот трек в плеере Яндекс Музыки. Доступность полной версии зависит от аккаунта и условий Яндекса.";item.freeTracks=[];item.yandexEmbedUrl="https://music.yandex.ru/iframe/#track/"+trackId+"/"+albumId;item.youtubeQuery="";persist();render();}
-   else{
-
-   const res=await fetch(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"search-song",query:text})});
-   const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.error||"Не удалось найти полную песню");
-   const item=chat.messages[chat.messages.length-1];const appleTracks=Array.isArray(data.appleTracks)?data.appleTracks:[];const freeTracks=Array.isArray(data.freeTracks)?data.freeTracks:[];item.content=freeTracks.length?"Нашёл полные аудиозаписи. Нажми ▶ прямо в сообщении, чтобы слушать в PROTOTIP.":appleTracks.length?"Нашёл треки в Apple Music. Встроенный плеер работает здесь, а полное воспроизведение зависит от доступности трека и подписки Apple Music.":"Не нашёл этот трек. Попробуй точное название или имя исполнителя.";item.songs=[];item.appleTracks=appleTracks;item.freeTracks=freeTracks;item.yandexEmbedUrl="";item.youtubeQuery=(!appleTracks.length&&!freeTracks.length)?text:"";persist();render();
-   }
-  }else if(imageMode){
+  if(imageMode){
    const res=await fetch(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-image",prompt:text})});
    const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
    if(!data.imageData)throw new Error("Модель не вернула изображение.");const item=chat.messages[chat.messages.length-1];item.content="Готово! Вот изображение:";item.imageData=await compressImageData(data.imageData);persist();render();
@@ -618,10 +606,9 @@ $("accountBtn").onclick=accountButtonAction;$("accountTopBtn").onclick=accountBu
 async function refreshQuota(){try{const r=await fetch(API,{method:"GET",headers:await getAuthHeaders(),cache:"no-store"});const q=await r.json();if(q.ok)renderQuota(q)}catch(e){const n=$("quotaNote");if(n)n.textContent="Статистика временно недоступна"}}function renderQuota(q){const n=$("quotaNote");if(!n)return;const used=Number(q.trackedNeurons||0);const requests=Number(q.requests||0);let label=q.metered?"PROTOTIP сегодня: ≈"+Math.ceil(used)+" нейронов · "+requests+" ИИ-запросов":"PROTOTIP сегодня: "+requests+" ИИ-запросов · расход нейронов пока не измерен";if(q.userQuota)label+=" · Осталось твоих запросов: "+q.userQuota.remaining+"/50";n.textContent=label;n.title="Счётчик запросов привязан к Google-аккаунту и обновляется ежедневно в 00:00 UTC. Учёт нейронов показывает только расход PROTOTIP, не всего аккаунта Cloudflare."}refreshQuota();const modeSelect=$("responseMode");if(modeSelect){try{modeSelect.value=localStorage.getItem("pt_response_mode")||"medium"}catch(e){}modeSelect.addEventListener("change",()=>{try{localStorage.setItem("pt_response_mode",modeSelect.value)}catch(e){}refreshQuota()})}if(modeSelect)modeSelect.dispatchEvent(new Event("change"));
 $("stop").onclick=()=>{if(activeController){$("stop").disabled=true;activeController.abort()}};
 $("pinChat").onclick=()=>{current().pinned=!current().pinned;persist();render()};
-function setMode(id,on,placeholder){const b=$(id);if(!b)return;b.dataset.active=on?"1":"0";b.setAttribute("aria-pressed",String(on));b.style.background=on?"var(--accent)":"var(--panel2)";b.style.color=on?"white":"var(--text)";if(on)$("input").placeholder=placeholder;else if(!["imageMode","gameMode","musicMode"].some(k=>$(k)?.dataset.active==="1"))$("input").placeholder="Спросите что-нибудь..."}
-$("imageMode").onclick=()=>{const on=$("imageMode").dataset.active!=="1";if(on){setMode("gameMode",false);setMode("musicMode",false)}setMode("imageMode",on,"Опиши картинку, которую нужно создать…");if(on)$("input").focus()};
-$("gameMode").onclick=()=>{const on=$("gameMode").dataset.active!=="1";if(on){setMode("imageMode",false);setMode("musicMode",false)}setMode("gameMode",on,"Опиши игру, которую нужно создать…");if(on)$("input").focus()};
-$("musicMode").onclick=()=>{const on=$("musicMode").dataset.active!=="1";if(on){setMode("imageMode",false);setMode("gameMode",false)}setMode("musicMode",on,"Напиши название песни или исполнителя…");if(on)$("input").focus()};
+function setMode(id,on,placeholder){const b=$(id);if(!b)return;b.dataset.active=on?"1":"0";b.setAttribute("aria-pressed",String(on));b.style.background=on?"var(--accent)":"var(--panel2)";b.style.color=on?"white":"var(--text)";if(on)$("input").placeholder=placeholder;else if(!["imageMode","gameMode"].some(k=>$(k)?.dataset.active==="1"))$("input").placeholder="Спросите что-нибудь..."}
+$("imageMode").onclick=()=>{const on=$("imageMode").dataset.active!=="1";if(on){setMode("gameMode",false)}setMode("imageMode",on,"Опиши картинку, которую нужно создать…");if(on)$("input").focus()};
+$("gameMode").onclick=()=>{const on=$("gameMode").dataset.active!=="1";if(on){setMode("imageMode",false)}setMode("gameMode",on,"Опиши игру, которую нужно создать…");if(on)$("input").focus()};
 $("send").onclick=send;$("input").addEventListener("input",resize);$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("newChat").onclick=newChat;$("searchChats").addEventListener("input",renderHistory);$("renameChat").onclick=()=>{const name=prompt("Новое название чата:",current().title);if(name&&name.trim()){current().title=name.trim().slice(0,50);persist();render()}};$("clearChat").onclick=()=>{if(confirm("Очистить сообщения в этом чате?")){current().messages=[];current().title="Новый чат";persist();render()}};$("menu").onclick=()=>$("sidebar").classList.toggle("open");$("closeMenu").onclick=()=>$("sidebar").classList.remove("open");$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!(f.type.startsWith("image/")||/\.(txt|md|csv)$/i.test(f.name))){alert("Пока поддерживаются изображения и текстовые файлы TXT, MD, CSV.");e.target.value="";return}if(f.size>4500000){alert("Файл слишком большой. Максимум 4,5 МБ.");e.target.value="";return}attachment=f;const label=document.querySelector(".filelabel");label.textContent="✓";label.title="Прикреплён: "+f.name};function setTheme(){document.documentElement.classList.toggle("light");try{localStorage.setItem("pt_light",document.documentElement.classList.contains("light"))}catch(e){console.warn("Не удалось сохранить тему",e)}}function loadTheme(){try{if(localStorage.getItem("pt_light")==="true")document.documentElement.classList.add("light")}catch(e){console.warn("Не удалось загрузить тему",e)}}loadTheme();$("theme").onclick=setTheme;$("themeTop").onclick=setTheme;$("mic").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.startVoiceInput();else alert("Голосовой ввод доступен в приложении PROTOTIP.")};window.setVoiceText=text=>{$("input").value=($("input").value?$("input").value+" ":"")+text;resize();$("input").focus()};$("legacy").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.openLegacyChat()};document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{$("input").value=b.dataset.prompt;send()});render();
 window.__ptMainReady=true;
 </script>
@@ -644,9 +631,7 @@ window.__ptMainReady=true;
   fallback("newChat",()=>typeof window.newChat==="function"?window.newChat():alert("Основной скрипт PROTOTIP не загрузился."));
   fallback("menu",()=> $("sidebar")?.classList.toggle("open"));
   fallback("closeMenu",()=> $("sidebar")?.classList.remove("open"));
-  fallback("theme",toggleTheme); fallback("themeTop",toggleTheme);
-  fallback("musicMode",()=>{const b=$("musicMode");const on=b.dataset.active!=="1";["imageMode","gameMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Напиши название песни или исполнителя…":"Спросите что-нибудь...";});
-  fallback("imageMode",()=>{const b=$("imageMode");const on=b.dataset.active!=="1";["gameMode","musicMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши картинку, которую нужно создать…":"Спросите что-нибудь...";});
+  fallback("theme",toggleTheme); fallback("themeTop",toggleTheme);  fallback("imageMode",()=>{const b=$("imageMode");const on=b.dataset.active!=="1";["gameMode","musicMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши картинку, которую нужно создать…":"Спросите что-нибудь...";});
   fallback("gameMode",()=>{const b=$("gameMode");const on=b.dataset.active!=="1";["imageMode","musicMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши игру, которую нужно создать…":"Спросите что-нибудь...";});
   const input=$("input");
   if(input&&!input.dataset.ptRecoveryEnter){input.dataset.ptRecoveryEnter="1";input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(typeof window.send==="function")window.send();else alert("Основной скрипт PROTOTIP не загрузился. Обнови страницу.")}})}
@@ -664,7 +649,6 @@ window.__ptMainReady=true;
    <button class="capability-card" type="button" data-open-tool="chat"><span class="capability-icon">◉</span><span class="capability-copy"><span class="capability-title">ИИ-чат</span><span class="capability-desc">Задавай вопросы, обсуждай идеи и получай объяснения.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
    <button class="capability-card" type="button" data-open-tool="game"><span class="capability-icon">🎮</span><span class="capability-copy"><span class="capability-title">Создание игр</span><span class="capability-desc">Опиши игру, получи код и запусти HTML5-проект.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
    <button class="capability-card" type="button" data-open-tool="image"><span class="capability-icon">✧</span><span class="capability-copy"><span class="capability-title">Генерация изображений</span><span class="capability-desc">Создавай картинки по текстовому описанию.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
-   <button class="capability-card" type="button" data-open-tool="music"><span class="capability-icon">♫</span><span class="capability-copy"><span class="capability-title">Поиск музыки</span><span class="capability-desc">Ищи песни и исполнителей, слушай доступные аудиофрагменты прямо в чате.</span><span class="capability-open">ИСКАТЬ В ЧАТЕ ↗</span></span></button>
    <button class="capability-card" type="button" data-open-tool="code"><span class="capability-icon">&lt;/&gt;</span><span class="capability-copy"><span class="capability-title">Программирование</span><span class="capability-desc">Пиши код, разбирай ошибки и проси объяснить решения.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
    <button class="capability-card" type="button" data-open-tool="files"><span class="capability-icon">▧</span><span class="capability-copy"><span class="capability-title">Анализ фото и файлов</span><span class="capability-desc">Загружай изображения, TXT, MD и CSV для разбора.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
    <button class="capability-card" type="button" data-open-tool="voice"><span class="capability-icon">🎙</span><span class="capability-copy"><span class="capability-title">Голосовой ввод</span><span class="capability-desc">Надиктуй сообщение через микрофон приложения Android.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
@@ -689,8 +673,8 @@ window.__ptMainReady=true;
   const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener";link.style.display="none";document.body.append(link);link.click();link.remove();close();
  }));
  const tool=new URLSearchParams(window.location.search).get("tool");
- const modeButtons={image:"imageMode",game:"gameMode",music:"musicMode"};
- if(modeButtons[tool])document.getElementById(modeButtons[tool])?.click();
+ const modeButtons={image:"imageMode",game:"gameMode"};
+ if(tool!=="music"&&modeButtons[tool])document.getElementById(modeButtons[tool])?.click();
  const input=document.getElementById("input");
  if(tool==="code"){input.placeholder="Опиши задачу по программированию…";input.value="Помоги мне с программированием: ";input.focus();}
  if(tool==="files"){input.placeholder="Прикрепи фото или файл и напиши, что нужно разобрать…";document.querySelector(".filelabel").title="Прикрепить фото или файл";}
