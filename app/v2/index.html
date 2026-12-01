@@ -517,8 +517,10 @@ async function send(){
  if(yandexEmbed){$("input").value="";resize();addMessage("user",pastedMusicLink);const reply={role:"assistant",content:"Вот встроенный плеер Яндекс Музыки. Полная версия зависит от доступа и подписки твоего аккаунта Яндекса.",fileName:"",imageData:"",yandexEmbedUrl:yandexEmbed};current().messages.push(reply);persist();render();return;}
  if(!sb||!cloudUser){showOnboard();return;}
  const imageMode=$("imageMode")?.dataset.active==="1";
- const musicMode=$("musicMode")?.dataset.active==="1";
+ const manualMusicMode=$("musicMode")?.dataset.active==="1";
  let text=$("input").value.trim();
+ const automaticMusicIntent=/^(?:пожалуйста[, ]*)?(?:включи|поставь|запусти|хочу\s+послушать|дай\s+послушать)\b/i.test(text)||/^(?:пожалуйста[, ]*)?(?:найди|поищи|скинь|пришли|дай)\b.{0,80}\b(?:песню|трек|музыку|композицию)\b/i.test(text);
+ const musicMode=manualMusicMode||(!imageMode&&automaticMusicIntent);
  if(!text&&!attachment)return;
  if(imageMode&&!text){alert("Напиши, какую картинку создать.");return}
  if(!text&&attachment)text="Проанализируй прикреплённый файл.";
