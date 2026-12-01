@@ -72,7 +72,34 @@ async function searchArchiveFreeTracks(rawQuery) {
   }));
   return checked.filter(Boolean).slice(0, 5);
 }
-async function searchAppleMusicTracks(query){const q=String(query||"").trim().slice(0,120);if(!q)return [];const url="https://itunes.apple.com/search?"+new URLSearchParams({term:q,entity:"song",limit:"12",media:"music"}).toString();const r=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error("MUSIC_CATALOG_HTTP_"+r.status);const data=await r.json();return (Array.isArray(data.results)?data.results:[]).filter(x=>typeof x.previewUrl==="string"&&x.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).slice(0,6).map(x=>({trackName:String(x.trackName||"").slice(0,140),artistName:String(x.artistName||"").slice(0,140),previewUrl:x.previewUrl,trackViewUrl:String(x.trackViewUrl||""),artworkUrl:String(x.artworkUrl100||"")}));}
+async function searchAppleMusicTracks(query){
+  const q=String(query||"").trim().slice(0,120);
+  if(!q)return [];
+  const url="https://itunes.apple.com/search?"+new URLSearchParams({term:q,entity:"song",limit:"15",media:"music",country:"us"}).toString();
+  const r=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw new Error("MUSIC_CATALOG_HTTP_"+r.status);
+  const data=await r.json();
+  return (Array.isArray(data.results)?data.results:[]).slice(0,10).map(x=>{
+    const trackViewUrl=String(x.trackViewUrl||"");
+    let embedUrl="";
+    try{
+      const u=new URL(trackViewUrl);
+      if(u.hostname==="music.apple.com"){
+        u.hostname="embed.music.apple.com";
+        embedUrl=u.toString();
+      }
+    }catch(_){}
+    return {
+      trackName:String(x.trackName||"").slice(0,140),
+      artistName:String(x.artistName||"").slice(0,140),
+      albumName:String(x.collectionName||"").slice(0,140),
+      embedUrl,
+      trackViewUrl,
+      artworkUrl:String(x.artworkUrl100||""),
+      durationMs:Number(x.trackTimeMillis||0)
+    };
+  }).filter(x=>x.embedUrl);
+}
 export default {
   async fetch(request, env) {
     const headers = {
@@ -126,14 +153,16 @@ export default {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай)\s+(?:мне\s+)?(?:песню|трек|композицию|музыку)\s*/i, "").trim() || rawQuery;
         if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
+        let appleTracks = [];
         let freeTracks = [];
         try {
-          freeTracks = await searchArchiveFreeTracks(query);
+          appleTracks = await searchAppleMusicTracks(query);
+          if (!appleTracks.length) freeTracks = await searchArchiveFreeTracks(query);
         } catch (error) {
-          console.error("[PROTOTIP] full-track search failed", String(error?.message || error).slice(0,180));
-          return new Response(JSON.stringify({error:"Поиск аудиозаписей временно недоступен. Попробуй ещё раз позже.",code:"MUSIC_SEARCH_UNAVAILABLE"}),{status:502,headers});
+          console.error("[PROTOTIP] music catalog search failed", String(error?.message || error).slice(0,180));
+          return new Response(JSON.stringify({error:"Музыкальный каталог временно недоступен. Попробуй ещё раз позже.",code:"MUSIC_SEARCH_UNAVAILABLE"}),{status:502,headers});
         }
-        return new Response(JSON.stringify({ok:true,freeTracks,source:"Internet Archive — лицензированные полные аудиозаписи",userQuota}),{headers});
+        return new Response(JSON.stringify({ok:true,appleTracks,freeTracks,source:appleTracks.length?"Apple Music":"Internet Archive",userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
