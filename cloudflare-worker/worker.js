@@ -200,26 +200,57 @@ export default {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай)\s+(?:мне\s+)?(?:песню|трек|композицию|музыку)\s*/i, "").trim() || rawQuery;
         if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
-        // Search both catalogs independently: Apple rate limits must not block full,
-        // openly licensed audio from Internet Archive.
-        const [appleResult, archiveResult] = await Promise.allSettled([
-          searchAppleMusicTracks(query),
-          searchArchiveFreeTracks(query)
-        ]);
-        const appleTracks = appleResult.status === "fulfilled" ? appleResult.value : [];
-        const freeTracks = archiveResult.status === "fulfilled" ? archiveResult.value : [];
+
         const musicErrors = [];
-        if (appleResult.status === "rejected") musicErrors.push("Apple Music: " + String(appleResult.reason?.message || appleResult.reason).slice(0,140));
-        if (archiveResult.status === "rejected") musicErrors.push("Internet Archive: " + String(archiveResult.reason?.message || archiveResult.reason).slice(0,140));
-        if (!appleTracks.length && !freeTracks.length && musicErrors.length === 2) {
-          console.error("[PROTOTIP] both music catalogs failed", musicErrors);
-          return new Response(JSON.stringify({error:"Музыкальные каталоги временно недоступны. Попробуй ещё раз позже.",code:"MUSIC_SEARCH_UNAVAILABLE"}),{status:502,headers});
+        let results = [];
+        let source = "";
+
+        // Restore the original PROTOTIP order: Deezer first, Apple Music as fallback.
+        try {
+          const url = "https://api.deezer.com/search?q=" + encodeURIComponent(query) + "&limit=8";
+          const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(12000)});
+          if (!response.ok) throw new Error("DEEZER_HTTP_" + response.status);
+          const data = await response.json();
+          results = (Array.isArray(data.data) ? data.data : []).slice(0,5).map(track => ({
+            trackName:String(track.title || "").slice(0,120),
+            artistName:String(track.artist?.name || "").slice(0,120),
+            previewUrl:typeof track.preview === "string" && /^https?:\/\//i.test(track.preview) ? track.preview.replace(/^http:\/\//i,"https://") : "",
+            trackViewUrl:typeof track.link === "string" && track.link.startsWith("https://www.deezer.com/") ? track.link : "",
+            artworkUrl:typeof track.album?.cover_medium === "string" && track.album.cover_medium.startsWith("https://") ? track.album.cover_medium : "",
+            source:"Deezer"
+          })).filter(track => track.previewUrl);
+          if (results.length) source = "Deezer";
+        } catch(error) {
+          musicErrors.push("Deezer: " + String(error?.message || error).slice(0,140));
         }
-        return new Response(JSON.stringify({
-          ok:true, appleTracks, freeTracks,
-          source:freeTracks.length ? "Internet Archive" : "Apple Music",
-          musicErrors, userQuota
-        }),{headers});
+
+        // Apple Music is the fallback when Deezer has no playable previews.
+        if (!results.length) {
+          try {
+            results = (await searchAppleMusicTracks(query)).slice(0,5).map(track => ({...track,source:"Apple Music"}));
+            if (results.length) source = "Apple Music";
+          } catch(error) {
+            musicErrors.push("Apple Music: " + String(error?.message || error).slice(0,140));
+          }
+        }
+
+        // Keep the separate openly licensed full-length catalog available too.
+        let freeTracks = [];
+        try {
+          freeTracks = await searchArchiveFreeTracks(query);
+        } catch(error) {
+          musicErrors.push("Internet Archive: " + String(error?.message || error).slice(0,140));
+        }
+
+        if (!results.length && !freeTracks.length) {
+          console.error("[PROTOTIP] music catalogs failed", musicErrors);
+          return new Response(JSON.stringify({
+            error:"Музыкальные каталоги временно недоступны. Попробуй ещё раз позже.",
+            code:"MUSIC_SEARCH_UNAVAILABLE",
+            musicErrors
+          }),{status:502,headers});
+        }
+        return new Response(JSON.stringify({ok:true,results,freeTracks,source:source || "Internet Archive",musicErrors,userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
