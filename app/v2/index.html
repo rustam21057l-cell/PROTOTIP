@@ -528,12 +528,12 @@ async function send(){
  const file=attachment;attachment=null;$("file").value="";document.querySelector(".filelabel").textContent="＋";document.querySelector(".filelabel").title="Прикрепить фото или текстовый файл";$("input").value="";resize();
  addMessage("user",imageMode?"Создать изображение: "+text:text,file?.name);
  const chat=current();busy=true;activeController=new AbortController();$("send").disabled=true;$("stop").style.display="inline-grid";$("stop").disabled=false;
- addMessage("assistant",imageMode?"Создаю изображение…":musicMode?"Ищу песню и аудиофрагмент…":gameMode?"Создаю игру и пишу код…":"Думаю…");
+ addMessage("assistant",imageMode?"Создаю изображение…":musicMode?"Ищу песню и полные версии…":gameMode?"Создаю игру и пишу код…":"Думаю…");
  try{
   if(musicMode){
    const res=await fetch(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"search-song",query:text})});
    const data=await res.json();if(!res.ok)throw new Error(data.detail||data.error||"Не удалось найти песню");
-   const item=chat.messages[chat.messages.length-1];item.content=data.results?.length?"Нашёл варианты. Короткое превью можно включить здесь, а полную версию открыть в музыкальном сервисе ниже.":"Не нашёл доступных фрагментов по этому запросу. Попробуй указать точное название или исполнителя.";item.songs=Array.isArray(data.results)?data.results:[];item.youtubeQuery="";persist();render();
+   const item=chat.messages[chat.messages.length-1];item.content=data.results?.length?"Нашёл варианты. Полные треки Audius можно слушать прямо здесь, а для остальных результатов доступно короткое превью.":"Не нашёл треков по этому запросу. Попробуй указать точное название или исполнителя.";item.songs=Array.isArray(data.results)?data.results:[];item.youtubeQuery="";persist();render();
   }else if(imageMode){
    const res=await fetch(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-image",prompt:text})});
    const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
