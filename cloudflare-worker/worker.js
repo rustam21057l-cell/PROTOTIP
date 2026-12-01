@@ -10,10 +10,22 @@ function allowedFreeMusicLicense(value) {
   const match = FREE_MUSIC_LICENSES.find(item => item.pattern.test(url));
   return match ? { url: url.replace(/^http:/i, "https:"), label: match.label } : null;
 }
+function cleanMusicQuery(rawQuery) {
+  return String(rawQuery || "")
+    .normalize("NFKC")
+    .replace(/^(?:(?:пожалуйста|плиз)[,!\\s]*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай|хочу\\s+послушать)\\s+/i, "")
+    .replace(/^(?:мне\\s+)?(?:песню|песня|трек|композицию|музыку)\\s*/i, "")
+    .replace(/[“”„"]/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+}
 async function searchArchiveFreeTracks(rawQuery) {
-  const query = String(rawQuery || "").normalize("NFKC").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+  const query = cleanMusicQuery(rawQuery).replace(/[^\\p{L}\\p{N}\\s'-]/gu, " ").replace(/\\s+/g, " ").trim();
   if (!query) return [];
-  const phrase = query.replace(/["\\]/g, " ").replace(/\s+/g, " ").trim();
+  const words = query.split(/\\s+/).filter(Boolean).slice(0, 7);
+  const phrase = query.replace(/["\\\\]/g, " ").trim();
+  const broadTerms = words.length > 1 ? words.map(word => '"' + word + '"').join(" AND ") : '"' + phrase + '"';
   const licenseTerms = [
     "licenseurl:http*creativecommons.org/publicdomain/zero/1.0*",
     "licenseurl:http*creativecommons.org/publicdomain/mark/1.0*",
@@ -22,18 +34,26 @@ async function searchArchiveFreeTracks(rawQuery) {
     "licenseurl:http*creativecommons.org/licenses/by-sa/3.0*",
     "licenseurl:http*creativecommons.org/licenses/by-sa/4.0*"
   ];
-  const params = new URLSearchParams({
-    q: "mediatype:audio AND (title:\"" + phrase + "\" OR creator:\"" + phrase + "\") AND (" + licenseTerms.join(" OR ") + ")",
-    rows: "12", page: "1", output: "json"
-  });
-  for (const field of ["identifier", "title", "creator", "licenseurl"]) params.append("fl[]", field);
-  const searchResponse = await fetch("https://archive.org/advancedsearch.php?" + params.toString(), {
-    headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(12000)
-  });
-  if (!searchResponse.ok) throw new Error("ARCHIVE_SEARCH_HTTP_" + searchResponse.status);
-  const searchData = await searchResponse.json();
-  const docs = Array.isArray(searchData?.response?.docs) ? searchData.response.docs.slice(0, 12) : [];
-  const checked = await Promise.all(docs.map(async doc => {
+  const searchQueries = [
+    'mediatype:audio AND (title:"' + phrase + '" OR creator:"' + phrase + '") AND (' + licenseTerms.join(" OR ") + ')',
+    'mediatype:audio AND (title:(' + broadTerms + ') OR creator:(' + broadTerms + ')) AND (' + licenseTerms.join(" OR ") + ')'
+  ];
+  const seen = new Set();
+  const docs = [];
+  for (const q of searchQueries) {
+    const params = new URLSearchParams({ q, rows: "20", page: "1", output: "json", sort: "downloads desc" });
+    for (const field of ["identifier", "title", "creator", "licenseurl"]) params.append("fl[]", field);
+    const response = await fetch("https://archive.org/advancedsearch.php?" + params.toString(), {
+      headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(12000)
+    });
+    if (!response.ok) throw new Error("ARCHIVE_SEARCH_HTTP_" + response.status);
+    const data = await response.json();
+    for (const doc of (Array.isArray(data?.response?.docs) ? data.response.docs : [])) {
+      if (doc.identifier && !seen.has(doc.identifier)) { seen.add(doc.identifier); docs.push(doc); }
+    }
+    if (docs.length >= 20) break;
+  }
+  const checked = await Promise.all(docs.slice(0, 20).map(async doc => {
     const identifier = String(doc.identifier || "");
     if (!/^[a-zA-Z0-9._-]{1,100}$/.test(identifier)) return null;
     try {
@@ -50,12 +70,11 @@ async function searchArchiveFreeTracks(rawQuery) {
       const mp3 = files.find(file => {
         const name = String(file?.name || "");
         const size = Number(file?.size || 0);
-        return /^[^/\\]+\.mp3$/i.test(name) && size > 1024 && size <= 150 * 1024 * 1024 &&
-          !/_(?:spectrogram|thumbnail|sample)\.mp3$/i.test(name);
+        return /^[^/\\\\]+\\.mp3$/i.test(name) && size > 1024 && size <= 150 * 1024 * 1024 &&
+          !/_(?:spectrogram|thumbnail|sample)\\.mp3$/i.test(name);
       });
       if (!mp3) return null;
       const duration = Number(mp3.length || 0);
-      // Exclude short clips and preview fragments: only return audio files at least one minute long.
       if (!Number.isFinite(duration) || duration < 60) return null;
       const creators = Array.isArray(metadata.creator) ? metadata.creator.join(", ") : String(metadata.creator || "");
       return {
@@ -63,42 +82,50 @@ async function searchArchiveFreeTracks(rawQuery) {
         artistName: creators.slice(0, 140),
         audioUrl: "https://archive.org/download/" + identifier + "/" + encodeURIComponent(String(mp3.name)),
         itemUrl: "https://archive.org/details/" + identifier,
-        licenseUrl: license.url,
-        licenseLabel: license.label,
-        fileSize: Number(mp3.size || 0),
-        duration
+        licenseUrl: license.url, licenseLabel: license.label,
+        fileSize: Number(mp3.size || 0), duration
       };
     } catch (_) { return null; }
   }));
   return checked.filter(Boolean).slice(0, 5);
 }
-async function searchAppleMusicTracks(query){
-  const q=String(query||"").trim().slice(0,120);
+async function searchAppleMusicTracks(rawQuery){
+  const q=cleanMusicQuery(rawQuery);
   if(!q)return [];
-  const url="https://itunes.apple.com/search?"+new URLSearchParams({term:q,entity:"song",limit:"15",media:"music",country:"us"}).toString();
-  const r=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
-  if(!r.ok)throw new Error("MUSIC_CATALOG_HTTP_"+r.status);
-  const data=await r.json();
-  return (Array.isArray(data.results)?data.results:[]).slice(0,10).map(x=>{
-    const trackViewUrl=String(x.trackViewUrl||"");
-    let embedUrl="";
-    try{
-      const u=new URL(trackViewUrl);
-      if(u.hostname==="music.apple.com"){
-        u.hostname="embed.music.apple.com";
-        embedUrl=u.toString();
-      }
-    }catch(_){}
-    return {
-      trackName:String(x.trackName||"").slice(0,140),
-      artistName:String(x.artistName||"").slice(0,140),
-      albumName:String(x.collectionName||"").slice(0,140),
-      embedUrl,
-      trackViewUrl,
-      artworkUrl:String(x.artworkUrl100||""),
-      durationMs:Number(x.trackTimeMillis||0)
-    };
-  }).filter(x=>x.embedUrl);
+  const countries=["us","gb","ro"];
+  const results=await Promise.allSettled(countries.map(async country=>{
+    const url="https://itunes.apple.com/search?"+new URLSearchParams({term:q,entity:"song",limit:"25",media:"music",country}).toString();
+    const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw new Error("MUSIC_CATALOG_HTTP_"+response.status);
+    const data=await response.json();
+    return Array.isArray(data.results)?data.results:[];
+  }));
+  const seen=new Set();
+  const tracks=[];
+  for(const result of results){
+    if(result.status!=="fulfilled")continue;
+    for(const x of result.value){
+      const trackViewUrl=String(x.trackViewUrl||"");
+      const key=String(x.trackId||trackViewUrl||"");
+      if(!key||seen.has(key))continue;
+      seen.add(key);
+      let embedUrl="";
+      try{
+        const u=new URL(trackViewUrl);
+        if(u.hostname==="music.apple.com"){u.hostname="embed.music.apple.com";embedUrl=u.toString();}
+      }catch(_){}
+      tracks.push({
+        trackName:String(x.trackName||"").slice(0,140),
+        artistName:String(x.artistName||"").slice(0,140),
+        albumName:String(x.collectionName||"").slice(0,140),
+        embedUrl, trackViewUrl,
+        artworkUrl:String(x.artworkUrl100||""),
+        durationMs:Number(x.trackTimeMillis||0)
+      });
+      if(tracks.length>=15)return tracks;
+    }
+  }
+  return tracks;
 }
 export default {
   async fetch(request, env) {
