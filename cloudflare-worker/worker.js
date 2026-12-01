@@ -123,6 +123,7 @@ async function searchAppleMusicTracks(rawQuery){
         albumName:String(x.collectionName||"").slice(0,140),
         embedUrl, trackViewUrl,
         artworkUrl:String(x.artworkUrl100||""),
+        previewUrl:String(x.previewUrl||""),
         durationMs:Number(x.trackTimeMillis||0)
       });
       if(tracks.length>=15)return tracks;
