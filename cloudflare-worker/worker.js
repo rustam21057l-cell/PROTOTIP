@@ -50,7 +50,7 @@ async function searchArchiveFreeTracks(rawQuery) {
       const mp3 = files.find(file => {
         const name = String(file?.name || "");
         const size = Number(file?.size || 0);
-        return /^[^/\\]+\.mp3$/i.test(name) && size > 1024 && size <= 25 * 1024 * 1024 &&
+        return /^[^/\\]+\.mp3$/i.test(name) && size > 1024 && size <= 150 * 1024 * 1024 &&
           !/_(?:spectrogram|thumbnail|sample)\.mp3$/i.test(name);
       });
       if (!mp3) return null;
@@ -153,16 +153,26 @@ export default {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = rawQuery.replace(/^(?:пожалуйста,?\s*)?(?:найди|найти|поищи|поискать|включи|поставь|запусти|отправь|пришли|скинь|дай)\s+(?:мне\s+)?(?:песню|трек|композицию|музыку)\s*/i, "").trim() || rawQuery;
         if (!query) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
-        let appleTracks = [];
-        let freeTracks = [];
-        try {
-          appleTracks = await searchAppleMusicTracks(query);
-          if (!appleTracks.length) freeTracks = await searchArchiveFreeTracks(query);
-        } catch (error) {
-          console.error("[PROTOTIP] music catalog search failed", String(error?.message || error).slice(0,180));
-          return new Response(JSON.stringify({error:"Музыкальный каталог временно недоступен. Попробуй ещё раз позже.",code:"MUSIC_SEARCH_UNAVAILABLE"}),{status:502,headers});
+        // Search both catalogs independently: Apple rate limits must not block full,
+        // openly licensed audio from Internet Archive.
+        const [appleResult, archiveResult] = await Promise.allSettled([
+          searchAppleMusicTracks(query),
+          searchArchiveFreeTracks(query)
+        ]);
+        const appleTracks = appleResult.status === "fulfilled" ? appleResult.value : [];
+        const freeTracks = archiveResult.status === "fulfilled" ? archiveResult.value : [];
+        const musicErrors = [];
+        if (appleResult.status === "rejected") musicErrors.push("Apple Music: " + String(appleResult.reason?.message || appleResult.reason).slice(0,140));
+        if (archiveResult.status === "rejected") musicErrors.push("Internet Archive: " + String(archiveResult.reason?.message || archiveResult.reason).slice(0,140));
+        if (!appleTracks.length && !freeTracks.length && musicErrors.length === 2) {
+          console.error("[PROTOTIP] both music catalogs failed", musicErrors);
+          return new Response(JSON.stringify({error:"Музыкальные каталоги временно недоступны. Попробуй ещё раз позже.",code:"MUSIC_SEARCH_UNAVAILABLE"}),{status:502,headers});
         }
-        return new Response(JSON.stringify({ok:true,appleTracks,freeTracks,source:appleTracks.length?"Apple Music":"Internet Archive",userQuota}),{headers});
+        return new Response(JSON.stringify({
+          ok:true, appleTracks, freeTracks,
+          source:freeTracks.length ? "Internet Archive" : "Apple Music",
+          musicErrors, userQuota
+        }),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
