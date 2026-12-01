@@ -96,14 +96,17 @@ async function searchAppleMusicTracks(rawQuery){
   const results=await Promise.allSettled(countries.map(async country=>{
     const url="https://itunes.apple.com/search?"+new URLSearchParams({term:q,entity:"song",limit:"25",media:"music",country}).toString();
     const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
-    if(!response.ok)throw new Error("MUSIC_CATALOG_HTTP_"+response.status);
+    if(!response.ok)throw new Error(country.toUpperCase()+"_HTTP_"+response.status);
     const data=await response.json();
-    return Array.isArray(data.results)?data.results:[];
+    if(!data||!Array.isArray(data.results))throw new Error(country.toUpperCase()+"_INVALID_RESPONSE");
+    return data.results;
   }));
+  const successful=results.filter(result=>result.status==="fulfilled");
+  const failures=results.filter(result=>result.status==="rejected").map(result=>String(result.reason?.message||result.reason).slice(0,100));
+  if(!successful.length)throw new Error("APPLE_CATALOG_UNAVAILABLE: "+failures.join("; "));
   const seen=new Set();
   const tracks=[];
-  for(const result of results){
-    if(result.status!=="fulfilled")continue;
+  for(const result of successful){
     for(const x of result.value){
       const trackViewUrl=String(x.trackViewUrl||"");
       const key=String(x.trackId||trackViewUrl||"");
