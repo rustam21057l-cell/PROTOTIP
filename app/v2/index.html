@@ -519,7 +519,7 @@ async function send(){
  const imageMode=$("imageMode")?.dataset.active==="1";
  const manualMusicMode=$("musicMode")?.dataset.active==="1";
  let text=$("input").value.trim();
- const automaticMusicIntent=/^(?:пожалуйста[, ]*)?(?:включи|поставь|запусти|хочу\s+послушать|дай\s+послушать)\b/i.test(text)||/^(?:пожалуйста[, ]*)?(?:найди|поищи|скинь|пришли|дай)\b.{0,80}\b(?:песню|трек|музыку|композицию)\b/i.test(text);
+ const automaticMusicIntent=/^(?:пожалуйста[, ]*)?(?:включи|поставь|запусти|хочу\s+послушать|дай\s+послушать)\b/i.test(text)||/^(?:пожалуйста[, ]*)?(?:найди|поищи|скинь|пришли|дай)\b.{0,80}\b(?:песню|трек|музыку|композицию|виктора?\s+цоя|цоя|кино|молчат\s+дома|molchat\s+doma)\b/i.test(text);
  const musicMode=manualMusicMode||(!imageMode&&automaticMusicIntent);
  if(!text&&!attachment)return;
  if(imageMode&&!text){alert("Напиши, какую картинку создать.");return}
