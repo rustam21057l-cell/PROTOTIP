@@ -190,7 +190,7 @@ export default {
             return data.data.slice(0,8).map(track => ({
               trackName:String(track.title || "").slice(0,120),
               artistName:String(track.artist?.name || "").slice(0,120),
-              previewUrl:typeof track.preview === "string" && /^https?:\\/\\//i.test(track.preview) ? track.preview.replace(/^http:\\/\\//i,"https://") : "",
+              previewUrl:typeof track.preview === "string" && /^https?:\/\//i.test(track.preview) ? track.preview.replace(/^http:\/\//i,"https://") : "",
               trackViewUrl:typeof track.link === "string" && track.link.startsWith("https://www.deezer.com/") ? track.link : "",
               artworkUrl:typeof track.album?.cover_medium === "string" && track.album.cover_medium.startsWith("https://") ? track.album.cover_medium : "",
               source:"Deezer"
