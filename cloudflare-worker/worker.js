@@ -177,44 +177,47 @@ export default {
           }
         };
 
-        // Search the requested spelling and common artist-name variants across catalogs.
-        const audiusSearches = await Promise.allSettled(variants.map(value => searchAudiusTracks(value)));
+        // Query every catalog on each search; one catalog must not suppress the others.
+        const [audiusSearches, appleSearches, deezerSearches] = await Promise.all([
+          Promise.allSettled(variants.map(value => searchAudiusTracks(value))),
+          Promise.allSettled(variants.map(value => searchAppleMusicTracks(value))),
+          Promise.allSettled(variants.map(async value => {
+            const url = "https://api.deezer.com/search?q=" + encodeURIComponent(value) + "&limit=8";
+            const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(12000)});
+            if (!response.ok) throw new Error("DEEZER_HTTP_" + response.status);
+            const data = await response.json();
+            if (!Array.isArray(data?.data)) throw new Error("DEEZER_INVALID_RESPONSE");
+            return data.data.slice(0,8).map(track => ({
+              trackName:String(track.title || "").slice(0,120),
+              artistName:String(track.artist?.name || "").slice(0,120),
+              previewUrl:typeof track.preview === "string" && /^https?:\\/\\//i.test(track.preview) ? track.preview.replace(/^http:\\/\\//i,"https://") : "",
+              trackViewUrl:typeof track.link === "string" && track.link.startsWith("https://www.deezer.com/") ? track.link : "",
+              artworkUrl:typeof track.album?.cover_medium === "string" && track.album.cover_medium.startsWith("https://") ? track.album.cover_medium : "",
+              source:"Deezer"
+            })).filter(track => track.previewUrl);
+          }))
+        ]);
+
+        // Keep the list balanced: full Audius streams plus playable Apple Music and Deezer previews.
         for (const result of audiusSearches) {
-          if (result.status === "fulfilled") addTracks(result.value.slice(0,5));
+          if (result.status === "fulfilled") addTracks(result.value.slice(0,2));
           else musicErrors.push("Audius: " + String(result.reason?.message || result.reason).slice(0,140));
         }
-
-        const deezerSearches = await Promise.allSettled(variants.map(async value => {
-          const url = "https://api.deezer.com/search?q=" + encodeURIComponent(value) + "&limit=8";
-          const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(12000)});
-          if (!response.ok) throw new Error("DEEZER_HTTP_" + response.status);
-          const data = await response.json();
-          if (!Array.isArray(data?.data)) throw new Error("DEEZER_INVALID_RESPONSE");
-          return data.data.slice(0,8).map(track => ({
-            trackName:String(track.title || "").slice(0,120),
-            artistName:String(track.artist?.name || "").slice(0,120),
-            previewUrl:typeof track.preview === "string" && /^https?:\/\//i.test(track.preview) ? track.preview.replace(/^http:\/\//i,"https://") : "",
-            trackViewUrl:typeof track.link === "string" && track.link.startsWith("https://www.deezer.com/") ? track.link : "",
-            artworkUrl:typeof track.album?.cover_medium === "string" && track.album.cover_medium.startsWith("https://") ? track.album.cover_medium : "",
-            source:"Deezer"
-          })).filter(track => track.previewUrl);
-        }));
-        for (const result of deezerSearches) {
-          if (result.status === "fulfilled") addTracks(result.value);
-          else musicErrors.push("Deezer: " + String(result.reason?.message || result.reason).slice(0,140));
-        }
-
-        // Always query Apple Music as a mainstream catalog, even if Audius returned matches.
-        // Audius results are capped above so unrelated uploads cannot crowd out known artists.
-        if (results.length < 12 || /виктор|цой|кино|tsoi|молчат|molchat/i.test(query)) {
-          const appleSearches = await Promise.allSettled(variants.map(value => searchAppleMusicTracks(value)));
-          for (const result of appleSearches) {
-            if (result.status === "fulfilled") {
-              addTracks(result.value.filter(track => typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).map(track => ({...track,source:"Apple Music"})));
-            } else {
-              musicErrors.push("Apple Music: " + String(result.reason?.message || result.reason).slice(0,140));
-            }
+        const appleTracks = [];
+        for (const result of appleSearches) {
+          if (result.status === "fulfilled") {
+            appleTracks.push(...result.value.filter(track =>
+              typeof track.previewUrl === "string" &&
+              track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")
+            ).map(track => ({...track,source:"Apple Music"})));
+          } else {
+            musicErrors.push("Apple Music: " + String(result.reason?.message || result.reason).slice(0,140));
           }
+        }
+        addTracks(appleTracks.slice(0,8));
+        for (const result of deezerSearches) {
+          if (result.status === "fulfilled") addTracks(result.value.slice(0,2));
+          else musicErrors.push("Deezer: " + String(result.reason?.message || result.reason).slice(0,140));
         }
 
         if (!results.length) {
