@@ -1,15 +1,3 @@
-const FREE_MUSIC_LICENSES = [
-  { pattern: /creativecommons\.org\/publicdomain\/zero\/1\.0/i, label: "CC0 — общественное достояние" },
-  { pattern: /creativecommons\.org\/publicdomain\/mark\/1\.0/i, label: "Public Domain Mark" },
-  { pattern: /creativecommons\.org\/licenses\/by\/(?:3\.0|4\.0)/i, label: "CC BY — с указанием автора" },
-  { pattern: /creativecommons\.org\/licenses\/by-sa\/(?:3\.0|4\.0)/i, label: "CC BY-SA — с указанием автора и сохранением лицензии" }
-];
-function allowedFreeMusicLicense(value) {
-  const url = String(value || "").trim();
-  if (!/^https?:\/\/creativecommons\.org\//i.test(url)) return null;
-  const match = FREE_MUSIC_LICENSES.find(item => item.pattern.test(url));
-  return match ? { url: url.replace(/^http:/i, "https:"), label: match.label } : null;
-}
 function cleanMusicQuery(rawQuery) {
   return String(rawQuery || "")
     .normalize("NFKC")
