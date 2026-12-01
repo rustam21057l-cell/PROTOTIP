@@ -336,6 +336,28 @@ body{background:radial-gradient(ellipse at 55% -20%,var(--glow),transparent 55%)
 
 
 #protoCompanion{pointer-events:none}
+
+/* PROTOTIP FRIENDLY FINISH — polished chat layout */
+#messages{padding-left:clamp(14px,3vw,34px);padding-right:clamp(14px,3vw,34px)}
+#messages .welcome{max-width:720px;margin:clamp(38px,8vh,82px) auto 0;padding:0 12px}
+#messages .welcome .biglogo{width:70px;height:70px;border-radius:22px;margin-bottom:20px}
+#messages .welcome h1{font-size:clamp(27px,4vw,36px);font-weight:780;letter-spacing:-.04em}
+#messages .welcome>p{font-size:15px;max-width:480px;margin:10px auto 0;line-height:1.7}
+#messages .suggestions{gap:10px;margin-top:25px}
+#messages .suggestions button{padding:11px 15px;border-radius:14px}
+.composerwrap{padding-top:10px}
+.composer{border-radius:22px;padding:10px 12px}
+.composer textarea{min-height:38px;line-height:1.5}
+.modebar{margin-bottom:9px}
+#protoCompanion{top:46%;bottom:auto;transform:translateY(-50%)}
+@media(max-width:720px){
+ #messages .welcome{margin-top:clamp(30px,6vh,60px)}
+ #messages .welcome .biglogo{width:62px;height:62px}
+ #protoCompanion{right:5px;top:42%;bottom:auto;transform:translateY(-50%);width:66px;opacity:.94}
+ #protoCompanion svg{width:64px;height:88px}
+ #protoCompanion .proto-bubble{font-size:10px;max-width:112px;padding:5px 7px}
+}
+@media(prefers-reduced-motion:reduce){#messages .welcome .biglogo{animation:none}}
 </style>
 
 <!-- Cloudflare Web Analytics -->
@@ -687,24 +709,3 @@ window.__ptMainReady=true;
 
 
 </body></html>
-
-/* PROTOTIP FRIENDLY FINISH — clearer, calmer chat layout */
-:root{--chat-width:860px}
-#messages{padding-left:clamp(14px,3vw,34px);padding-right:clamp(14px,3vw,34px)}
-.message{max-width:var(--chat-width);gap:12px;margin-bottom:24px}
-.message.assistant .avatar{width:34px;height:34px;flex-basis:34px;border-radius:12px;box-shadow:0 5px 18px rgba(69,224,208,.2)}
-.message.assistant .bubble{background:color-mix(in srgb,var(--panel) 90%,var(--accent) 4%);border:1px solid color-mix(in srgb,var(--accent) 17%,var(--line));border-radius:6px 18px 18px 18px;padding:14px 17px;line-height:1.75}
-.message.user .bubble{border-radius:18px 6px 18px 18px;padding:13px 16px;line-height:1.7}
-.welcome{max-width:720px;margin:clamp(42px,9vh,100px) auto 0;padding:0 12px}
-.welcome .biglogo{width:72px;height:72px;border-radius:24px;margin-bottom:22px;animation:protoFloat 4s ease-in-out infinite}
-.welcome h1{font-size:clamp(27px,4vw,36px);font-weight:780;letter-spacing:-.045em}
-.welcome>p{font-size:15px;max-width:480px;margin:10px auto 0;line-height:1.7}
-.suggestions{gap:10px;margin-top:28px}
-.suggestions button{padding:11px 16px;border-radius:15px;background:color-mix(in srgb,var(--panel) 88%,var(--accent) 5%);box-shadow:0 5px 18px rgba(0,0,0,.08)}
-.composerwrap{padding-top:16px}
-.composer{max-width:850px;border-radius:24px;padding:11px 12px 11px 15px;border-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
-.composer textarea{min-height:38px;line-height:1.55}
-.modebar{max-width:850px;margin-bottom:10px}
-@keyframes protoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-@media(max-width:720px){.welcome{margin-top:clamp(34px,7vh,70px)}.welcome .biglogo{width:64px;height:64px}.message.assistant .bubble{padding:12px 14px}.message.assistant .avatar{width:30px;height:30px;flex-basis:30px}.suggestions button{border-radius:13px}}
-@media(prefers-reduced-motion:reduce){.welcome .biglogo{animation:none}}
