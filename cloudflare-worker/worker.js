@@ -13,7 +13,7 @@ function musicQueryVariants(rawQuery) {
   if (!query) return [];
   const lower = query.toLocaleLowerCase("ru");
   const variants = [query];
-  if (/виктор\s+цой|\bцой\b|\bкино\b|viktor\s+tsoi|\btsoi\b/i.test(lower)) {
+  if (/виктор[а-яё]*\s+цо[а-яё]*|цой|цоя|кино|viktor\s+tsoi|tsoi/i.test(lower)) {
     variants.push("Виктор Цой", "Viktor Tsoi", "Кино");
   }
   if (/молчат\s+дома|molchat\s+doma/i.test(lower)) {
@@ -180,7 +180,7 @@ export default {
         // Search the requested spelling and common artist-name variants across catalogs.
         const audiusSearches = await Promise.allSettled(variants.map(value => searchAudiusTracks(value)));
         for (const result of audiusSearches) {
-          if (result.status === "fulfilled") addTracks(result.value);
+          if (result.status === "fulfilled") addTracks(result.value.slice(0,5));
           else musicErrors.push("Audius: " + String(result.reason?.message || result.reason).slice(0,140));
         }
 
@@ -204,16 +204,14 @@ export default {
           else musicErrors.push("Deezer: " + String(result.reason?.message || result.reason).slice(0,140));
         }
 
-        // Apple Music is also queried when other catalogs return something: this prevents
-        // unrelated Audius matches from suppressing a useful mainstream-catalog result.
-        if (results.length < 12) {
-          const appleSearches = await Promise.allSettled(variants.map(value => searchAppleMusicTracks(value)));
-          for (const result of appleSearches) {
-            if (result.status === "fulfilled") {
-              addTracks(result.value.filter(track => typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).map(track => ({...track,source:"Apple Music"})));
-            } else {
-              musicErrors.push("Apple Music: " + String(result.reason?.message || result.reason).slice(0,140));
-            }
+        // Always query Apple Music as a mainstream catalog, even if Audius returned matches.
+        // Audius results are capped above so unrelated uploads cannot crowd out known artists.
+        const appleSearches = await Promise.allSettled(variants.map(value => searchAppleMusicTracks(value)));
+        for (const result of appleSearches) {
+          if (result.status === "fulfilled") {
+            addTracks(result.value.filter(track => typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")).map(track => ({...track,source:"Apple Music"})));
+          } else {
+            musicErrors.push("Apple Music: " + String(result.reason?.message || result.reason).slice(0,140));
           }
         }
 
