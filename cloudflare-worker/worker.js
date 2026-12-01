@@ -115,6 +115,42 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, {headers});
     try {
       if (request.method === "GET") {
+        // Stream audio through the Worker so Android WebView and mobile browsers
+        // receive consistent range/CORS headers instead of depending on CDN quirks.
+        const requestUrl = new URL(request.url);
+        const requestedStream = requestUrl.searchParams.get("music_stream");
+        if (requestedStream) {
+          let streamUrl;
+          try { streamUrl = new URL(requestedStream); }
+          catch (_) { return new Response("Invalid music stream URL", {status:400,headers:{"Access-Control-Allow-Origin":"*"}}); }
+          const host = streamUrl.hostname.toLowerCase();
+          const allowedAudius = host === "api.audius.co" && /^\/v1\/tracks\/[A-Za-z0-9_-]{1,128}\/stream$/.test(streamUrl.pathname);
+          const allowedApple = host === "audio-ssl.itunes.apple.com";
+          const allowedDeezer = host.endsWith(".dzcdn.net");
+          if (streamUrl.protocol !== "https:" || !(allowedAudius || allowedApple || allowedDeezer)) {
+            return new Response("Music source is not allowed", {status:403,headers:{"Access-Control-Allow-Origin":"*"}});
+          }
+          const upstreamHeaders = new Headers({"Accept":"audio/*,*/*;q=0.8"});
+          const range = request.headers.get("Range");
+          if (range) upstreamHeaders.set("Range", range);
+          const upstream = await fetch(streamUrl.toString(), {
+            method:"GET",
+            headers:upstreamHeaders,
+            redirect:"follow",
+            signal:AbortSignal.timeout(90000)
+          });
+          const streamHeaders = new Headers({
+            "Access-Control-Allow-Origin":"*",
+            "Access-Control-Expose-Headers":"Accept-Ranges, Content-Length, Content-Range",
+            "Cache-Control":"no-store"
+          });
+          for (const name of ["Content-Type","Content-Length","Content-Range","Accept-Ranges","ETag","Last-Modified"]) {
+            const value = upstream.headers.get(name);
+            if (value) streamHeaders.set(name,value);
+          }
+          if (!streamHeaders.has("Content-Type")) streamHeaders.set("Content-Type","audio/mpeg");
+          return new Response(upstream.body,{status:upstream.status,headers:streamHeaders});
+        }
         const day = new Date().toISOString().slice(0,10);
         const row = await env.USAGE_DB.prepare("SELECT neurons, requests FROM daily_usage WHERE day = ?").bind(day).first();
         const used = Number(row?.neurons || 0);
