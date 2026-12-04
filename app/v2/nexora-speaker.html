@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131d">
+<title>NEXORA Speaker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#0c1019;--panel:#171d2a;--line:#293448;--text:#f4f6fb;--muted:#9ba9bd;--a:#8d79ff;--cyan:#54dfd1}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 0,#29204f 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif;display:flex;justify-content:center;padding:20px 14px max(20px,env(safe-area-inset-bottom))}
+main{width:min(100%,620px);display:flex;flex-direction:column;gap:16px}.top{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:16px;background:linear-gradient(135deg,var(--a),var(--cyan));display:grid;place-items:center;font-size:24px;font-weight:900}.brand{font-weight:850;letter-spacing:.13em}.sub{color:var(--muted);font-size:12px}.card{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 18px 50px #0004}.state{text-align:center;color:var(--muted);font-size:13px;min-height:22px}.orb{width:150px;height:150px;margin:12px auto 16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b5a7ff,#6d55db 42%,#25224a 72%);box-shadow:0 0 0 10px #8d79ff13,0 0 65px #8d79ff50;display:grid;place-items:center;font-size:52px;transition:.2s}.orb.listening{animation:pulse 1.2s infinite}.orb.thinking{box-shadow:0 0 0 10px #54dfd122,0 0 70px #54dfd177}@keyframes pulse{50%{transform:scale(1.05);box-shadow:0 0 0 18px #8d79ff12,0 0 85px #8d79ff80}}button,input{font:inherit}button{border:0;border-radius:15px;padding:13px 16px;background:var(--a);color:white;font-weight:750;cursor:pointer}button:disabled{opacity:.5}.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.secondary{background:#242d3e;border:1px solid var(--line)}.row{display:flex;gap:10px}.row input{min-width:0;flex:1;background:#0e1420;border:1px solid var(--line);border-radius:13px;color:var(--text);padding:12px}.chat{display:flex;flex-direction:column;gap:10px;max-height:34vh;overflow:auto}.bubble{padding:11px 13px;border-radius:15px;background:#222b3b;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{align-self:flex-end;background:#39315f}.note{font-size:12px;color:var(--muted);line-height:1.55}.status{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.err{color:#ff9d9d}
+</style>
+</head>
+<body>
+<main>
+ <header class="top"><div class="logo">N</div><div><div class="brand">NEXORA SPEAKER</div><div class="sub">Голосовой помощник для VK Капсулы Нео</div></div></header>
+ <section class="card">
+  <div class="state" id="state">Подключи Капсулу Нео по Bluetooth</div>
+  <div class="orb" id="orb">✦</div>
+  <div class="controls"><button id="listen">🎙 Слушать</button><button class="secondary" id="stop">Остановить</button></div>
+  <p class="note" style="text-align:center;margin:13px 0 0">Нажми «Слушать», произнеси вопрос, дождись ответа. Звук пойдёт на выбранное Android-устройство вывода, например Капсулу Нео.</p>
+ </section>
+ <section class="card">
+  <div class="status"><span>Разговор</span><span id="auth">Проверка входа…</span></div>
+  <div class="chat" id="chat" aria-live="polite"></div>
+  <div class="row" style="margin-top:12px"><input id="typed" placeholder="Или напиши сообщение…"><button id="send">➤</button></div>
+ </section>
+ <section class="card">
+  <b>Память NEXORA</b>
+  <p class="note" id="memory">Пока пусто. Например, скажи: «Микс теперь мальчик».</p>
+  <div class="row"><button class="secondary" id="clear" style="width:100%">Очистить память</button></div>
+ </section>
+ <p class="note">Важно: NEXORA не может перехватить фразу пробуждения «Маруся» или изменить прошивку VK Капсулы. Пока запуск выполняется кнопкой на телефоне. Микрофон используется Redmi, ответы воспроизводятся через Bluetooth, если Капсула выбрана устройством вывода.</p>
+</main>
+<script>
+const API="https://prototip-ai.rustam21057l.workers.dev/";
+const SUPABASE_URL="https://jbwwirvicrigqxacyqww.supabase.co";
+const SUPABASE_KEY="sb_publishable_-fJseg0faIDbDBM74rZUnA_sdCIIViM";
+const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"pkce",persistSession:true}});
+const $=id=>document.getElementById(id);
+let busy=false,recognition=null,history=[];
+let memory=JSON.parse(localStorage.getItem("nexora_memory")||"[]");
+function showMemory(){$("memory").textContent=memory.length?memory.join(" · "):"Пока пусто. Например, скажи: «Микс теперь мальчик»."}
+function add(role,text){const d=document.createElement("div");d.className="bubble "+(role==="user"?"user":"");d.textContent=text;$("chat").append(d);$("chat").scrollTop=$("chat").scrollHeight}
+function setState(text,mode=""){$("state").textContent=text;$("orb").className="orb "+mode}
+function remember(text){let changed=false;if(/микс.{0,30}(теперь|стал|будет).{0,15}мальчик/i.test(text)){memory=memory.filter(x=>!/^Микс:/i.test(x));memory.push("Микс: мальчик");changed=true}else if(/микс.{0,30}(теперь|стала|будет).{0,15}девочк/i.test(text)){memory=memory.filter(x=>!/^Микс:/i.test(x));memory.push("Микс: девочка");changed=true}if(changed){localStorage.setItem("nexora_memory",JSON.stringify(memory));showMemory()}}
+async function ask(text){if(!text.trim()||busy)return;busy=true;$("send").disabled=true;$("listen").disabled=true;add("user",text);remember(text);setState("NEXORA думает…","thinking");try{const {data,error}=await sb.auth.getSession();const token=data?.session?.access_token;if(error||!token)throw new Error("Сначала войди в PROTOTIP в этом же браузере, затем вернись сюда.");const messages=[{role:"system",content:"Ты NEXORA, голосовой ИИ-помощник. Отвечай естественно, кратко и по-русски. Учитывай память пользователя: "+(memory.join("; ")||"пока нет сохранённых фактов")+". Если пользователь сообщает устойчивую настройку, запомни её в рамках текущего диалога."},...history.slice(-8),{role:"user",content:text}];const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({messages,mode:"medium",studioMode:"chat"})});const data=await res.json();if(!res.ok)throw new Error(data.detail||data.error||"Ошибка ИИ: "+res.status);const answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";history.push({role:"user",content:text},{role:"assistant",content:answer});add("assistant",answer);speak(answer);setState("Готова слушать","")}catch(e){add("assistant","Ошибка: "+e.message);setState(e.message,"");$("state").classList.add("err")}finally{busy=false;$("send").disabled=false;$("listen").disabled=false}}
+function speak(text){if(!("speechSynthesis"in window)){setState("На устройстве нет синтеза речи. Ответ показан на экране.");return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";u.rate=1;u.pitch=1;u.onstart=()=>setState("NEXORA отвечает через выбранный динамик","");u.onend=()=>setState("Готова слушать","");speechSynthesis.speak(u)}
+function startListening(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){setState("Распознавание речи недоступно в этом браузере. Попробуй Chrome.");return}if(recognition)recognition.abort();recognition=new SR();recognition.lang="ru-RU";recognition.interimResults=false;recognition.maxAlternatives=1;recognition.onstart=()=>setState("Слушаю… говори","listening");recognition.onerror=e=>setState("Микрофон: "+e.error);recognition.onend=()=>{if(!$("orb").classList.contains("thinking"))setState("Готова слушать","")};recognition.onresult=e=>{const t=e.results[0][0].transcript;$("typed").value="";ask(t)};try{recognition.start()}catch(e){setState("Не удалось включить микрофон: "+e.message)}}
+$("listen").onclick=startListening;$("stop").onclick=()=>{recognition?.abort();speechSynthesis?.cancel();setState("Остановлено","")};$("send").onclick=()=>{const t=$("typed").value.trim();$("typed").value="";ask(t)};$("typed").addEventListener("keydown",e=>{if(e.key==="Enter")$("send").click()});$("clear").onclick=()=>{memory=[];localStorage.removeItem("nexora_memory");showMemory()};showMemory();
+(async()=>{if(!sb){$("auth").textContent="Модуль входа не загрузился";return}const {data,error}=await sb.auth.getSession();$("auth").textContent=error?"Ошибка входа":data.session?"PROTOTIP: вход выполнен":"Нужен вход в PROTOTIP";if(!data.session){add("assistant","Сначала открой PROTOTIP и войди в аккаунт. Затем вернись на эту страницу. Сессия входа общая для сайта.");}})();
+</script>
+</body></html>
