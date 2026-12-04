@@ -198,7 +198,7 @@ export default {
       if (input.action === "search-song") {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = cleanMusicQuery(rawQuery) || rawQuery;
-        const variants = musicQueryVariants(query);
+        const variants = musicQueryVariants(query).slice(0,2);
         if (!query || !variants.length) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
 
         const musicErrors = [];
@@ -207,26 +207,25 @@ export default {
         const addTracks = (tracks) => {
           for (const track of tracks || []) {
             const key = (String(track.trackName||"").trim()+"|"+String(track.artistName||"").trim()).toLocaleLowerCase();
-            if (!track.trackName || !key || seen.has(key)) continue;
+            if (!track.trackName || !track.previewUrl || !key || seen.has(key)) continue;
             seen.add(key);
             results.push(track);
           }
         };
 
-        // Query every catalog on each search; one catalog must not suppress the others.
-        const [audiusSearches, appleSearches, deezerSearches] = await Promise.all([
-          Promise.allSettled(variants.map(value => searchAudiusTracks(value))),
+        // Search only short, licensed previews. No full-track stream requests.
+        const [appleSearches, deezerSearches] = await Promise.all([
           Promise.allSettled(variants.map(value => searchAppleMusicTracks(value))),
           Promise.allSettled(variants.map(async value => {
             const url = "https://api.deezer.com/search?q=" + encodeURIComponent(value) + "&limit=8";
-            const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(12000)});
+            const response = await fetch(url, {headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(9000)});
             if (!response.ok) throw new Error("DEEZER_HTTP_" + response.status);
             const data = await response.json();
             if (!Array.isArray(data?.data)) throw new Error("DEEZER_INVALID_RESPONSE");
             return data.data.slice(0,8).map(track => ({
               trackName:String(track.title || "").slice(0,120),
               artistName:String(track.artist?.name || "").slice(0,120),
-              previewUrl:typeof track.preview === "string" && /^https?:\/\//i.test(track.preview) ? track.preview.replace(/^http:\/\//i,"https://") : "",
+              previewUrl:typeof track.preview === "string" && /^https:\/\//i.test(track.preview) ? track.preview.replace(/^http:\/\//i,"https://") : "",
               trackViewUrl:typeof track.link === "string" && track.link.startsWith("https://www.deezer.com/") ? track.link : "",
               artworkUrl:typeof track.album?.cover_medium === "string" && track.album.cover_medium.startsWith("https://") ? track.album.cover_medium : "",
               source:"Deezer"
@@ -234,37 +233,26 @@ export default {
           }))
         ]);
 
-        // Keep the list balanced: full Audius streams plus playable Apple Music and Deezer previews.
-        for (const result of audiusSearches) {
-          if (result.status === "fulfilled") addTracks(result.value.slice(0,2));
-          else musicErrors.push("Audius: " + String(result.reason?.message || result.reason).slice(0,140));
-        }
-        const appleTracks = [];
         for (const result of appleSearches) {
-          if (result.status === "fulfilled") {
-            appleTracks.push(...result.value.filter(track =>
-              typeof track.previewUrl === "string" &&
-              track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")
-            ).map(track => ({...track,source:"Apple Music"})));
-          } else {
-            musicErrors.push("Apple Music: " + String(result.reason?.message || result.reason).slice(0,140));
-          }
+          if (result.status === "fulfilled") addTracks(result.value.filter(track =>
+            typeof track.previewUrl === "string" && track.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")
+          ).map(track => ({...track,source:"Apple Music"})).slice(0,8));
+          else musicErrors.push("Apple Music: " + String(result.reason?.message || result.reason).slice(0,140));
         }
-        addTracks(appleTracks.slice(0,8));
         for (const result of deezerSearches) {
-          if (result.status === "fulfilled") addTracks(result.value.slice(0,2));
+          if (result.status === "fulfilled") addTracks(result.value.slice(0,8));
           else musicErrors.push("Deezer: " + String(result.reason?.message || result.reason).slice(0,140));
         }
 
         if (!results.length) {
           console.error("[PROTOTIP] music catalogs failed", musicErrors);
           return new Response(JSON.stringify({
-            error:"Не удалось найти треки. Попробуй другое название или исполнителя.",
+            error:"Не удалось найти доступные превью. Попробуй другое название или исполнителя.",
             code:"MUSIC_TRACKS_NOT_FOUND",
             musicErrors
           }),{status:404,headers});
         }
-        return new Response(JSON.stringify({ok:true,results:results.slice(0,20),source:results[0]?.source||"",musicErrors,userQuota}),{headers});
+        return new Response(JSON.stringify({ok:true,results:results.slice(0,16),source:results[0]?.source||"",musicErrors,userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
