@@ -51,8 +51,8 @@ async function searchAppleMusicTracks(rawQuery){
   const normalized=q.replace(/[—–|:]+/g," ").replace(/\s+/g," ").trim();
   const split=String(rawQuery||"").split(/\s+[—–|:]\s+/).map(part=>cleanMusicQuery(part)).filter(Boolean);
   const tokens=normalized.split(/\s+/).filter(Boolean);
-  const terms=[...new Set([normalized,split.length>1?split[split.length-1]:"",tokens.length>1?tokens[0]:""].filter(Boolean))].slice(0,3);
-  const countries=["ro","ru","kz","us","gb"];
+  const terms=[normalized].filter(Boolean).slice(0,1);
+  const countries=["ro","ru","us"];
   const requests=[];
   for(const term of terms){
     for(const country of countries){
