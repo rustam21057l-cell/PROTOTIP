@@ -37,21 +37,44 @@ main{width:min(100%,620px);display:flex;flex-direction:column;gap:16px}.top{disp
 const API="https://prototip-ai.rustam21057l.workers.dev/";
 const SUPABASE_URL="https://jbwwirvicrigqxacyqww.supabase.co";
 const SUPABASE_KEY="sb_publishable_-fJseg0faIDbDBM74rZUnA_sdCIIViM";
-const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"pkce",persistSession:true}});
 const $=id=>document.getElementById(id);
-let busy=false,recognition=null,history=[];
-function storageGet(key,fallback){try{return localStorage.getItem(key)??fallback}catch(e){return fallback}}
-function storageSet(key,value){try{localStorage.setItem(key,value)}catch(e){setState("Память браузера недоступна, но чат работает")}}
-function storageRemove(key){try{localStorage.removeItem(key)}catch(e){}}
+let sb=null,busy=false,recognition=null,history=[];
+function setState(t,mode=""){ $("state").textContent=t; $("orb").className="orb "+mode; $("state").classList.toggle("err",/ошибка|войд|не удалось|недоступ/i.test(t));}
+function add(role,text){const d=document.createElement("div");d.className="bubble "+(role==="user"?"user":"");d.textContent=text;$("chat").append(d);$("chat").scrollTop=$("chat").scrollHeight;}
+function storageGet(k,f){try{return localStorage.getItem(k)??f}catch(e){return f}}
+function storageSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function storageRemove(k){try{localStorage.removeItem(k)}catch(e){}}
 let memory=[];try{memory=JSON.parse(storageGet("nexora_memory","[]"));if(!Array.isArray(memory))memory=[]}catch(e){memory=[]}
-function showMemory(){$("memory").textContent=memory.length?memory.join(" · "):"Пока пусто. Например, скажи: «Микс теперь мальчик»."}
-function add(role,text){const d=document.createElement("div");d.className="bubble "+(role==="user"?"user":"");d.textContent=text;$("chat").append(d);$("chat").scrollTop=$("chat").scrollHeight}
-function setState(text,mode=""){$("state").textContent=text;$("orb").className="orb "+mode}
-function remember(text){let changed=false;if(/микс.{0,30}(теперь|стал|будет).{0,15}мальчик/i.test(text)){memory=memory.filter(x=>!/^Микс:/i.test(x));memory.push("Микс: мальчик");changed=true}else if(/микс.{0,30}(теперь|стала|будет).{0,15}девочк/i.test(text)){memory=memory.filter(x=>!/^Микс:/i.test(x));memory.push("Микс: девочка");changed=true}if(changed){storageSet("nexora_memory",JSON.stringify(memory));showMemory()}}
-async function ask(text){if(!text.trim()||busy)return;busy=true;$("send").disabled=true;$("listen").disabled=true;add("user",text);remember(text);setState("NEXORA думает…","thinking");try{const {data,error}=await sb.auth.getSession();const token=data?.session?.access_token;if(error||!token)throw new Error("Сначала войди в PROTOTIP в этом же браузере, затем вернись сюда.");const messages=[{role:"system",content:"Ты NEXORA, голосовой ИИ-помощник. Отвечай естественно, кратко и по-русски. Учитывай память пользователя: "+(memory.join("; ")||"пока нет сохранённых фактов")+". Если пользователь сообщает устойчивую настройку, запомни её в рамках текущего диалога."},...history.slice(-8),{role:"user",content:text}];const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({messages,mode:"medium",studioMode:"chat"})});const data=await res.json();if(!res.ok)throw new Error(data.detail||data.error||"Ошибка ИИ: "+res.status);const answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";history.push({role:"user",content:text},{role:"assistant",content:answer});add("assistant",answer);speak(answer);setState("Готова слушать","")}catch(e){add("assistant","Ошибка: "+e.message);setState(e.message,"");$("state").classList.add("err")}finally{busy=false;$("send").disabled=false;$("listen").disabled=false}}
-function speak(text){if(!("speechSynthesis"in window)){setState("На устройстве нет синтеза речи. Ответ показан на экране.");return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";u.rate=1;u.pitch=1;u.onstart=()=>setState("NEXORA отвечает через выбранный динамик","");u.onend=()=>setState("Готова слушать","");speechSynthesis.speak(u)}
-function startListening(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){setState("Распознавание речи недоступно в этом браузере. Попробуй Chrome.");return}if(recognition)recognition.abort();recognition=new SR();recognition.lang="ru-RU";recognition.interimResults=false;recognition.maxAlternatives=1;recognition.onstart=()=>setState("Слушаю… говори","listening");recognition.onerror=e=>setState("Микрофон: "+e.error);recognition.onend=()=>{if(!$("orb").classList.contains("thinking"))setState("Готова слушать","")};recognition.onresult=e=>{const t=e.results[0][0].transcript;$("typed").value="";ask(t)};try{recognition.start()}catch(e){setState("Не удалось включить микрофон: "+e.message)}}
-$("listen").onclick=startListening;$("stop").onclick=()=>{recognition?.abort();speechSynthesis?.cancel();setState("Остановлено","")};$("send").onclick=()=>{const t=$("typed").value.trim();$("typed").value="";ask(t)};$("typed").addEventListener("keydown",e=>{if(e.key==="Enter")$("send").click()});$("clear").onclick=()=>{memory=[];storageRemove("nexora_memory");showMemory()};showMemory();
-(async()=>{if(!sb){$("auth").textContent="Модуль входа не загрузился";return}const {data,error}=await sb.auth.getSession();$("auth").textContent=error?"Ошибка входа":data.session?"PROTOTIP: вход выполнен":"Нужен вход в PROTOTIP";if(!data.session){add("assistant","Сначала открой PROTOTIP и войди в аккаунт. Затем вернись на эту страницу. Сессия входа общая для сайта.");}})();
+function showMemory(){$("memory").textContent=memory.length?memory.join(" · "):"Пока пусто. Например: «Микс теперь мальчик»."}
+function remember(t){if(/микс.{0,30}(теперь|стал|будет).{0,15}мальчик/i.test(t)){memory=memory.filter(x=>!/^Микс:/i.test(x));memory.push("Микс: мальчик");storageSet("nexora_memory",JSON.stringify(memory));showMemory()}else if(/микс.{0,30}(теперь|стала|будет).{0,15}девочк/i.test(t)){memory=memory.filter(x=>!/^Микс:/i.test(x));memory.push("Микс: девочка");storageSet("nexora_memory",JSON.stringify(memory));showMemory()}}
+async function ask(text){
+ if(!text.trim()||busy)return;
+ add("user",text);remember(text);$("typed").value="";
+ if(!sb){add("assistant","Не загрузился модуль авторизации. Проверь интернет и обнови страницу.");setState("Ошибка: модуль входа не загрузился");return}
+ busy=true;$("send").disabled=true;$("listen").disabled=true;setState("Отправляю запрос…","thinking");
+ try{
+  const {data,error}=await sb.auth.getSession();
+  const token=data?.session?.access_token;
+  if(error)throw new Error("Не удалось проверить вход: "+error.message);
+  if(!token)throw new Error("Нет входа. Сначала войди в PROTOTIP в этой же вкладке браузера.");
+  const messages=[{role:"system",content:"Ты NEXORA, голосовой ИИ-помощник. Отвечай естественно, кратко и по-русски. Учитывай память: "+(memory.join("; ")||"пока нет сохранённых фактов")} ,...history.slice(-8),{role:"user",content:text}];
+  const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({messages,mode:"medium",studioMode:"chat"})});
+  const raw=await res.text();let dataOut={};try{dataOut=JSON.parse(raw)}catch(e){throw new Error("Сервер вернул не JSON (HTTP "+res.status+").")}
+  if(!res.ok)throw new Error(dataOut.detail||dataOut.error||"Сервер ответил HTTP "+res.status);
+  const answer=dataOut.choices?.[0]?.message?.content;
+  if(!answer)throw new Error("Сервер не прислал текст ответа.");
+  history.push({role:"user",content:text},{role:"assistant",content:answer});add("assistant",answer);speak(answer);setState("Готова слушать");
+ }catch(e){add("assistant","Не отправилось: "+(e.message||e));setState("Ошибка отправки: "+(e.message||e));}
+ finally{busy=false;$("send").disabled=false;$("listen").disabled=false;}
+}
+function speak(t){if(!("speechSynthesis"in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";u.onstart=()=>setState("NEXORA отвечает");u.onend=()=>setState("Готова слушать");window.speechSynthesis.speak(u)}
+function startListening(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){setState("Распознавание речи недоступно. Используй поле ввода внизу.");return}try{recognition?.abort();recognition=new SR();recognition.lang="ru-RU";recognition.interimResults=false;recognition.onstart=()=>setState("Слушаю…","listening");recognition.onerror=e=>setState("Ошибка микрофона: "+e.error);recognition.onresult=e=>ask(e.results[0][0].transcript);recognition.start()}catch(e){setState("Не удалось включить микрофон: "+e.message)}}
+$("listen").addEventListener("click",startListening);
+$("stop").addEventListener("click",()=>{try{recognition?.abort()}catch(e){};try{window.speechSynthesis?.cancel()}catch(e){};setState("Остановлено")});
+$("send").addEventListener("click",()=>ask($("typed").value.trim()));
+$("typed").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ask($("typed").value.trim())}});
+$("clear").addEventListener("click",()=>{memory=[];storageRemove("nexora_memory");showMemory()});
+showMemory();
+(async()=>{try{if(!window.supabase?.createClient)throw new Error("Не загрузилась библиотека Supabase (проверь интернет или блокировщик).");sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"pkce",persistSession:true}});const {data,error}=await sb.auth.getSession();if(error)throw error;$("auth").textContent=data.session?"Вход PROTOTIP найден":"Нужно войти в PROTOTIP";if(!data.session)add("assistant","Вход не найден. Открой PROTOTIP в этом же браузере, войди в аккаунт, затем вернись сюда.");}catch(e){$("auth").textContent="Ошибка подключения";setState("Ошибка авторизации: "+e.message);add("assistant","Не удалось подключить авторизацию: "+e.message);}})();
 </script>
 </body></html>
