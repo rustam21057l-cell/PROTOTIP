@@ -416,7 +416,8 @@ const protoToast=document.createElement("div");protoToast.className="proto-toast
 
 
 
-<style id="proto-simple-redesign">\n/* Temporary account-free mode */ #accountBtn,#accountTopBtn,#accountStatus,.onboard,.auth-modal{display:none!important}\n
+<style id="proto-simple-redesign">
+/* Temporary account-free mode */ #accountBtn,#accountTopBtn,#accountStatus,.onboard,.auth-modal{display:none!important}\n
 /* PROTOTIP: clean, focused chat interface */
 :root{--bg:#101318;--panel:#171b22;--panel2:#222832;--line:#2a303b;--accent:#8b9cff;--text:#f4f6fb;--muted:#9ba4b3}
 :root.light{--bg:#f7f8fb;--panel:#fff;--panel2:#f0f2f6;--line:#e4e7ed;--text:#20232b;--muted:#737b89}
@@ -775,7 +776,7 @@ async function send(){
  }catch(e){
   const item=chat.messages[chat.messages.length-1];
   if(e.name==="AbortError"){item.content="Остановлено.";item.imageData="";item.songs=[]}
-  else {const msg=String(e?.message||"Неизвестная ошибка");item.content=/AUTH_REQUIRED|INVALID_SESSION|Войди через Google|гостевой режим/i.test(msg)?"Чтобы отправлять сообщения, войди через Google или по имени и паролю.":/Failed to fetch|NetworkError|Load failed|fetch failed|Network request failed/i.test(msg)?"Не удалось связаться с сервером PROTOTIP. Проверь интернет и повтори запрос. Если ошибка повторяется, проблема на стороне соединения с сервером.":"Не удалось выполнить запрос: "+msg;}
+  else {const msg=String(e?.message||"Неизвестная ошибка");item.content=/Failed to fetch|NetworkError|Load failed|fetch failed|Network request failed/i.test(msg)?"Не удалось связаться с сервером PROTOTIP. Проверь интернет и повтори запрос. Если ошибка повторяется, проблема на стороне соединения с сервером.":"Не удалось выполнить запрос: "+msg;}
   persist();render();
  }finally{busy=false;activeController=null;$("send").disabled=false;$("stop").style.display="none"}
 }
