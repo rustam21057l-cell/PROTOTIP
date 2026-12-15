@@ -9,6 +9,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import android.os.PowerManager
 import android.os.StatFs
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
@@ -212,15 +214,56 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         val memory = ActivityManager.MemoryInfo()
         am.getMemoryInfo(memory)
         val totalGb = memory.totalMem / (1024.0 * 1024.0 * 1024.0)
+        val availableGb = memory.availMem / (1024.0 * 1024.0 * 1024.0)
         val freeGb = StatFs(filesDir.absolutePath).availableBytes / (1024.0 * 1024.0 * 1024.0)
-        val ramText = String.format(Locale.US, "%.1f ГБ ОЗУ", totalGb)
-        val storageText = String.format(Locale.US, "%.1f ГБ свободно", freeGb)
+        val openCl = hasOpenClRuntime()
+        val npuHints = findVendorNpuLibraries()
+        val thermal = thermalStatusText()
         val advice = when {
-            totalGb < 3.0 -> "Риск нехватки памяти: запуск 0.5B/0.6B не гарантирован."
-            totalGb < 4.0 -> "ОЗУ немного: закрывай тяжёлые приложения перед запуском."
-            else -> "ОЗУ выглядит достаточной для пробного запуска малой модели, но гарантий нет."
+            totalGb < 3.0 -> "Мало общей ОЗУ: возможны вылеты при загрузке модели."
+            availableGb < 1.0 -> "Сейчас мало свободной ОЗУ. Закрой тяжёлые приложения."
+            totalGb < 4.0 -> "ОЗУ ограничена. Начни с Qwen 0.5B и проверь стабильность."
+            else -> "Памяти достаточно для пробного запуска, но это не гарантия."
         }
-        return ramText + " • " + storageText + "\n" + advice
+        val npuText = if (npuHints.isEmpty()) "NPU: нет распознанных vendor-библиотек"
+            else "NPU: найдены возможные библиотеки " + npuHints.joinToString() + "; совместимость не подтверждена"
+        return Build.MANUFACTURER + " " + Build.MODEL + " • Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n" +
+            Build.SUPPORTED_ABIS.joinToString() + "\n" +
+            String.format(Locale.US, "ОЗУ: %.1f ГБ всего / %.1f ГБ доступно • хранилище: %.1f ГБ свободно", totalGb, availableGb, freeGb) +
+            "\nGPU OpenCL: " + if (openCl) "библиотека найдена" else "библиотека не найдена" +
+            "\n" + npuText + "\nТемпературный режим: " + thermal + "\n" + advice
+    }
+
+    private fun hasOpenClRuntime(): Boolean {
+        val candidates = listOf(
+            "/system/lib64/libOpenCL.so", "/vendor/lib64/libOpenCL.so",
+            "/system/lib/libOpenCL.so", "/vendor/lib/libOpenCL.so"
+        )
+        return candidates.any { File(it).exists() }
+    }
+
+    private fun findVendorNpuLibraries(): List<String> {
+        val dirs = listOf(File("/vendor/lib64"), File("/vendor/lib"))
+        val patterns = listOf("qnn", "hexagon", "neuron", "htp", "apu", "mtk")
+        return dirs.flatMap { dir ->
+            dir.listFiles()?.map { it.name } ?: emptyList()
+        }.filter { name -> patterns.any { name.lowercase(Locale.ROOT).contains(it) } }
+            .distinct().take(4)
+    }
+
+    private fun thermalStatusText(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "Android не предоставляет показатель"
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        return when (pm.currentThermalStatus) {
+            PowerManager.THERMAL_STATUS_NONE -> "нормальный"
+            PowerManager.THERMAL_STATUS_LIGHT -> "слегка повышен"
+            PowerManager.THERMAL_STATUS_MODERATE -> "умеренный нагрев"
+            PowerManager.THERMAL_STATUS_SEVERE -> "сильный нагрев"
+            PowerManager.THERMAL_STATUS_CRITICAL -> "критический нагрев"
+            PowerManager.THERMAL_STATUS_EMERGENCY -> "аварийный"
+            PowerManager.THERMAL_STATUS_SHUTDOWN -> "система близка к отключению"
+            else -> "неизвестен"
+        }
     }
 
     private fun refreshSelectedModel() {
@@ -406,17 +449,24 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         sendButton.isEnabled = false
         progress.visibility = View.VISIBLE
         progress.isIndeterminate = true
-        status.text = "Пробую GPU, при несовместимости переключусь на CPU…"
+        status.text = if (hasOpenClRuntime()) "Обнаружен OpenCL. Проверяю GPU; при ошибке попробую CPU…" else "OpenCL не найден. Запускаю на CPU…"
         activityStage.text = "  ПРОВЕРКА УСКОРЕНИЯ"
         scope.launch {
             try {
                 withContext(modelDispatcher) {
-                    try {
-                        val gpu = createEngine(modelFile.absolutePath, true)
-                        engine = gpu.first
-                        conversation = gpu.second
-                        activeBackend = gpu.third
-                    } catch (gpuError: Exception) {
+                    if (hasOpenClRuntime()) {
+                        try {
+                            val gpu = createEngine(modelFile.absolutePath, true)
+                            engine = gpu.first
+                            conversation = gpu.second
+                            activeBackend = gpu.third
+                        } catch (gpuError: Exception) {
+                            val cpu = createEngine(modelFile.absolutePath, false)
+                            engine = cpu.first
+                            conversation = cpu.second
+                            activeBackend = cpu.third
+                        }
+                    } else {
                         val cpu = createEngine(modelFile.absolutePath, false)
                         engine = cpu.first
                         conversation = cpu.second
@@ -482,10 +532,12 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
                 val elapsedSeconds = ((System.nanoTime() - startedAt) / 1_000_000_000.0).coerceAtLeast(0.001)
                 val firstTokenSeconds = if (firstChunkAt == 0L) 0.0 else (firstChunkAt - startedAt) / 1_000_000_000.0
                 val charsPerSecond = response.length / elapsedSeconds
+                val thermalAfterRun = thermalStatusText()
+                val availableRamAfterRun = (getSystemService(ACTIVITY_SERVICE) as ActivityManager).let { manager -> ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }.availMem }
                 status.text = String.format(Locale.US, "Готово • %s • %.1f симв./с • первый фрагмент %.1f с", activeBackend, charsPerSecond, firstTokenSeconds)
                 activityStage.text = "  ОТВЕТ ГОТОВ"
                 progress.progress = 100
-                appendLine("\n[Локальный замер: " + String.format(Locale.US, "%.1f с; %.1f символов/с", elapsedSeconds, charsPerSecond) + "]")
+                appendLine("\n[Замер: " + String.format(Locale.US, "%.1f с; %.1f символов/с", elapsedSeconds, charsPerSecond) + "; доступно ОЗУ " + formatBytes(availableRamAfterRun) + "; нагрев: " + thermalAfterRun + "]")
                 if (voiceToggle.isChecked && response.isNotEmpty() && ttsReady) {
                     tts?.speak(response.toString(), TextToSpeech.QUEUE_FLUSH, null, "klick-local-answer")
                 }
