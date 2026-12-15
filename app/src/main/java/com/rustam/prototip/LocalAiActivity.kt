@@ -2,6 +2,7 @@ package com.rustam.prototip
 
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.DownloadManager
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -12,6 +13,7 @@ import android.os.Bundle
 import android.os.Build
 import android.os.PowerManager
 import android.os.StatFs
+import android.os.Environment
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
@@ -24,6 +26,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.collect
 import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
@@ -69,6 +72,10 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var downloadJob: Job? = null
+    private var monitorJob: Job? = null
+    private var testPassed = false
+    private var pendingDownloadId = -1L
+    private val downloadManager: DownloadManager get() = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
     private val selectedModel: ModelOption get() = models[selectedModelIndex]
     private val modelFile: File get() = File(filesDir, selectedModel.fileName)
     private val partialFile: File get() = File(filesDir, selectedModel.fileName + ".download")
@@ -80,6 +87,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var voiceToggle: CheckBox
     private lateinit var chooseButton: Button
     private lateinit var downloadButton: Button
+    private lateinit var testButton: Button
     private lateinit var sendButton: Button
     private lateinit var deviceInfo: TextView
     private lateinit var activityStage: TextView
@@ -145,16 +153,31 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 12f; setTextColor(muted); setPadding(0, dp(8), 0, dp(4))
         }
         modelCard.addView(deviceInfo)
+        testButton = Button(this).apply {
+            text = "Проверить PROTOTIP"
+            isAllCaps = false
+            setOnClickListener { testOnlineAi() }
+            background = rounded(Color.rgb(54, 61, 73), 16)
+            setTextColor(white)
+            elevation = dp(2).toFloat()
+        }
+        modelCard.addView(testButton)
         downloadButton = Button(this).apply {
             text = "Скачать выбранную модель"
             isAllCaps = false
+            isEnabled = false
             setOnClickListener { confirmModelDownload() }
+            background = rounded(Color.rgb(225, 229, 236), 16)
+            setTextColor(Color.rgb(20, 24, 31))
+            elevation = dp(3).toFloat()
         }
         modelCard.addView(downloadButton)
         chooseButton = Button(this).apply {
             text = "Импортировать файл .litertlm"
             isAllCaps = false
             setOnClickListener { chooseModel() }
+            background = rounded(Color.rgb(38, 44, 54), 16)
+            setTextColor(white)
         }
         modelCard.addView(chooseButton)
         root.addView(modelCard, LinearLayout.LayoutParams(-1, -2).apply {
@@ -291,8 +314,9 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
             initializeModel()
         } else {
             status.text = "Не установлена • " + model.note
-            activityStage.text = "  ВЫБЕРИ МОДЕЛЬ"
+            activityStage.text = if (testPassed) "  ГОТОВ К СКАЧИВАНИЮ" else "  СНАЧАЛА ПРОВЕРЬ ИИ"
             sendButton.isEnabled = false
+            downloadButton.isEnabled = testPassed
         }
     }
 
@@ -333,75 +357,175 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun downloadModel() {
-        if (downloadJob?.isActive == true) return
-        downloadButton.isEnabled = false
-        chooseButton.isEnabled = false
-        modelSpinner.isEnabled = false
-        sendButton.isEnabled = false
-        progress.visibility = View.VISIBLE
-        progress.isIndeterminate = false
-        progress.progress = 0
-        status.text = "Подключаюсь к каталогу моделей…"
-        activityStage.text = "  ЗАГРУЗКА МОДЕЛИ"
-        downloadJob = scope.launch {
+        if (pendingDownloadId > 0L) {
+            Toast.makeText(this, "Загрузка уже запущена", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            val request = DownloadManager.Request(Uri.parse(selectedModel.url)).apply {
+                setTitle("PROTOTIP • " + selectedModel.title)
+                setDescription("Модель скачивается в фоне. Можно пользоваться другими приложениями.")
+                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                setAllowedOverMetered(true)
+                setAllowedOverRoaming(false)
+                setDestinationInExternalFilesDir(
+                    this@LocalAiActivity,
+                    Environment.DIRECTORY_DOWNLOADS,
+                    selectedModel.fileName + ".download"
+                )
+                addRequestHeader("User-Agent", "PROTOTIP-Android")
+            }
+            pendingDownloadId = downloadManager.enqueue(request)
+            getSharedPreferences("local_ai_downloads", MODE_PRIVATE).edit()
+                .putLong("download_id", pendingDownloadId)
+                .putString("model_file", selectedModel.fileName)
+                .putInt("model_index", selectedModelIndex)
+                .apply()
+            downloadButton.isEnabled = false
+            chooseButton.isEnabled = false
+            modelSpinner.isEnabled = false
+            sendButton.isEnabled = false
+            progress.visibility = View.VISIBLE
+            progress.isIndeterminate = true
+            status.text = "Загрузка идёт в фоне • можно открыть TikTok"
+            activityStage.text = "  ФОНОВАЯ ЗАГРУЗКА"
+            appendLine("Загрузка модели передана Android Download Manager. Она продолжится при сворачивании PROTOTIP.")
+            monitorDownload()
+        } catch (e: Exception) {
+            pendingDownloadId = -1L
+            showError("Не удалось запустить фоновую загрузку: " + (e.message ?: "ошибка"))
+        }
+    }
+
+    private fun testOnlineAi() {
+        if (testButton.isEnabled.not()) return
+        testButton.isEnabled = false
+        status.text = "Проверяю ответ PROTOTIP…"
+        activityStage.text = "  ТЕСТ ИИ"
+        scope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    val connection = (URL(selectedModel.url).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 20000
-                        readTimeout = 30000
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "Klick-Local-Android")
+                val answer = withContext(Dispatchers.IO) {
+                    val connection = (URL("https://prototip-ai.rustam21057l.workers.dev/").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        doOutput = true
+                        connectTimeout = 15000
+                        readTimeout = 45000
+                        setRequestProperty("Content-Type", "application/json")
                     }
                     try {
-                        connection.connect()
-                        if (connection.responseCode !in 200..299) error("Сервер модели ответил кодом " + connection.responseCode)
-                        val total = connection.contentLengthLong.takeIf { it > 0 } ?: selectedModel.expectedBytes
-                        var copied = 0L
-                        connection.inputStream.use { input ->
-                            partialFile.outputStream().use { output ->
-                                val buffer = ByteArray(1024 * 1024)
-                                while (true) {
-                                    ensureActive()
-                                    val count = input.read(buffer)
-                                    if (count < 0) break
-                                    output.write(buffer, 0, count)
-                                    copied += count
-                                    val percent = ((copied * 100L) / total).toInt().coerceIn(0, 100)
-                                    withContext(Dispatchers.Main) {
-                                        progress.progress = percent
-                                        status.text = "Скачиваю модель • " + percent + "% • " + formatBytes(copied)
-                                    }
-                                }
-                            }
-                        }
-                        if (partialFile.length() < selectedModel.expectedBytes / 2) error("Файл загрузился не полностью")
-                        if (modelFile.exists()) modelFile.delete()
-                        if (!partialFile.renameTo(modelFile)) {
-                            partialFile.copyTo(modelFile, overwrite = true)
-                            partialFile.delete()
-                        }
+                        val messages = org.json.JSONArray().put(
+                            org.json.JSONObject()
+                                .put("role", "user")
+                                .put("content", "Это проверка связи перед загрузкой локальной модели. Ответь коротко и по-русски: «PROTOTIP отвечает, тест пройден».")
+                        )
+                        val body = org.json.JSONObject().put("messages", messages).toString()
+                        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                        val code = connection.responseCode
+                        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                        val raw = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        if (code !in 200..299) error("Сервер ответил HTTP " + code + ": " + raw.take(250))
+                        org.json.JSONObject(raw).getJSONArray("choices")
+                            .getJSONObject(0).getJSONObject("message").optString("content").trim()
+                            .ifBlank { error("ИИ вернул пустой ответ") }
                     } finally {
                         connection.disconnect()
                     }
                 }
-                status.text = "Модель скачана • " + formatBytes(modelFile.length())
-                appendLine("Модель скачана. Проверяю запуск движка.")
-                initializeModel()
-            } catch (e: CancellationException) {
-                partialFile.delete()
-                status.text = "Загрузка отменена"
-                activityStage.text = "  ОЖИДАНИЕ"
+                testPassed = true
+                status.text = "Онлайн PROTOTIP отвечает • проверка пройдена"
+                activityStage.text = "  МОЖНО СКАЧИВАТЬ"
+                downloadButton.isEnabled = !modelFile.exists()
+                AlertDialog.Builder(this@LocalAiActivity)
+                    .setTitle("Проверка пройдена")
+                    .setMessage("Реальный ответ онлайн-ИИ:\n\n" + answer + "\n\nЭто проверяет интернет и онлайн PROTOTIP. Работу именно локальной модели можно проверить только после её загрузки.")
+                    .setPositiveButton("Понятно", null)
+                    .show()
             } catch (e: Exception) {
-                partialFile.delete()
-                status.text = "Не удалось скачать модель"
-                showError("Проверь подключение к интернету и повтори загрузку. " + (e.message ?: ""))
+                status.text = "Проверка не пройдена"
+                activityStage.text = "  НЕТ ОТВЕТА"
+                showError("PROTOTIP пока не ответил. Модель не скачивалась. " + (e.message ?: ""))
             } finally {
-                downloadButton.isEnabled = true
-                chooseButton.isEnabled = true
-                modelSpinner.isEnabled = true
-                progress.visibility = View.GONE
+                testButton.isEnabled = true
+                if (!modelFile.exists()) downloadButton.isEnabled = testPassed
             }
         }
+    }
+
+    private fun monitorDownload() {
+        if (monitorJob?.isActive == true || pendingDownloadId <= 0L) return
+        monitorJob = scope.launch {
+            while (isActive && pendingDownloadId > 0L) {
+                val query = DownloadManager.Query().setFilterById(pendingDownloadId)
+                val cursor = downloadManager.query(query)
+                var state = -1
+                var reason = 0
+                cursor?.use {
+                    if (it.moveToFirst()) {
+                        state = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                        reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                    }
+                }
+                when (state) {
+                    DownloadManager.STATUS_SUCCESSFUL -> {
+                        try {
+                            downloadManager.openDownloadedFile(pendingDownloadId).use { descriptor ->
+                                FileOutputStream(modelFile).use { output ->
+                                    java.io.FileInputStream(descriptor.fileDescriptor).use { input -> input.copyTo(output) }
+                                }
+                            }
+                            if (modelFile.length() < selectedModel.expectedBytes / 2) error("Файл загрузился не полностью")
+                            getSharedPreferences("local_ai_downloads", MODE_PRIVATE).edit().remove("download_id").apply()
+                            pendingDownloadId = -1L
+                            progress.visibility = View.GONE
+                            progress.isIndeterminate = false
+                            status.text = "Модель скачана • " + formatBytes(modelFile.length())
+                            appendLine("Модель скачана. Проверяю запуск локального движка.")
+                            initializeModel()
+                        } catch (e: Exception) {
+                            pendingDownloadId = -1L
+                            progress.visibility = View.GONE
+                            showError("Файл скачан, но не удалось подготовить модель: " + (e.message ?: ""))
+                        }
+                        break
+                    }
+                    DownloadManager.STATUS_FAILED -> {
+                        pendingDownloadId = -1L
+                        getSharedPreferences("local_ai_downloads", MODE_PRIVATE).edit().remove("download_id").apply()
+                        progress.visibility = View.GONE
+                        progress.isIndeterminate = false
+                        status.text = "Загрузка не удалась"
+                        activityStage.text = "  ОШИБКА ЗАГРУЗКИ"
+                        showError("Android Download Manager не смог скачать модель. Код ошибки: " + reason)
+                        downloadButton.isEnabled = testPassed
+                        chooseButton.isEnabled = true
+                        modelSpinner.isEnabled = true
+                        break
+                    }
+                    else -> {
+                        status.text = "Модель скачивается в фоне. Можно перейти в TikTok."
+                        delay(1200)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun resumePendingDownload() {
+        if (pendingDownloadId > 0L) {
+            monitorDownload()
+            return
+        }
+        val saved = getSharedPreferences("local_ai_downloads", MODE_PRIVATE)
+        val id = saved.getLong("download_id", -1L)
+        if (id > 0L && saved.getInt("model_index", -1) == selectedModelIndex) {
+            pendingDownloadId = id
+            monitorDownload()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumePendingDownload()
     }
 
     private fun chooseModel() {
@@ -596,6 +720,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         if (ttsReady) tts?.language = Locale("ru", "RU")
     }
     override fun onDestroy() {
+        monitorJob?.cancel()
         downloadJob?.cancel()
         scope.cancel()
         try { tts?.stop(); tts?.shutdown() } catch (_: Exception) {}
