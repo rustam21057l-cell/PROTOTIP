@@ -63,7 +63,10 @@ public class RemoteActivity extends Activity {
                 catch (Exception e) { Toast.makeText(RemoteActivity.this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show(); }
                 return true;
             }
-            @Override public void onPageFinished(WebView view, String url) { deliverPendingAuthUrl(); }
+            @Override public void onPageFinished(WebView view, String url) {
+                deliverPendingAuthUrl();
+                installLocalAiEntry();
+            }
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse response) {
                 if (request.isForMainFrame() && response.getStatusCode() >= 400) showLoadError("Сервер вернул ошибку " + response.getStatusCode() + ".");
             }
@@ -100,6 +103,17 @@ public class RemoteActivity extends Activity {
         if (state == null) webView.loadUrl(APP_URL);
         else webView.restoreState(state);
         if (isAuthCallback(getIntent())) pendingAuthUrl = getIntent().getDataString();
+    }
+
+    private void installLocalAiEntry() {
+        if (webView == null) return;
+        String script = "(function(){if(document.getElementById('prototip-local-entry'))return;" +
+            "var b=document.createElement('button');b.id='prototip-local-entry';b.type='button';" +
+            "b.textContent='PROTOTIP LOCAL';b.setAttribute('aria-label','Открыть локальную нейросеть');" +
+            "b.style.cssText='position:fixed;z-index:2147483647;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;padding:9px 13px;border:1px solid rgba(120,140,170,.28);border-radius:999px;background:#171c25;color:#f5f7fb;font:600 10px system-ui;letter-spacing:1px;box-shadow:0 5px 20px rgba(0,0,0,.18)';" +
+            "b.onclick=function(){if(window.PrototipAndroid&&window.PrototipAndroid.openLocalAi)window.PrototipAndroid.openLocalAi()};" +
+            "document.body.appendChild(b);})();";
+        webView.evaluateJavascript(script, null);
     }
 
     private void showLoadError(String message) {
@@ -140,6 +154,9 @@ public class RemoteActivity extends Activity {
             });
         }
         @JavascriptInterface public void retryLoad() { runOnUiThread(() -> { if (webView != null) webView.loadUrl(APP_URL); }); }
+        @JavascriptInterface public void openLocalAi() {
+            runOnUiThread(() -> startActivity(new Intent(RemoteActivity.this, LocalAiActivity.class)));
+        }
         @JavascriptInterface public void openLegacyChat() {
             runOnUiThread(() -> startActivity(new Intent(RemoteActivity.this, MainActivity.class)));
         }
