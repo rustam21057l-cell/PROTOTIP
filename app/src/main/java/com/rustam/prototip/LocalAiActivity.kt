@@ -230,7 +230,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         return Build.MANUFACTURER + " " + Build.MODEL + " • Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n" +
             Build.SUPPORTED_ABIS.joinToString() + "\n" +
             String.format(Locale.US, "ОЗУ: %.1f ГБ всего / %.1f ГБ доступно • хранилище: %.1f ГБ свободно", totalGb, availableGb, freeGb) +
-            "\nGPU OpenCL: " + if (openCl) "библиотека найдена" else "библиотека не найдена" +
+            "\nGPU OpenCL: " + (if (openCl) "библиотека найдена" else "библиотека не найдена") +
             "\n" + npuText + "\nТемпературный режим: " + thermal + "\n" + advice
     }
 
@@ -245,10 +245,12 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
     private fun findVendorNpuLibraries(): List<String> {
         val dirs = listOf(File("/vendor/lib64"), File("/vendor/lib"))
         val patterns = listOf("qnn", "hexagon", "neuron", "htp", "apu", "mtk")
-        return dirs.flatMap { dir ->
-            dir.listFiles()?.map { it.name } ?: emptyList()
-        }.filter { name -> patterns.any { name.lowercase(Locale.ROOT).contains(it) } }
-            .distinct().take(4)
+        return runCatching {
+            dirs.flatMap { dir ->
+                dir.listFiles()?.map { it.name } ?: emptyList()
+            }.filter { name -> patterns.any { name.lowercase(Locale.ROOT).contains(it) } }
+                .distinct().take(4)
+        }.getOrDefault(emptyList())
     }
 
     private fun thermalStatusText(): String {
