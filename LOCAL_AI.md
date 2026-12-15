@@ -9,10 +9,10 @@ Both can be selected and downloaded in the app after a size/storage confirmation
 
 ## Runtime
 - Prompts in this screen are processed on the phone and are not sent to the PROTOTIP Worker.
-- The app tries LiteRT-LM GPU first and falls back to CPU if GPU initialization reports an exception.
+- The app checks for a visible OpenCL runtime before attempting the LiteRT-LM GPU backend; if it is absent, it selects CPU. If GPU initialization throws a normal exception, it falls back to CPU. A native driver crash can still terminate the process and cannot be caught by Kotlin.
 - Android manifest declares the optional OpenCL and vndksupport libraries required by LiteRT-LM's GPU backend.
-- NPU is not auto-selected: Android NPU use may require device-vendor libraries and a device-specific backend setup. A generic NPU fallback would be unsafe to claim.
-- The screen records time-to-first-stream-fragment, total response time, and approximate generated characters/second. This is a lightweight on-device measurement, not a standardized tokens/second benchmark.
+- NPU is not auto-selected: the diagnostics scan common vendor library names as hints only. Android NPU use still requires a supported device-specific backend and vendor configuration; finding a library does not prove that LiteRT-LM can use it.
+- The screen records time-to-first-stream-fragment, total response time, approximate generated characters/second, available RAM after generation, and Android thermal status. These are lightweight diagnostics, not a standardized tokens/second benchmark.
 - User-facing progress stages are status indicators, not hidden model reasoning. Answers can be read aloud using Android TextToSpeech.
 
 ## Hardware
