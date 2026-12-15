@@ -37,7 +37,7 @@ const depts=[
 ['Тестирование',8,'Проверка сборок, поиск ошибок и баланс','✓',['Тейлор Грин','Мия Брукс','Артур Кинг','Лили Вонг','Джейми Коул','Саша Рейн','Ким Фокс','Энди Блейк'],['Руководитель QA','Функциональный тестировщик','Тестировщик уровней','Тестировщик интерфейса','Тестировщик производительности','Поиск ошибок','Балансировщик','Автотестировщик']],
 ['Продюсирование',5,'Планы, сроки, контроль качества и исследования','◷',['Робин Шоу','Элла Брукс','Мэтт Ривз','Камила Нур','Джордан Прайс'],['Исполнительный продюсер','Продюсер проекта','Планировщик задач','Исследователь рынка','Контролёр качества']]
 ];
-let projects=JSON.parse(localStorage.nfProjects||'[]'),tasks=JSON.parse(localStorage.nfTasks||'[]');
+let projects=JSON.parse(localStorage.nfProjects||'[]'),tasks=JSON.parse(localStorage.nfTasks||'[]');tasks.forEach(t=>{t.running=false});
 const AI_API='https://prototip-ai.rustam21057l.workers.dev/';
 const staff=depts.flatMap((d,di)=>d[4].map((name,i)=>({name,role:d[5][i],dept:d[0],icon:d[3],id:di+'-'+i})));
 function save(){localStorage.nfProjects=JSON.stringify(projects);localStorage.nfTasks=JSON.stringify(tasks);render()}
