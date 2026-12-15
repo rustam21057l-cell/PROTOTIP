@@ -96,6 +96,8 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
+        selectedModelIndex = getSharedPreferences("local_ai_downloads", MODE_PRIVATE)
+            .getInt("model_index", 0).coerceIn(models.indices)
         buildScreen()
         deviceInfo.text = deviceReport()
         refreshSelectedModel()
@@ -140,7 +142,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         modelCard.addView(status)
         modelSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@LocalAiActivity, android.R.layout.simple_spinner_dropdown_item, models.map { it.title })
-            setSelection(0, false)
+            setSelection(selectedModelIndex, false)
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -324,6 +326,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         if (index !in models.indices || index == selectedModelIndex) return
         if (downloadJob?.isActive == true) return
         selectedModelIndex = index
+        getSharedPreferences("local_ai_downloads", MODE_PRIVATE).edit().putInt("model_index", index).apply()
         sendButton.isEnabled = false
         downloadButton.isEnabled = false
         chooseButton.isEnabled = false
