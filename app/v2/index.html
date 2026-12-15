@@ -415,6 +415,65 @@ const protoToast=document.createElement("div");protoToast.className="proto-toast
 <div class="auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><div class="auth-card"><h3 id="authTitle">Аккаунт PROTOTIP</h3><p id="authDescription">Введи имя пользователя и пароль.</p><div class="auth-tabs"><button type="button" id="authLoginTab" class="active">Войти</button><button type="button" id="authRegisterTab">Создать аккаунт</button></div><input id="authUsername" type="text" maxlength="24" autocomplete="username" placeholder="Имя пользователя"><input id="authPassword" type="password" minlength="8" maxlength="72" autocomplete="current-password" placeholder="Пароль (от 8 символов)"><input id="authPasswordConfirm" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Повтори пароль" style="display:none"><div id="authCaptcha"></div><button class="auth-primary" id="authSubmit" type="button">Войти</button><div class="auth-error" id="authError" role="status"></div><button class="auth-secondary" id="authCancel" type="button">Назад</button></div></div>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="var backup=document.createElement('script');backup.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(backup)"></script>
+
+<style id="proto-simple-redesign">
+/* PROTOTIP: clean, focused chat interface */
+:root{--bg:#101318;--panel:#171b22;--panel2:#222832;--line:#2a303b;--accent:#8b9cff;--text:#f4f6fb;--muted:#9ba4b3}
+:root.light{--bg:#f7f8fb;--panel:#fff;--panel2:#f0f2f6;--line:#e4e7ed;--text:#20232b;--muted:#737b89}
+body{background:var(--bg)}
+.sidebar{width:258px;padding:18px 14px;background:var(--panel);border-right:1px solid var(--line)}
+.brand{padding:7px 8px 22px;font-size:18px}
+.brand-mark{width:32px;height:32px}
+.new{border-radius:13px;padding:12px 14px;transition:background .16s,border-color .16s}
+#newChat{background:var(--panel2);border:1px solid var(--line)}
+#accountBtn{background:transparent;border:1px solid var(--line)}
+.searchchats{border-radius:12px;padding:11px 12px}
+.section{padding:22px 9px 9px;letter-spacing:.07em}
+.sidebottom{border-top:1px solid var(--line);padding-top:10px}
+#renameChat,#clearChat,#legacy{display:none!important}
+#theme{border-radius:11px}
+.main{min-width:0;background:var(--bg)}
+.top{height:64px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--bg);box-shadow:none}
+.topname{font-size:15px;font-weight:650}
+#pinChat{display:none!important}
+.capabilities-trigger{border-radius:11px;padding:9px 13px;background:var(--panel2);border:1px solid var(--line)}
+.account-top{border-radius:11px;padding:9px 14px}
+#messages{padding:32px 22px 180px}
+.welcome{max-width:720px;margin:9vh auto 0;text-align:center}
+.welcome .biglogo{margin-bottom:22px}
+.welcome h1{font-size:clamp(28px,4vw,38px);letter-spacing:-.04em;font-weight:650}
+.welcome>p{color:var(--muted);font-size:15px}
+.suggestions{gap:9px;margin-top:25px}
+.suggestions button{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:11px 15px;transition:background .15s}
+.suggestions button:hover{background:var(--panel2)}
+.seo-intro{display:none!important}
+.composerwrap{width:min(820px,calc(100% - 36px));margin:0 auto 22px;padding:0;background:transparent}
+.modebar{display:flex;justify-content:flex-end;align-items:center;min-height:28px;margin-bottom:8px}
+.mode-tools{display:none!important}
+.mode-options{display:none!important}
+.quota-note{font-size:11px;color:var(--muted);opacity:.85}
+.composer{min-height:60px;border:1px solid var(--line);border-radius:20px;background:var(--panel);padding:8px 10px 8px 13px;box-shadow:0 8px 32px #00000012;gap:8px}
+.composer:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent)}
+#input{font-size:15px;line-height:1.5;min-height:40px;padding:9px 4px}
+.filelabel,.iconbtn{border-radius:12px}
+.send{width:42px;height:42px;border-radius:14px;background:var(--accent);color:#101318;font-size:20px}
+.hint{font-size:11px;color:var(--muted);margin-top:9px}
+#protoCompanion{transform:scale(.82);transform-origin:bottom right}
+@media(max-width:700px){
+ .sidebar{width:min(290px,86vw)}
+ .top{height:58px;padding:0 12px;gap:8px}
+ .topname{font-size:14px;flex:1}
+ .capabilities-trigger{font-size:12px;padding:8px 9px}
+ .account-top{font-size:12px;padding:8px 10px}
+ #messages{padding:22px 14px 150px}
+ .welcome{margin:8vh auto 0}
+ .welcome h1{font-size:29px}
+ .suggestions{display:flex;flex-wrap:wrap;justify-content:center}
+ .composerwrap{width:calc(100% - 20px);margin-bottom:12px}
+ .composer{border-radius:18px}
+ #protoCompanion{transform:scale(.68)}
+}
+</style>
 </head>
 <body>
 <div id="app">
@@ -437,7 +496,7 @@ const protoToast=document.createElement("div");protoToast.className="proto-toast
   <button class="iconbtn mobileonly" id="menu" aria-label="Меню">☰</button>
   <div class="topname" id="topname">Новый разговор</div>
   <button class="account-top" id="accountTopBtn" type="button">Войти</button>
-  <button class="capabilities-trigger" id="capabilitiesBtn" type="button" aria-haspopup="dialog" aria-controls="capabilitiesSheet">✦ Возможности</button>
+  <button class="capabilities-trigger" id="capabilitiesBtn" type="button" aria-haspopup="dialog" aria-controls="capabilitiesSheet">✦ Инструменты</button>
   <button class="iconbtn" id="pinChat" aria-label="Закрепить чат" title="Закрепить чат">☆</button>
   <button class="iconbtn" id="themeTop" aria-label="Сменить тему">◐</button>
  </header>
