@@ -474,6 +474,79 @@ body{background:var(--bg)}
  #protoCompanion{transform:scale(.68)}
 }
 </style>
+
+<style id="proto-spacious-white">
+/* PROTOTIP spacious white chat, v2 */
+:root{color-scheme:light;--bg:#fff;--panel:#fff;--panel2:#f5f6f8;--text:#202123;--muted:#6b7280;--line:#e5e7eb;--accent:#202123;--user:#f4f4f4;--bot:transparent}
+:root.light{color-scheme:light;--bg:#fff;--panel:#fff;--panel2:#f5f6f8;--text:#202123;--muted:#6b7280;--line:#e5e7eb;--accent:#202123;--user:#f4f4f4;--bot:transparent}
+html,body,#app,.main{background:#fff!important;color:#202123}
+body{letter-spacing:normal;background:#fff!important}
+.sidebar{width:260px;flex:0 0 260px;background:#f9f9f9!important;border-right:1px solid #eee!important;padding:18px 13px}
+.brand{font-size:17px;padding:8px 9px 22px}
+#newChat{background:#fff!important;border:1px solid #e5e7eb!important}
+#accountBtn{background:transparent!important;border:1px solid #e5e7eb!important}
+.searchchats{background:#fff!important;border:1px solid #e5e7eb!important}
+.chatitem{border-radius:10px}
+.sidebottom{border-top:1px solid #eaeaea;padding-top:10px}
+#renameChat,#clearChat,#legacy{display:none!important}
+#theme{border-radius:10px}
+.top{height:60px;padding:0 28px;background:#fff!important;border-bottom:1px solid #eee!important;box-shadow:none!important}
+.topname{font-size:14px;font-weight:600;color:#343434}
+.capabilities-trigger{background:#f5f5f5!important;color:#333!important;border:1px solid #e7e7e7!important;box-shadow:none!important;border-radius:10px}
+.account-top{background:#fff!important;color:#333!important;border:1px solid #e5e7eb!important;box-shadow:none!important;border-radius:10px}
+#pinChat{display:none!important}
+#messages{flex:1;overflow-y:auto;padding:42px 28px 30px!important;background:#fff!important;scroll-behavior:smooth}
+.message{width:min(100%,920px)!important;max-width:920px!important;margin:0 auto 30px!important;gap:14px!important}
+.message .avatar{display:none!important}
+.message .bubble{max-width:100%;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#202123!important;font-size:16px;line-height:1.75;box-shadow:none!important}
+.message.user{justify-content:flex-end}
+.message.user .bubble{max-width:min(78%,680px)!important;padding:12px 17px!important;border-radius:20px!important;background:#f4f4f4!important;color:#202123!important;line-height:1.6}
+.welcome{width:min(100%,850px);max-width:850px;margin:14vh auto 0!important;text-align:center}
+.welcome .biglogo{width:52px;height:52px;margin-bottom:24px;border-radius:16px;background:#f3f4f6!important}
+.welcome h1{font-size:34px!important;line-height:1.2;font-weight:600;letter-spacing:-.04em;color:#202123}
+.welcome>p{font-size:15px;color:#777}
+.suggestions{gap:10px;margin-top:30px}
+.suggestions button{background:#fff!important;border:1px solid #e5e7eb!important;color:#444!important;border-radius:15px!important;padding:12px 17px!important}
+.suggestions button:hover{background:#f7f7f7!important}
+.seo-intro{display:none!important}
+.composerwrap{width:min(100%,1000px)!important;margin:0 auto!important;padding:10px 28px max(16px,env(safe-area-inset-bottom))!important;background:#fff!important}
+.composer{width:100%;max-width:940px!important;min-height:64px;margin:0 auto!important;padding:10px 12px 10px 17px!important;border:1px solid #d9d9d9!important;border-radius:24px!important;background:#fff!important;box-shadow:0 2px 10px #0000000a!important;gap:10px}
+.composer:focus-within{border-color:#b7b7b7!important;box-shadow:0 0 0 3px #00000008!important}
+#input{font-size:16px!important;line-height:1.55;min-height:40px!important;max-height:180px!important;color:#202123!important;padding:9px 3px!important}
+#input::placeholder{color:#8a8a8a}
+.filelabel,.iconbtn{background:transparent!important;color:#666!important}
+.send{width:42px!important;height:42px!important;border-radius:50%!important;background:#202123!important;color:#fff!important}
+.hint{font-size:11px;color:#8a8a8a!important}
+.modebar{width:min(100%,940px);margin:0 auto 7px;min-height:28px;display:flex;justify-content:space-between;align-items:center}
+.mode-tools{display:flex!important;gap:8px}
+#imageMode,#gameMode{display:none!important}
+#musicMode{display:inline-flex!important;background:#f5f5f5!important;color:#444!important;border:1px solid #e8e8e8!important;border-radius:999px!important;padding:6px 12px!important;font-size:12px}
+.mode-options{display:none!important}
+.quota-note{font-size:10px;color:#999!important}
+#protoCompanion{right:8px!important;top:auto!important;bottom:104px!important;width:76px!important;transform:none!important;opacity:.78;filter:drop-shadow(0 3px 8px #00000012)!important}
+#protoCompanion .proto-bubble{display:none!important}
+#protoCompanion svg{width:76px!important;height:auto!important}
+.free-music-card{background:#fafafa!important;border:1px solid #e9e9e9!important;border-radius:16px!important;padding:14px!important}
+.free-music-card audio{width:100%;max-width:520px;height:42px}
+@media(max-width:720px){
+ .sidebar{width:min(285px,86vw);flex-basis:min(285px,86vw)}
+ .top{height:56px;padding:0 12px;gap:8px}
+ .topname{font-size:13px}
+ .capabilities-trigger{font-size:11px;padding:8px 9px}
+ .account-top{font-size:11px;padding:8px 10px}
+ #messages{padding:24px 15px 20px!important}
+ .welcome{margin:11vh auto 0!important}
+ .welcome h1{font-size:29px!important}
+ .message{margin-bottom:25px!important}
+ .message.user .bubble{max-width:88%!important}
+ .composerwrap{padding:7px 10px max(10px,env(safe-area-inset-bottom))!important}
+ .composer{min-height:58px;border-radius:21px!important;padding:7px 8px 7px 12px!important}
+ #input{font-size:16px!important}
+ .modebar{padding:0 4px}
+ #protoCompanion{width:56px!important;bottom:92px!important;right:4px!important;opacity:.55}
+ #protoCompanion svg{width:56px!important}
+}
+</style>
 </head>
 <body>
 <div id="app">
@@ -595,7 +668,7 @@ function render(){renderHistory();const area=$("messages");area.innerHTML="";if(
 <details><summary>Сохраняется ли история разговоров?</summary><p>История чатов хранится в локальном хранилище браузера на этом устройстве. При очистке данных браузера она может пропасть.</p></details>
 <details><summary>Есть ли голосовой ввод?</summary><p>Голосовой ввод доступен в приложении PROTOTIP для Android. В обычном браузере эта кнопка сообщает, что функция доступна в приложении.</p></details>
 </section>`;area.append(w);w.querySelectorAll("[data-prompt]").forEach(btn=>btn.onclick=()=>{$("input").value=btn.dataset.prompt;send()})}current().messages.forEach(m=>{const row=document.createElement("div");row.className="message "+(m.role==="user"?"user":"assistant");if(m.role!=="user"){const av=document.createElement("div");av.className="avatar";av.innerHTML='<img src="../../assets/proto-mark.svg" alt="PROTO">';row.append(av)}const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=m.content||"";if(m.imageData){const img=document.createElement("img");img.src=m.imageData;img.alt=m.role==="user"?"Прикреплённое изображение":"Изображение, созданное PROTOTIP";img.className=m.role==="user"?"attachment":"generated-image";bubble.append(img)}if(m.fileName){const f=document.createElement("div");f.textContent="📎 "+m.fileName;bubble.append(f)}
-if(m.role==="assistant"&&Array.isArray(m.songs)&&m.songs.length){const songWrap=document.createElement("div");songWrap.className="free-music-results";const heading=document.createElement("div");heading.className="free-music-heading";heading.textContent="Музыка · короткие превью";songWrap.append(heading);m.songs.slice(0,12).forEach(track=>{const isAudius=false;const isPreview=/^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(track.previewUrl||"")||/^https:\/\/[^/]+\.dzcdn\.net\//.test(track.previewUrl||"");const card=document.createElement("div");card.className="free-music-card voice-song-note";const title=document.createElement("div");title.className="song-title";title.textContent=track.trackName||"Без названия";const artist=document.createElement("div");artist.className="song-artist";artist.textContent=track.artistName||"Исполнитель не указан";if(track.artworkUrl&&/^https:\/\//.test(track.artworkUrl)){const cover=document.createElement("img");cover.src=track.artworkUrl;cover.alt="Обложка";cover.style.cssText="width:52px;height:52px;object-fit:cover;border-radius:9px;float:left;margin:0 10px 8px 0";card.append(cover)}card.append(title,artist);if(isAudius||isPreview){const audio=document.createElement("audio");audio.controls=true;audio.preload="metadata";audio.playsInline=true;const originalStreamUrl=track.previewUrl;audio.src=API+"?music_stream="+encodeURIComponent(originalStreamUrl);audio.setAttribute("playsinline","");audio.setAttribute("aria-label",(isAudius?"Полный трек: ":"Превью: ")+title.textContent);card.append(audio);const attribution=document.createElement("small");attribution.textContent="Подключаю аудио…";audio.addEventListener("canplay",()=>{attribution.textContent=isAudius?"Полный трек · Audius":"Короткое превью · "+(track.source==="Deezer"?"Deezer":"Apple Music")});audio.addEventListener("playing",()=>{attribution.textContent="▶ Сейчас играет"});let audioWaitTimer=setTimeout(()=>{if(audio.readyState<2){attribution.textContent="Превью не отвечает. Попробуй другой результат.";audio.pause();}},12000);audio.addEventListener("canplay",()=>clearTimeout(audioWaitTimer),{once:true});audio.addEventListener("waiting",()=>{attribution.textContent="Загружаю превью…"});audio.addEventListener("error",()=>{clearTimeout(audioWaitTimer);const code=audio.error?.code||0;attribution.textContent="Превью недоступно (ошибка "+code+"). Выбери другой вариант.";});audio.load();card.append(attribution)}else{const unavailable=document.createElement("small");unavailable.textContent="Фрагмент недоступен для воспроизведения";card.append(unavailable)}songWrap.append(card)});if(songWrap.querySelector(".free-music-card"))bubble.append(songWrap)}
+if(m.role==="assistant"&&Array.isArray(m.songs)&&m.songs.length){const songWrap=document.createElement("div");songWrap.className="free-music-results";const heading=document.createElement("div");heading.className="free-music-heading";heading.textContent="Музыка · короткие превью";songWrap.append(heading);m.songs.slice(0,12).forEach(track=>{const isAudius=false;const isPreview=/^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(track.previewUrl||"")||/^https:\/\/[^/]+\.dzcdn\.net\//.test(track.previewUrl||"");const card=document.createElement("div");card.className="free-music-card voice-song-note";const title=document.createElement("div");title.className="song-title";title.textContent=track.trackName||"Без названия";const artist=document.createElement("div");artist.className="song-artist";artist.textContent=track.artistName||"Исполнитель не указан";if(track.artworkUrl&&/^https:\/\//.test(track.artworkUrl)){const cover=document.createElement("img");cover.src=track.artworkUrl;cover.alt="Обложка";cover.style.cssText="width:52px;height:52px;object-fit:cover;border-radius:9px;float:left;margin:0 10px 8px 0";card.append(cover)}card.append(title,artist);if(isAudius||isPreview){const audio=document.createElement("audio");audio.controls=true;audio.preload="metadata";audio.playsInline=true;const originalStreamUrl=track.previewUrl;audio.src=originalStreamUrl;audio.setAttribute("playsinline","");audio.setAttribute("aria-label",(isAudius?"Полный трек: ":"Превью: ")+title.textContent);card.append(audio);const attribution=document.createElement("small");attribution.textContent="Подключаю аудио…";audio.addEventListener("canplay",()=>{attribution.textContent=isAudius?"Полный трек · Audius":"Короткое превью · "+(track.source==="Deezer"?"Deezer":"Apple Music")});audio.addEventListener("playing",()=>{attribution.textContent="▶ Сейчас играет"});let audioWaitTimer=setTimeout(()=>{if(audio.readyState<2){attribution.textContent="Превью не отвечает. Попробуй другой результат.";audio.pause();}},12000);audio.addEventListener("canplay",()=>clearTimeout(audioWaitTimer),{once:true});audio.addEventListener("waiting",()=>{attribution.textContent="Загружаю превью…"});audio.addEventListener("error",()=>{clearTimeout(audioWaitTimer);const code=audio.error?.code||0;attribution.textContent="Превью недоступно (ошибка "+code+"). Выбери другой вариант.";});audio.load();card.append(attribution)}else{const unavailable=document.createElement("small");unavailable.textContent="Фрагмент недоступен для воспроизведения";card.append(unavailable)}songWrap.append(card)});if(songWrap.querySelector(".free-music-card"))bubble.append(songWrap)}
 if(m.role==="assistant"&&m.spotifyEmbedUrl){const voice=document.createElement("div");voice.className="spotify-voice-note";voice.style.cssText="display:grid;gap:9px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--panel2);max-width:520px";const head=document.createElement("div");head.style.cssText="display:flex;align-items:center;gap:9px;font-weight:700";head.textContent="🎵 Голосовое сообщение · Spotify";const frame=document.createElement("iframe");frame.src=m.spotifyEmbedUrl;frame.title="Spotify audio player";frame.loading="lazy";frame.allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";frame.style.cssText="display:block;width:100%;height:152px;border:0;border-radius:12px";frame.referrerPolicy="strict-origin-when-cross-origin";voice.append(head,frame);bubble.append(voice)}
 if(m.role==="assistant"&&m.yandexEmbedUrl){const ym=document.createElement("div");ym.className="yandex-music-player";const frame=document.createElement("iframe");frame.src=m.yandexEmbedUrl;frame.title="Плеер Яндекс Музыки";frame.loading="lazy";frame.allow="autoplay; encrypted-media; fullscreen";frame.setAttribute("allowfullscreen","");frame.referrerPolicy="strict-origin-when-cross-origin";frame.style.cssText="display:block;width:100%;max-width:520px;height:180px;border:0;border-radius:14px;background:var(--panel2);margin-top:10px";ym.append(frame);bubble.append(ym)}
 const gameMatch=m.role==="assistant"&&typeof m.content==="string"?m.content.match(new RegExp("\\x60{3}(?:html)?\\s*([\\s\\S]*?)\\x60{3}","i")):null;
@@ -659,7 +732,7 @@ async function send(){
  }catch(e){
   const item=chat.messages[chat.messages.length-1];
   if(e.name==="AbortError"){item.content="Остановлено.";item.imageData="";item.songs=[]}
-  else item.content="Не удалось выполнить запрос: "+e.message;
+  else {const msg=String(e?.message||"Неизвестная ошибка");item.content=/гостевой режим|AUTH_REQUIRED|INVALID_SESSION|Войди через Google/i.test(msg)?"Чтобы отправлять сообщения, войди через Google или по имени и паролю. Гостевой вход пока не включён.":"Не удалось выполнить запрос: "+msg;}
   persist();render();
  }finally{busy=false;activeController=null;$("send").disabled=false;$("stop").style.display="none"}
 }
@@ -675,7 +748,7 @@ function setMode(id,on,placeholder){const b=$(id);if(!b)return;b.dataset.active=
 $("imageMode").onclick=()=>{const on=$("imageMode").dataset.active!=="1";if(on){setMode("gameMode",false);setMode("musicMode",false)}setMode("imageMode",on,"Опиши картинку, которую нужно создать…");if(on)$("input").focus()};
 $("gameMode").onclick=()=>{const on=$("gameMode").dataset.active!=="1";if(on){setMode("imageMode",false);setMode("musicMode",false)}setMode("gameMode",on,"Опиши игру, которую нужно создать…");if(on)$("input").focus()};
 $("musicMode").onclick=()=>{const on=$("musicMode").dataset.active!=="1";if(on){setMode("imageMode",false);setMode("gameMode",false)}setMode("musicMode",on,"Напиши название песни или исполнителя…");if(on)$("input").focus()};
-$("send").onclick=send;$("input").addEventListener("input",resize);$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("newChat").onclick=newChat;$("searchChats").addEventListener("input",renderHistory);$("renameChat").onclick=()=>{const name=prompt("Новое название чата:",current().title);if(name&&name.trim()){current().title=name.trim().slice(0,50);persist();render()}};$("clearChat").onclick=()=>{if(confirm("Очистить сообщения в этом чате?")){current().messages=[];current().title="Новый чат";persist();render()}};$("menu").onclick=()=>$("sidebar").classList.toggle("open");$("closeMenu").onclick=()=>$("sidebar").classList.remove("open");$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!(f.type.startsWith("image/")||/\.(txt|md|csv)$/i.test(f.name))){alert("Пока поддерживаются изображения и текстовые файлы TXT, MD, CSV.");e.target.value="";return}if(f.size>4500000){alert("Файл слишком большой. Максимум 4,5 МБ.");e.target.value="";return}attachment=f;const label=document.querySelector(".filelabel");label.textContent="✓";label.title="Прикреплён: "+f.name};function setTheme(){document.documentElement.classList.toggle("light");try{localStorage.setItem("pt_light",document.documentElement.classList.contains("light"))}catch(e){console.warn("Не удалось сохранить тему",e)}}function loadTheme(){try{if(localStorage.getItem("pt_light")==="true")document.documentElement.classList.add("light")}catch(e){console.warn("Не удалось загрузить тему",e)}}loadTheme();$("theme").onclick=setTheme;$("themeTop").onclick=setTheme;$("mic").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.startVoiceInput();else alert("Голосовой ввод доступен в приложении PROTOTIP.")};window.setVoiceText=text=>{$("input").value=($("input").value?$("input").value+" ":"")+text;resize();$("input").focus()};$("legacy").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.openLegacyChat()};document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{$("input").value=b.dataset.prompt;send()});render();
+$("send").onclick=send;$("input").addEventListener("input",resize);$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("newChat").onclick=newChat;$("searchChats").addEventListener("input",renderHistory);$("renameChat").onclick=()=>{const name=prompt("Новое название чата:",current().title);if(name&&name.trim()){current().title=name.trim().slice(0,50);persist();render()}};$("clearChat").onclick=()=>{if(confirm("Очистить сообщения в этом чате?")){current().messages=[];current().title="Новый чат";persist();render()}};$("menu").onclick=()=>$("sidebar").classList.toggle("open");$("closeMenu").onclick=()=>$("sidebar").classList.remove("open");$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!(f.type.startsWith("image/")||/\.(txt|md|csv)$/i.test(f.name))){alert("Пока поддерживаются изображения и текстовые файлы TXT, MD, CSV.");e.target.value="";return}if(f.size>4500000){alert("Файл слишком большой. Максимум 4,5 МБ.");e.target.value="";return}attachment=f;const label=document.querySelector(".filelabel");label.textContent="✓";label.title="Прикреплён: "+f.name};function setTheme(){document.documentElement.classList.toggle("light");try{localStorage.setItem("pt_light",document.documentElement.classList.contains("light"))}catch(e){console.warn("Не удалось сохранить тему",e)}}function loadTheme(){try{if(localStorage.getItem("pt_white_v1")!=="1"){localStorage.setItem("pt_light","true");localStorage.setItem("pt_white_v1","1")}if(localStorage.getItem("pt_light")==="true")document.documentElement.classList.add("light");else document.documentElement.classList.remove("light")}catch(e){document.documentElement.classList.add("light");console.warn("Не удалось загрузить тему",e)}}loadTheme();$("theme").onclick=setTheme;$("themeTop").onclick=setTheme;$("mic").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.startVoiceInput();else alert("Голосовой ввод доступен в приложении PROTOTIP.")};window.setVoiceText=text=>{$("input").value=($("input").value?$("input").value+" ":"")+text;resize();$("input").focus()};$("legacy").onclick=()=>{if(window.PrototipAndroid)PrototipAndroid.openLegacyChat()};document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{$("input").value=b.dataset.prompt;send()});render();
 window.__ptMainReady=true;
 </script>
 <script>
