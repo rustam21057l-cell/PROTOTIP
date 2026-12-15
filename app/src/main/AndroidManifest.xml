@@ -2,18 +2,23 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-    <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="PROTOTIP" android:icon="@drawable/ic_prototip" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
+    <application
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:label="PROTOTIP"
+        android:icon="@drawable/ic_prototip"
+        android:usesCleartextTraffic="false"
+        android:hardwareAccelerated="true">
+        <uses-native-library android:name="libvndksupport.so" android:required="false"/>
+        <uses-native-library android:name="libOpenCL.so" android:required="false"/>
+        <activity android:name=".LocalAiActivity" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="false"/>
         <activity android:name=".RemoteActivity" android:exported="true" android:launchMode="singleTask">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="prototip" android:host="login-callback" />
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="prototip" android:host="login-callback"/>
             </intent-filter>
         </activity>
     </application>
