@@ -28,8 +28,19 @@ jobs:
           java-version: '17'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Build APKs
-        run: gradle assembleDebug assembleRelease
+      - name: Build APKs (retry transient repository failures)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Build attempt $attempt of 3"
+            if gradle assembleDebug assembleRelease --no-daemon; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 25))
+            fi
+          done
+          exit 1
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
