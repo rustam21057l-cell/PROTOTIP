@@ -18,6 +18,7 @@ import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import kotlinx.coroutines.*
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.collect
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -227,10 +228,13 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         scope.launch {
             try {
                 withContext(modelDispatcher) {
-                    chat.sendMessageStream(text).collect { message ->
-                        if (message.finishReason == null && message.text.isNotEmpty()) {
-                            response.append(message.text)
-                            withContext(Dispatchers.Main) { transcript.append(message.text) }
+                    chat.sendMessageAsync(text).collect { message ->
+                        if (message.finishReason == null) {
+                            val chunk = message.contents.toString()
+                            if (chunk.isNotEmpty()) {
+                                response.append(chunk)
+                                withContext(Dispatchers.Main) { transcript.append(chunk) }
+                            }
                         }
                     }
                 }
