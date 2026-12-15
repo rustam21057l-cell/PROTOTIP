@@ -218,6 +218,8 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         val freeGb = StatFs(filesDir.absolutePath).availableBytes / (1024.0 * 1024.0 * 1024.0)
         val openCl = hasOpenClRuntime()
         val npuHints = findVendorNpuLibraries()
+        val soc = socModelName()
+        val npuSocSupported = isKnownNpuSoc(soc)
         val thermal = thermalStatusText()
         val advice = when {
             totalGb < 3.0 -> "Мало общей ОЗУ: возможны вылеты при загрузке модели."
@@ -225,13 +227,25 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
             totalGb < 4.0 -> "ОЗУ ограничена. Начни с Qwen 0.5B и проверь стабильность."
             else -> "Памяти достаточно для пробного запуска, но это не гарантия."
         }
-        val npuText = if (npuHints.isEmpty()) "NPU: нет распознанных vendor-библиотек"
-            else "NPU: найдены возможные библиотеки " + npuHints.joinToString() + "; совместимость не подтверждена"
+        val npuText = "SoC: " + soc + "\nNPU для этого SoC в таблице LiteRT-LM: " +
+            if (npuSocSupported) "есть известная поддержка; нужны совместимая модель и runtime-библиотеки"
+            else "поддержка не подтверждена" +
+            (if (npuHints.isEmpty()) "\nNPU-библиотеки: не обнаружены" else "\nВозможные NPU-библиотеки: " + npuHints.joinToString())
         return Build.MANUFACTURER + " " + Build.MODEL + " • Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n" +
             Build.SUPPORTED_ABIS.joinToString() + "\n" +
             String.format(Locale.US, "ОЗУ: %.1f ГБ всего / %.1f ГБ доступно • хранилище: %.1f ГБ свободно", totalGb, availableGb, freeGb) +
             "\nGPU OpenCL: " + (if (openCl) "библиотека найдена" else "библиотека не найдена") +
             "\n" + npuText + "\nТемпературный режим: " + thermal + "\n" + advice
+    }
+
+    private fun socModelName(): String {
+        val reported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else ""
+        return reported.takeIf { it.isNotBlank() } ?: (Build.HARDWARE + " / " + Build.BOARD)
+    }
+
+    private fun isKnownNpuSoc(soc: String): Boolean {
+        val normalized = soc.uppercase(Locale.ROOT)
+        return listOf("SM8750", "SM8650", "SM8550", "MT6989", "MT6991").any { normalized.contains(it) }
     }
 
     private fun hasOpenClRuntime(): Boolean {
@@ -427,8 +441,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun createEngine(path: String, useGpu: Boolean): Triple<Engine, Conversation, String> {
-        val backend = if (useGpu) Backend.GPU() else Backend.CPU()
+    private fun createEngine(path: String, backend: Backend, label: String): Triple<Engine, Conversation, String> {
         val candidate = Engine(EngineConfig(
             modelPath = path,
             backend = backend,
@@ -436,7 +449,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         ))
         try {
             candidate.initialize()
-            return Triple(candidate, candidate.createConversation(), if (useGpu) "GPU" else "CPU")
+            return Triple(candidate, candidate.createConversation(), label)
         } catch (error: Exception) {
             try { candidate.close() } catch (_: Exception) {}
             throw error
@@ -456,24 +469,36 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         scope.launch {
             try {
                 withContext(modelDispatcher) {
-                    if (hasOpenClRuntime()) {
+                    var loaded: Triple<Engine, Conversation, String>? = null
+                    val soc = socModelName()
+                    if (isKnownNpuSoc(soc)) {
                         try {
-                            val gpu = createEngine(modelFile.absolutePath, true)
-                            engine = gpu.first
-                            conversation = gpu.second
-                            activeBackend = gpu.third
-                        } catch (gpuError: Exception) {
-                            val cpu = createEngine(modelFile.absolutePath, false)
-                            engine = cpu.first
-                            conversation = cpu.second
-                            activeBackend = cpu.third
+                            loaded = createEngine(
+                                modelFile.absolutePath,
+                                Backend.NPU(nativeLibraryDir = applicationInfo.nativeLibraryDir),
+                                "NPU"
+                            )
+                        } catch (npuError: Exception) {
+                            withContext(Dispatchers.Main) {
+                                appendLine("NPU недоступен для этой модели или нет нужных библиотек: " + (npuError.message ?: "ошибка инициализации"))
+                            }
                         }
-                    } else {
-                        val cpu = createEngine(modelFile.absolutePath, false)
-                        engine = cpu.first
-                        conversation = cpu.second
-                        activeBackend = cpu.third
                     }
+                    if (loaded == null && hasOpenClRuntime()) {
+                        try {
+                            loaded = createEngine(modelFile.absolutePath, Backend.GPU(), "GPU")
+                        } catch (gpuError: Exception) {
+                            withContext(Dispatchers.Main) {
+                                appendLine("GPU недоступен, перехожу на CPU: " + (gpuError.message ?: "ошибка инициализации"))
+                            }
+                        }
+                    }
+                    if (loaded == null) {
+                        loaded = createEngine(modelFile.absolutePath, Backend.CPU(), "CPU")
+                    }
+                    engine = loaded.first
+                    conversation = loaded.second
+                    activeBackend = loaded.third
                 }
                 status.text = "Готово • " + activeBackend + " • " + selectedModel.title
                 activityStage.text = "  РАБОТА НА УСТРОЙСТВЕ"
