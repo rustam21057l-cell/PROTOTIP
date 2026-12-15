@@ -27,19 +27,49 @@ import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Executors
 
-/** All prompts in this screen are processed on-device and are not sent to the PROTOTIP Worker. */
+/** Local inference only. This screen never sends prompts to the PROTOTIP Worker. */
 class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
+    private data class ModelOption(
+        val title: String,
+        val url: String,
+        val fileName: String,
+        val expectedBytes: Long,
+        val license: String,
+        val note: String
+    )
+
+    private val models = listOf(
+        ModelOption(
+            "Qwen 0.5B • около 647 МБ",
+            "https://huggingface.co/litert-community/Qwen2-0.5B-Instruct/resolve/main/Qwen2_0.5B_Instruct.litertlm",
+            "klick-qwen2-05b.litertlm",
+            647L * 1024L * 1024L,
+            "Apache-2.0",
+            "Самая лёгкая стартовая модель из доступных в этом каталоге."
+        ),
+        ModelOption(
+            "Qwen3 0.6B • около 614 МБ",
+            "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm",
+            "klick-qwen3-06b.litertlm",
+            614L * 1024L * 1024L,
+            "Apache-2.0",
+            "Более новая модель. На некоторых телефонах может потребовать заметно больше ОЗУ."
+        )
+    )
+
     private val worker = Executors.newSingleThreadExecutor()
     private val modelDispatcher = worker.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var engine: Engine? = null
     private var conversation: Conversation? = null
+    private var activeBackend = "не выбран"
+    private var selectedModelIndex = 0
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var downloadJob: Job? = null
-    private val modelFile: File by lazy { File(filesDir, "prototip-local-model.litertlm") }
-    private val partialFile: File by lazy { File(filesDir, "prototip-local-model.download") }
-    private val modelUrl = "https://huggingface.co/litert-community/Qwen2-0.5B-Instruct/resolve/main/Qwen2_0.5B_Instruct.litertlm"
+    private val selectedModel: ModelOption get() = models[selectedModelIndex]
+    private val modelFile: File get() = File(filesDir, selectedModel.fileName)
+    private val partialFile: File get() = File(filesDir, selectedModel.fileName + ".download")
 
     private lateinit var status: TextView
     private lateinit var transcript: TextView
@@ -51,19 +81,14 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var sendButton: Button
     private lateinit var deviceInfo: TextView
     private lateinit var activityStage: TextView
+    private lateinit var modelSpinner: Spinner
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
         buildScreen()
         deviceInfo.text = deviceReport()
-        if (modelFile.exists() && modelFile.length() > 100L * 1024L * 1024L) {
-            status.text = "Модель установлена • " + formatBytes(modelFile.length())
-            initializeModel()
-        } else {
-            status.text = "Модель ещё не установлена"
-            appendLine("Это локальный режим Klick. Скачай рекомендованную модель или импортируй совместимый файл .litertlm. Запросы после установки обрабатываются на телефоне.")
-        }
+        refreshSelectedModel()
     }
 
     private fun buildScreen() {
@@ -103,10 +128,23 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         }
         status = TextView(this).apply { textSize = 13f; setTextColor(white); text = "Проверка модели…" }
         modelCard.addView(status)
-        deviceInfo = TextView(this).apply { textSize = 12f; setTextColor(muted); setPadding(0, dp(8), 0, dp(4)) }
+        modelSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@LocalAiActivity, android.R.layout.simple_spinner_dropdown_item, models.map { it.title })
+            setSelection(0, false)
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    if (position != selectedModelIndex && downloadJob?.isActive != true) switchModel(position)
+                }
+            }
+        }
+        modelCard.addView(modelSpinner)
+        deviceInfo = TextView(this).apply {
+            textSize = 12f; setTextColor(muted); setPadding(0, dp(8), 0, dp(4))
+        }
         modelCard.addView(deviceInfo)
         downloadButton = Button(this).apply {
-            text = "Скачать Qwen 0.5B • 647 МБ"
+            text = "Скачать выбранную модель"
             isAllCaps = false
             setOnClickListener { confirmModelDownload() }
         }
@@ -120,6 +158,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(modelCard, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = dp(18); bottomMargin = dp(12)
         })
+
         val stage = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             visibility = View.GONE
@@ -133,12 +172,14 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         }
         stage.addView(activityStage)
         root.addView(stage)
+
         val scroll = ScrollView(this).apply { isFillViewport = true; setPadding(0, dp(10), 0, dp(10)) }
         transcript = TextView(this).apply {
             textSize = 15f; setTextColor(white); setLineSpacing(dp(4).toFloat(), 1f)
         }
         scroll.addView(transcript)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
         voiceToggle = CheckBox(this).apply {
             text = "Озвучивать ответы"; textSize = 13f; setTextColor(muted)
             buttonTintList = ColorStateList.valueOf(accent)
@@ -175,23 +216,58 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         val ramText = String.format(Locale.US, "%.1f ГБ ОЗУ", totalGb)
         val storageText = String.format(Locale.US, "%.1f ГБ свободно", freeGb)
         val advice = when {
-            totalGb < 3.0 -> "Модель 0.5B может не запуститься: мало оперативной памяти."
-            totalGb < 4.0 -> "Запас памяти небольшой. Возможны замедления."
-            else -> "Небольшая модель 0.5B выглядит разумным первым тестом."
+            totalGb < 3.0 -> "Риск нехватки памяти: запуск 0.5B/0.6B не гарантирован."
+            totalGb < 4.0 -> "ОЗУ немного: закрывай тяжёлые приложения перед запуском."
+            else -> "ОЗУ выглядит достаточной для пробного запуска малой модели, но гарантий нет."
         }
         return ramText + " • " + storageText + "\n" + advice
     }
 
+    private fun refreshSelectedModel() {
+        val file = modelFile
+        val model = selectedModel
+        downloadButton.text = "Скачать • " + model.title
+        if (file.exists() && file.length() > 100L * 1024L * 1024L) {
+            status.text = "Модель найдена • " + formatBytes(file.length()) + " • " + model.license
+            initializeModel()
+        } else {
+            status.text = "Не установлена • " + model.note
+            activityStage.text = "  ВЫБЕРИ МОДЕЛЬ"
+            sendButton.isEnabled = false
+        }
+    }
+
+    private fun switchModel(index: Int) {
+        if (index !in models.indices || index == selectedModelIndex) return
+        if (downloadJob?.isActive == true) return
+        selectedModelIndex = index
+        sendButton.isEnabled = false
+        downloadButton.isEnabled = false
+        chooseButton.isEnabled = false
+        status.text = "Переключаю модель…"
+        scope.launch {
+            withContext(modelDispatcher) {
+                try { conversation?.close() } catch (_: Exception) {}
+                try { engine?.close() } catch (_: Exception) {}
+                conversation = null
+                engine = null
+            }
+            downloadButton.isEnabled = true
+            chooseButton.isEnabled = true
+            refreshSelectedModel()
+        }
+    }
+
     private fun confirmModelDownload() {
         val free = StatFs(filesDir.absolutePath).availableBytes
-        val required = 900L * 1024L * 1024L
+        val required = selectedModel.expectedBytes + 300L * 1024L * 1024L
         if (free < required) {
-            showError("Нужно минимум около 900 МБ свободного места. Сейчас доступно " + formatBytes(free) + ".")
+            showError("Нужно примерно " + formatBytes(required) + " свободного места. Сейчас доступно " + formatBytes(free) + ".")
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("Скачать Qwen 0.5B?")
-            .setMessage("Размер файла около 647 МБ. Скачивание использует интернет и мобильный трафик, если ты не подключён к Wi‑Fi. После установки генерация будет работать локально.")
+            .setTitle("Скачать " + selectedModel.title + "?")
+            .setMessage("Модель будет загружена на телефон. После установки ответы генерируются локально. Для скачивания нужен интернет; трафик может быть большим.")
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Скачать") { _, _ -> downloadModel() }
             .show()
@@ -201,6 +277,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         if (downloadJob?.isActive == true) return
         downloadButton.isEnabled = false
         chooseButton.isEnabled = false
+        modelSpinner.isEnabled = false
         sendButton.isEnabled = false
         progress.visibility = View.VISIBLE
         progress.isIndeterminate = false
@@ -210,16 +287,16 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         downloadJob = scope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val connection = (URL(modelUrl).openConnection() as HttpURLConnection).apply {
+                    val connection = (URL(selectedModel.url).openConnection() as HttpURLConnection).apply {
                         connectTimeout = 20000
                         readTimeout = 30000
                         instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "PROTOTIP-Klick-Android")
+                        setRequestProperty("User-Agent", "Klick-Local-Android")
                     }
                     try {
                         connection.connect()
                         if (connection.responseCode !in 200..299) error("Сервер модели ответил кодом " + connection.responseCode)
-                        val total = connection.contentLengthLong.takeIf { it > 0 } ?: (647L * 1024L * 1024L)
+                        val total = connection.contentLengthLong.takeIf { it > 0 } ?: selectedModel.expectedBytes
                         var copied = 0L
                         connection.inputStream.use { input ->
                             partialFile.outputStream().use { output ->
@@ -238,7 +315,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
                                 }
                             }
                         }
-                        if (partialFile.length() < 100L * 1024L * 1024L) error("Файл загрузился не полностью")
+                        if (partialFile.length() < selectedModel.expectedBytes / 2) error("Файл загрузился не полностью")
                         if (modelFile.exists()) modelFile.delete()
                         if (!partialFile.renameTo(modelFile)) {
                             partialFile.copyTo(modelFile, overwrite = true)
@@ -249,7 +326,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
                     }
                 }
                 status.text = "Модель скачана • " + formatBytes(modelFile.length())
-                appendLine("Qwen 0.5B установлена. Проверяю запуск движка.")
+                appendLine("Модель скачана. Проверяю запуск движка.")
                 initializeModel()
             } catch (e: CancellationException) {
                 partialFile.delete()
@@ -262,6 +339,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
             } finally {
                 downloadButton.isEnabled = true
                 chooseButton.isEnabled = true
+                modelSpinner.isEnabled = true
                 progress.visibility = View.GONE
             }
         }
@@ -304,31 +382,50 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun createEngine(path: String, useGpu: Boolean): Triple<Engine, Conversation, String> {
+        val backend = if (useGpu) Backend.GPU() else Backend.CPU()
+        val candidate = Engine(EngineConfig(
+            modelPath = path,
+            backend = backend,
+            cacheDir = cacheDir.absolutePath
+        ))
+        try {
+            candidate.initialize()
+            return Triple(candidate, candidate.createConversation(), if (useGpu) "GPU" else "CPU")
+        } catch (error: Exception) {
+            try { candidate.close() } catch (_: Exception) {}
+            throw error
+        }
+    }
+
     private fun initializeModel() {
         if (!modelFile.exists()) return
         chooseButton.isEnabled = false
         downloadButton.isEnabled = false
+        modelSpinner.isEnabled = false
         sendButton.isEnabled = false
         progress.visibility = View.VISIBLE
         progress.isIndeterminate = true
-        status.text = "Загружаю модель в оперативную память…"
-        activityStage.text = "  ЗАПУСК ДВИЖКА"
+        status.text = "Пробую GPU, при несовместимости переключусь на CPU…"
+        activityStage.text = "  ПРОВЕРКА УСКОРЕНИЯ"
         scope.launch {
             try {
                 withContext(modelDispatcher) {
-                    val candidate = Engine(EngineConfig(
-                        modelPath = modelFile.absolutePath,
-                        backend = Backend.CPU(),
-                        cacheDir = cacheDir.absolutePath
-                    ))
-                    candidate.initialize()
-                    val chat = candidate.createConversation()
-                    engine = candidate
-                    conversation = chat
+                    try {
+                        val gpu = createEngine(modelFile.absolutePath, true)
+                        engine = gpu.first
+                        conversation = gpu.second
+                        activeBackend = gpu.third
+                    } catch (gpuError: Exception) {
+                        val cpu = createEngine(modelFile.absolutePath, false)
+                        engine = cpu.first
+                        conversation = cpu.second
+                        activeBackend = cpu.third
+                    }
                 }
-                status.text = "Готово • модель работает на устройстве"
-                activityStage.text = "  ЛОКАЛЬНО"
-                appendLine("Локальная модель загружена. Генерация не требует интернета.")
+                status.text = "Готово • " + activeBackend + " • " + selectedModel.title
+                activityStage.text = "  РАБОТА НА УСТРОЙСТВЕ"
+                appendLine("Локальная модель загружена. Ускоритель: " + activeBackend + ". Интернет для генерации не нужен.")
             } catch (e: Exception) {
                 status.text = "Не удалось запустить эту модель"
                 activityStage.text = "  НУЖНА ПРОВЕРКА"
@@ -338,6 +435,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
                 progress.isIndeterminate = false
                 chooseButton.isEnabled = true
                 downloadButton.isEnabled = true
+                modelSpinner.isEnabled = true
                 sendButton.isEnabled = conversation != null
             }
         }
@@ -346,18 +444,19 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
     private fun sendPrompt() {
         val text = prompt.text.toString().trim()
         if (text.isEmpty()) return
-        val chat = conversation ?: run {
-            showError("Сначала установи совместимую модель"); return
-        }
+        val chat = conversation ?: run { showError("Сначала установи совместимую модель"); return }
         prompt.setText("")
         appendLine("\nТы: " + text + "\nKlick: ")
         sendButton.isEnabled = false
+        modelSpinner.isEnabled = false
         progress.visibility = View.VISIBLE
         progress.isIndeterminate = false
         progress.progress = 10
         status.text = "Подготавливаю запрос на устройстве…"
         activityStage.text = "  ПОДГОТОВКА"
         val response = StringBuilder()
+        val startedAt = System.nanoTime()
+        var firstChunkAt = 0L
         scope.launch {
             val stages = listOf("  ОБРАБОТКА НА ТЕЛЕФОНЕ", "  СОЗДАНИЕ ОТВЕТА", "  ЗАВЕРШЕНИЕ")
             var stageIndex = 0
@@ -372,18 +471,21 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
             try {
                 withContext(modelDispatcher) {
                     chat.sendMessageAsync(text).collect { message ->
-                        if (message.finishReason == null) {
-                            val chunk = message.contents.toString()
-                            if (chunk.isNotEmpty()) {
-                                response.append(chunk)
-                                withContext(Dispatchers.Main) { transcript.append(chunk) }
-                            }
+                        val chunk = message.contents.toString()
+                        if (chunk.isNotEmpty()) {
+                            if (firstChunkAt == 0L) firstChunkAt = System.nanoTime()
+                            response.append(chunk)
+                            withContext(Dispatchers.Main) { transcript.append(chunk) }
                         }
                     }
                 }
-                status.text = "Готово • запрос обработан локально"
+                val elapsedSeconds = ((System.nanoTime() - startedAt) / 1_000_000_000.0).coerceAtLeast(0.001)
+                val firstTokenSeconds = if (firstChunkAt == 0L) 0.0 else (firstChunkAt - startedAt) / 1_000_000_000.0
+                val charsPerSecond = response.length / elapsedSeconds
+                status.text = String.format(Locale.US, "Готово • %s • %.1f симв./с • первый фрагмент %.1f с", activeBackend, charsPerSecond, firstTokenSeconds)
                 activityStage.text = "  ОТВЕТ ГОТОВ"
                 progress.progress = 100
+                appendLine("\n[Локальный замер: " + String.format(Locale.US, "%.1f с; %.1f символов/с", elapsedSeconds, charsPerSecond) + "]")
                 if (voiceToggle.isChecked && response.isNotEmpty() && ttsReady) {
                     tts?.speak(response.toString(), TextToSpeech.QUEUE_FLUSH, null, "klick-local-answer")
                 }
@@ -395,6 +497,7 @@ class LocalAiActivity : Activity(), TextToSpeech.OnInitListener {
                 stageAnimator.cancel()
                 progress.visibility = View.GONE
                 sendButton.isEnabled = conversation != null
+                modelSpinner.isEnabled = true
             }
         }
     }
