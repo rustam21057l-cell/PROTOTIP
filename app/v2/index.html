@@ -1001,4 +1001,82 @@ body{font-size:14px;letter-spacing:-.018em;-webkit-font-smoothing:antialiased;te
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
+
+<style id="prototip-chatgpt-dark-final">
+/* PROTOTIP: restrained ChatGPT-like dark UI */
+:root{
+ color-scheme:dark;
+ --bg:#212121;--panel:#171717;--panel2:#2f2f2f;--line:#3a3a3a;
+ --text:#ececec;--muted:#a1a1aa;--accent:#ffffff;
+ --user:#303030;--bot:transparent;
+}
+html,body,#app,.main,#messages,.composerwrap{background:#212121!important;color:#ececec!important}
+body,button,input,textarea,select{
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
+ -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+body{font-size:15px;letter-spacing:0!important}
+.sidebar{background:#171717!important;border-right:1px solid #303030!important;box-shadow:none!important}
+.brand{color:#f5f5f5!important;font-size:15px!important;font-weight:700!important;letter-spacing:-.02em!important}
+.logo{background:#fff!important;color:#171717!important;box-shadow:none!important;border-radius:10px!important}
+#newChat{background:transparent!important;color:#f2f2f2!important;border:1px solid #414141!important;border-radius:12px!important;font-weight:600!important;box-shadow:none!important}
+#newChat:hover,.chatitem:hover,.chatitem.active{background:#292929!important;color:#fff!important}
+.section{color:#858585!important;letter-spacing:.08em!important}
+.searchchats{background:#222!important;border:1px solid #383838!important;color:#eee!important}
+.chatitem{color:#c4c4c4!important}
+.sidebottom{border-color:#303030!important}
+.sidebottom button{color:#b8b8b8!important}
+.sidebottom button:hover{background:#292929!important;color:#fff!important}
+.top{background:#212121!important;border-bottom:1px solid #303030!important;box-shadow:none!important;backdrop-filter:none!important}
+.topname{color:#ededed!important;font-size:14px!important;font-weight:600!important}
+.iconbtn{color:#c5c5c5!important}
+.iconbtn:hover{background:#303030!important;border-color:#444!important}
+#messages{background:#212121!important}
+.welcome{margin-top:clamp(8vh,14vh,150px)!important}
+.welcome .biglogo{background:#2c2c2c!important;border:1px solid #414141!important;box-shadow:none!important}
+.welcome .biglogo img{filter:grayscale(1) brightness(2)!important;opacity:.9!important}
+.welcome h1{color:#f5f5f5!important;font-family:Inter,-apple-system,sans-serif!important;font-size:clamp(30px,4vw,40px)!important;font-weight:650!important;letter-spacing:-.045em!important}
+.welcome>p{color:#a1a1a1!important;font-size:14px!important}
+.suggestions button{background:#2b2b2b!important;border:1px solid #414141!important;color:#e5e5e5!important;border-radius:12px!important;box-shadow:none!important;font-weight:500!important}
+.suggestions button:hover{background:#383838!important;border-color:#555!important;transform:none!important}
+.message{max-width:820px!important;margin-bottom:26px!important}
+.message .bubble{color:#ececec!important;font-size:15px!important;line-height:1.75!important;font-weight:400!important}
+.message.user .bubble{
+ background:#303030!important;color:#f1f1f1!important;
+ border:0!important;border-radius:20px!important;
+ padding:11px 16px!important;max-width:min(82%,720px)!important;
+}
+.message.assistant .bubble{background:transparent!important;color:#ececec!important}
+.message.assistant .bubble p{margin:0 0 13px!important}
+.message.assistant .bubble strong{color:#fff!important;font-weight:650!important}
+.message.assistant .bubble a{color:#b5c8ff!important}
+.composerwrap{background:linear-gradient(180deg,transparent,#212121 20%)!important}
+.composer{
+ background:#303030!important;border:1px solid #454545!important;
+ border-radius:26px!important;box-shadow:none!important;
+ min-height:60px!important;
+}
+.composer:focus-within{border-color:#686868!important;box-shadow:0 0 0 1px #686868!important}
+#input{color:#f2f2f2!important;font-size:15px!important}
+#input::placeholder{color:#a0a0a0!important}
+.filelabel,.composer .iconbtn{color:#c4c4c4!important}
+.filelabel:hover,.composer .iconbtn:hover{background:#424242!important}
+.send{background:#f1f1f1!important;color:#171717!important;border-radius:50%!important;box-shadow:none!important}
+.send:hover{background:#fff!important}
+.hint,.quota-note,.modebar label{color:#929292!important}
+.modebar select,#musicMode{background:#292929!important;border:1px solid #414141!important;color:#ddd!important}
+.free-music-card{background:#292929!important;border-color:#414141!important}
+.free-music-card .song-title{color:#f1f1f1!important}
+.free-music-card .song-artist,.free-music-card small{color:#aaa!important}
+.onboard-card,.auth-card{background:#242424!important;color:#eee!important;border-color:#414141!important}
+#protoCompanion{opacity:.55!important;filter:grayscale(1)!important}
+@media(max-width:720px){
+ .sidebar{background:#171717!important}
+ #menu{background:#292929!important;color:#eee!important;border:1px solid #414141!important}
+ .welcome{margin-top:clamp(8vh,12vh,110px)!important}
+ .welcome h1{font-size:30px!important}
+ .message.user .bubble{max-width:91%!important}
+ .composer{border-radius:23px!important}
+}
+</style>
 </body></html>
