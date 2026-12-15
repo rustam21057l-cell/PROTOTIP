@@ -593,6 +593,17 @@ button,input,textarea,select{font-family:var(--font-ui)!important}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style id="prototip-ai-preflight">
+.ai-preflight{width:min(100%,520px);margin:18px auto 0;padding:14px 15px;border:1px solid #3b3b3b;border-radius:16px;background:#262626;color:#ececec;text-align:left;display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
+.ai-preflight-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ai-preflight-copy strong{font-size:13px;font-weight:600;letter-spacing:.01em}
+.ai-preflight-copy span{font-size:12px;line-height:1.45;color:#a6a6a6}
+#aiPreflightBtn{border:0;border-radius:11px;background:#f1f1f1;color:#171717;padding:10px 14px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:background .16s,transform .16s}
+#aiPreflightBtn:active{transform:scale(.97)}
+#aiPreflightBtn:disabled{opacity:.55;cursor:wait}
+#aiPreflightResult{grid-column:1/-1;margin:0;padding-top:8px;border-top:1px solid #383838;color:#a6a6a6;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:480px){.ai-preflight{grid-template-columns:1fr}.ai-preflight-copy span{max-width:38ch}#aiPreflightBtn{justify-self:start}}
+</style>
 </head>
 <body>
 <div id="app">
@@ -622,6 +633,11 @@ button,input,textarea,select{font-family:var(--font-ui)!important}
  <section id="messages">
   <div class="welcome" id="welcome"><div class="biglogo proto-tap"><img src="../../assets/proto-mark.svg" alt="PROTO"></div><h1>Чем могу помочь?</h1><p>Спроси что угодно. Я помогу разобраться.</p>
    <div class="suggestions"><button data-prompt="Объясни мне что-нибудь интересное">Узнать новое</button><button data-prompt="Помоги придумать идею">Придумать идею</button><button data-prompt="Помоги с программированием">Программирование</button></div>
+    <section class="ai-preflight" id="aiPreflight">
+     <div class="ai-preflight-copy"><strong>Проверка перед загрузкой</strong><span>Проверь, что онлайн PROTOTIP отвечает, прежде чем скачивать локальную модель.</span></div>
+     <button id="aiPreflightBtn" type="button">Проверить ИИ</button>
+     <p id="aiPreflightResult" role="status" aria-live="polite">Проверка отправит один короткий запрос.</p>
+    </section>
    <section class="seo-intro"><h2>ИИ-чат PROTOTIP онлайн</h2><p>Общайся с искусственным интеллектом прямо в браузере: задавай вопросы, проси объяснить тему, придумать идею или помочь с программированием. Можно прикреплять изображения и текстовые файлы. История чатов хранится на этом устройстве.</p><p><a href="https://rustam21057l-cell.github.io/PROTOTIP/">О проекте PROTOTIP и приложении для Android</a> · <a href="https://rustam21057l-cell.github.io/PROTOTIP/guide/">Руководство по ИИ-чату</a></p>
 <h3>Частые вопросы о PROTOTIP</h3>
 <details><summary>Нужно ли устанавливать приложение?</summary><p>Нет. Онлайн-чат можно открыть в браузере. Отдельно доступно приложение для Android.</p></details>
@@ -735,6 +751,30 @@ function parseYandexTrackEmbed(value){
  if(iframe)return "https://music.yandex.ru/iframe/#track/"+iframe[1]+"/"+iframe[2];
  return "";
 }
+async function runAiPreflight(){
+ const button=$("aiPreflightBtn"),result=$("aiPreflightResult");
+ if(!button||button.disabled)return;
+ button.disabled=true;button.textContent="Проверяю…";result.textContent="Отправляю тестовый запрос онлайн-ИИ…";
+ const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);
+ try{
+  const messages=[
+   {role:"system",content:"Ты отвечаешь кратко и по-русски."},
+   {role:"user",content:"Это короткая проверка связи перед загрузкой локальной модели. Ответь одной фразой: «PROTOTIP отвечает, проверка пройдена»."}
+  ];
+  const response=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:controller.signal,body:JSON.stringify({messages,mode:"simple",studioMode:"chat"})},0);
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.detail||data.error||"HTTP "+response.status);
+  const answer=data.choices?.[0]?.message?.content;
+  if(typeof answer!=="string"||!answer.trim())throw new Error("ИИ вернул пустой ответ.");
+  result.textContent="Связь работает. Ответ ИИ: "+answer.trim();
+  result.style.color="#d4d4d4";
+ }catch(error){
+  result.textContent=error.name==="AbortError"?"ИИ не ответил за 45 секунд. Проверь интернет и повтори.":"Проверка не пройдена: "+(error.message||"ошибка соединения");
+  result.style.color="#f0a6a6";
+ }finally{
+  clearTimeout(timeout);button.disabled=false;button.textContent="Проверить ещё раз";
+ }
+}
 async function send(){
  if(busy)return;
  const pastedMusicLink=$("input")?.value.trim()||"";const spotifyEmbed=parseSpotifyTrackEmbed(pastedMusicLink);if(spotifyEmbed){$("input").value="";resize();addMessage("user",pastedMusicLink);const reply={role:"assistant",content:"Вот трек в аудиосообщении PROTOTIP. Полное воспроизведение зависит от Spotify, региона и аккаунта слушателя.",fileName:"",imageData:"",spotifyEmbedUrl:spotifyEmbed};current().messages.push(reply);persist();render();return;}const yandexEmbed=parseYandexTrackEmbed(pastedMusicLink);
@@ -787,6 +827,7 @@ function readData(file){return new Promise((resolve,reject)=>{const r=new FileRe
 async function compressImage(file){try{const source=await readData(file);const img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=reject;el.src=source});const scale=Math.min(1,1280/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL("image/jpeg",0.78)}catch(e){return readData(file)}}
 async function compressImageData(source){try{const img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=reject;el.src=source});const scale=Math.min(1,960/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL("image/jpeg",0.82)}catch(e){return source}}
 function resize(){const t=$("input");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,130)+"px"}
+if($("aiPreflightBtn"))$("aiPreflightBtn").onclick=runAiPreflight;
 $("accountBtn").onclick=accountButtonAction;$("accountTopBtn").onclick=accountButtonAction;$("onboardGoogle").onclick=()=>accountAction("google");$("onboardEmail").onclick=openAuth;$("authLoginTab").onclick=()=>setAuthMode("login");$("authRegisterTab").onclick=()=>setAuthMode("register");$("authSubmit").onclick=submitUsernameAuth;$("authCancel").onclick=closeAuth;// Account system temporarily disabled. Chat works without sign-in.
 async function refreshQuota(){try{const r=await fetchApi(API,{method:"GET",headers:await getAuthHeaders(),cache:"no-store"});const q=await r.json();if(q.ok)renderQuota(q)}catch(e){const n=$("quotaNote");if(n)n.textContent="Статистика временно недоступна"}}function renderQuota(q){const n=$("quotaNote");if(!n)return;const used=Number(q.trackedNeurons||0);const requests=Number(q.requests||0);let label=q.metered?"PROTOTIP сегодня: ≈"+Math.ceil(used)+" нейронов · "+requests+" ИИ-запросов":"PROTOTIP сегодня: "+requests+" ИИ-запросов · расход нейронов пока не измерен";if(q.userQuota)label+=" · Осталось твоих запросов: "+q.userQuota.remaining+"/50";n.textContent=label;n.title="Счётчик запросов привязан к Google-аккаунту и обновляется ежедневно в 00:00 UTC. Учёт нейронов показывает только расход PROTOTIP, не всего аккаунта Cloudflare."}refreshQuota();const modeSelect=$("responseMode");if(modeSelect){try{modeSelect.value=localStorage.getItem("pt_response_mode")||"medium"}catch(e){}modeSelect.addEventListener("change",()=>{try{localStorage.setItem("pt_response_mode",modeSelect.value)}catch(e){}refreshQuota()})}if(modeSelect)modeSelect.dispatchEvent(new Event("change"));
 $("stop").onclick=()=>{if(activeController){$("stop").disabled=true;activeController.abort()}};
