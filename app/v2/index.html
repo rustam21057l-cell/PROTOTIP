@@ -664,6 +664,7 @@ button,input,textarea,select{font-family:var(--font-ui)!important}
    <label class="filelabel" for="file" title="Прикрепить фото или текстовый файл">＋</label><input id="file" type="file" accept="image/*,.txt,.md,.csv,.pdf,.docx,text/plain,text/markdown,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
    <textarea id="input" rows="1" placeholder="Сообщение PROTOTIP"></textarea>
    <button class="iconbtn" id="mic" title="Голосовой ввод">🎙</button>
+   <button class="iconbtn" id="voiceConversation" type="button" title="Включить голосовой режим" aria-pressed="false">🔊</button>
    <button class="iconbtn" id="stop" title="Остановить генерацию" aria-label="Остановить генерацию" style="display:none">■</button>
    <button class="send" id="send" title="Отправить">↑</button>
   </div>
@@ -863,7 +864,7 @@ async function send(){
    messages.push(last);
    const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({messages,mode,studioMode:"chat",chatId:current().id})});
    const data=await res.json();if(data.quota)renderQuota(data.quota);if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
-   let answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";chat.messages[chat.messages.length-1]={role:"assistant",content:answer,webImages:Array.isArray(data.webImages)?data.webImages.slice(0,4):[]};persist();render();
+   let answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";chat.messages[chat.messages.length-1]={role:"assistant",content:answer,webImages:Array.isArray(data.webImages)?data.webImages.slice(0,4):[]};persist();render();if(localStorage.getItem("pt_voice_conversation")==="on"){const buttons=document.querySelectorAll("#messages .copyreply");const last=[...buttons].reverse().find(button=>button.textContent.includes("Озвучить"));if(last)last.click();}
   }
  }catch(e){
   const item=chat.messages[chat.messages.length-1];item.progress=false;
@@ -1427,6 +1428,21 @@ button,.chatitem,.message,.bubble{transition:background-color .12s ease,border-c
   50%{transform:translateY(-4px)}
 }
 </style>
+
+
+<style id="prototip-voice-conversation-v1">
+#voiceConversation[aria-pressed="true"]{color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 16%,var(--panel))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)!important}
+#voiceConversation{flex:0 0 40px}
+@media(max-width:720px){#voiceConversation{flex-basis:36px;width:36px;min-width:36px}}
+</style>
+<script>
+(()=>{const b=document.getElementById("voiceConversation");if(!b)return;
+const key="pt_voice_conversation";
+const paint=()=>{const on=localStorage.getItem(key)==="on";b.setAttribute("aria-pressed",String(on));b.title=on?"Голосовой режим включён: ответы озвучиваются автоматически":"Включить голосовой режим";b.textContent=on?"🔈":"🔊"};
+b.addEventListener("click",()=>{const on=localStorage.getItem(key)==="on";localStorage.setItem(key,on?"off":"on");paint();if(on&&window.speechSynthesis)window.speechSynthesis.cancel()});
+paint();
+})();
+</script>
 
 </body>
 <div class="help-overlay" id="prototip-help-center-v1" aria-hidden="true">
