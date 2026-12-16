@@ -193,9 +193,36 @@ async function searchCommonsImages(query) {
   return collected.slice(0,4);
 }
 
+async function searchGoogleCustom(query,includeDomains) {
+  if(!env.GOOGLE_API_KEY||!env.GOOGLE_CSE_ID)return [];
+  const params=new URLSearchParams({key:env.GOOGLE_API_KEY,cx:env.GOOGLE_CSE_ID,q:String(query||"").slice(0,400),num:"6",safe:"active"});
+  if(Array.isArray(includeDomains)&&includeDomains.length){
+    params.set("q",String(query||"").slice(0,300)+" "+includeDomains.map(d=>"site:"+d).join(" "));
+  }
+  const response=await fetch("https://www.googleapis.com/customsearch/v1?"+params.toString(),{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(9000)});
+  const payload=await response.json();
+  if(!response.ok)throw new Error("Google Search API HTTP "+response.status+" "+String(payload?.error?.message||"").slice(0,120));
+  const rows=Array.isArray(payload.items)?payload.items:[];
+  return rows.slice(0,6).map(x=>({
+    title:String(x.title||"Источник").slice(0,180),
+    url:String(x.link||"").slice(0,700),
+    description:String(x.snippet||"").slice(0,700),
+    content:String(x.snippet||"").slice(0,1200)
+  })).filter(x=>/^https:\/\//i.test(x.url));
+}
 async function searchInternet(query,includeDomains) {
-  if(!env.FIRECRAWL_API_KEY)return await searchDuckDuckGo(query);
-  let firecrawlError=null;
+  let googleError=null;
+  if(env.GOOGLE_API_KEY&&env.GOOGLE_CSE_ID){
+    try{const google=await searchGoogleCustom(query,includeDomains);if(google.length)return google;googleError="Google не вернул результатов";}
+    catch(error){googleError=String(error?.message||error).slice(0,180);}
+  }
+  if(!env.FIRECRAWL_API_KEY){
+    const fallback=await searchDuckDuckGo(query);
+    if(fallback.length)return fallback;
+    if(googleError)throw new Error(googleError+"; резервный поиск не вернул результатов");
+    return fallback;
+  }
+  let firecrawlError=googleError;
   try {
     const body={query,limit:3,sources:["web","news"],scrapeOptions:{formats:["markdown"]}};
     if(Array.isArray(includeDomains)&&includeDomains.length)body.includeDomains=includeDomains;
