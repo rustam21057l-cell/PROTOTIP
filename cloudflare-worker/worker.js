@@ -739,6 +739,12 @@ export default {
       const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
       let content = result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result?.choices?.[0]?.message?.content ?? result?.result?.response ?? "";
       if (Array.isArray(content)) content = content.map(x => typeof x === "string" ? x : (x?.text || "")).join("\n");
+      // Never let the model replace an image-search result with generic advice.
+      if (imageQuery) {
+        content = webImages.length
+          ? "Нашёл изображения по запросу «" + imageQuery + "». Фотографии прикреплены ниже."
+          : "Поиск изображений сейчас не вернул фотографии по запросу «" + imageQuery + "». Это сбой источника поиска, а не отсутствие у PROTOTIP возможности показывать изображения.";
+      }
       if (typeof content !== "string" || !content.trim()) {
         await releaseQuota();
         return new Response(JSON.stringify({error:"Не удалось получить ответ от модели. Попробуй отправить фото ещё раз.",code:"EMPTY_MODEL_RESPONSE",model,detail:"Model returned no readable text"}), {status:502,headers});
