@@ -232,6 +232,19 @@ export default {
         // Stream audio through the Worker so Android WebView and mobile browsers
         // receive consistent range/CORS headers instead of depending on CDN quirks.
         const requestUrl = new URL(request.url);
+        const requestedImage = requestUrl.searchParams.get("image_proxy");
+        if(requestedImage){
+          let imageUrl;
+          try{imageUrl=new URL(requestedImage)}catch(_){return new Response("Invalid image URL",{status:400,headers:{"Access-Control-Allow-Origin":"*"}})}
+          const imageHost=imageUrl.hostname.toLowerCase();
+          if(imageUrl.protocol!=="https:"||!(imageHost==="upload.wikimedia.org"||imageHost.endsWith(".wikimedia.org"))){
+            return new Response("Image source is not allowed",{status:403,headers:{"Access-Control-Allow-Origin":"*"}});
+          }
+          const upstream=await fetch(imageUrl.toString(),{headers:{"Accept":"image/avif,image/webp,image/*"},signal:AbortSignal.timeout(12000)});
+          const type=upstream.headers.get("Content-Type")||"";
+          if(!upstream.ok||!type.toLowerCase().startsWith("image/"))return new Response("Image unavailable",{status:502,headers:{"Access-Control-Allow-Origin":"*"}});
+          return new Response(upstream.body,{status:200,headers:{"Access-Control-Allow-Origin":"*","Content-Type":type,"Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}});
+        }
         const requestedStream = requestUrl.searchParams.get("music_stream");
         if (requestedStream) {
           let streamUrl;
