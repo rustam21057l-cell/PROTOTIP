@@ -699,7 +699,7 @@ let cloudUser=null,cloudBusy=false,cloudDirty=false,cloudTimer=null;
 const $=id=>document.getElementById(id);
 let chats=[],active=0,attachment=null,busy=false,activeController=null;
 try{const saved=JSON.parse(localStorage.getItem("pt_chats")||"[]");if(Array.isArray(saved))chats=saved.filter(c=>c&&Array.isArray(c.messages));const savedActive=Number(localStorage.getItem("pt_active")||0);if(Number.isInteger(savedActive))active=savedActive}catch(e){chats=[];active=0}
- chats=chats.map(c=>({id:c.id||crypto.randomUUID(),updatedAt:c.updatedAt||new Date().toISOString(),title:typeof c.title==="string"&&c.title.trim()?c.title:"Новый чат",pinned:!!c.pinned,messages:c.messages.filter(m=>m&&typeof m==="object").map(m=>({role:m.role==="user"?"user":"assistant",content:typeof m.content==="string"?m.content:"",fileName:typeof m.fileName==="string"?m.fileName:"",imageData:typeof m.imageData==="string"?m.imageData:"",videoUrl:typeof m.videoUrl==="string"&&/^https:\/\//.test(m.videoUrl)?m.videoUrl:"",videoModel:typeof m.videoModel==="string"?m.videoModel:"",videoExternalUrl:m.videoExternalUrl==="https://www.hiapi.ai/en/tools/free-ai-video-generator"?m.videoExternalUrl:"",videoPrompt:typeof m.videoPrompt==="string"?m.videoPrompt.slice(0,800):"",songs:Array.isArray(m.songs)?m.songs.slice(0,12).filter(s=>s&&typeof s==="object").map(s=>({trackName:String(s.trackName||"").slice(0,120),artistName:String(s.artistName||"").slice(0,120),previewUrl:typeof s.previewUrl==="string"&&(s.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")||/^https:\/\/[^/]+\.dzcdn\.net\//.test(s.previewUrl)||/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]{1,128}\/stream$/.test(s.previewUrl))?s.previewUrl:"",streamUrl:typeof s.streamUrl==="string"&&/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]{1,128}\/stream$/.test(s.streamUrl)?s.streamUrl:"",trackViewUrl:typeof s.trackViewUrl==="string"&&(/^https:\/\/music\.apple\.com\//.test(s.trackViewUrl)||s.trackViewUrl.startsWith("https://www.deezer.com/"))?s.trackViewUrl:"",source:s.source==="Deezer"?"Deezer":s.source==="Audius"?"Audius":"Apple Music",artworkUrl:typeof s.artworkUrl==="string"&&s.artworkUrl.startsWith("https://")?s.artworkUrl:""})):[],yandexEmbedUrl:typeof m.yandexEmbedUrl==="string"&&/^https:\/\/music\.yandex\.ru\/iframe\/#track\/\d+\/\d+$/.test(m.yandexEmbedUrl)?m.yandexEmbedUrl:"",youtubeQuery:typeof m.youtubeQuery==="string"?m.youtubeQuery.slice(0,180):"",spotifyEmbedUrl:typeof m.spotifyEmbedUrl==="string"&&/^https:\/\/open\.spotify\.com\/embed\/(?:track|album|playlist)\/[A-Za-z0-9]+(?:\?[^\s]*)?$/.test(m.spotifyEmbedUrl)?m.spotifyEmbedUrl:""}))}));
+ chats=chats.map(c=>({id:c.id||crypto.randomUUID(),updatedAt:c.updatedAt||new Date().toISOString(),title:typeof c.title==="string"&&c.title.trim()?c.title:"Новый чат",pinned:!!c.pinned,messages:c.messages.filter(m=>m&&typeof m==="object").map(m=>({role:m.role==="user"?"user":"assistant",content:typeof m.content==="string"?m.content:"",fileName:typeof m.fileName==="string"?m.fileName:"",imageData:typeof m.imageData==="string"?m.imageData:"",videoUrl:typeof m.videoUrl==="string"&&((/^https:\/\//.test(m.videoUrl))||(/^data:video\/webm;base64,/.test(m.videoUrl)&&m.videoUrl.length<1800000))?m.videoUrl:"",videoModel:typeof m.videoModel==="string"?m.videoModel:"",videoExternalUrl:m.videoExternalUrl==="https://www.hiapi.ai/en/tools/free-ai-video-generator"?m.videoExternalUrl:"",videoPrompt:typeof m.videoPrompt==="string"?m.videoPrompt.slice(0,800):"",songs:Array.isArray(m.songs)?m.songs.slice(0,12).filter(s=>s&&typeof s==="object").map(s=>({trackName:String(s.trackName||"").slice(0,120),artistName:String(s.artistName||"").slice(0,120),previewUrl:typeof s.previewUrl==="string"&&(s.previewUrl.startsWith("https://audio-ssl.itunes.apple.com/")||/^https:\/\/[^/]+\.dzcdn\.net\//.test(s.previewUrl)||/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]{1,128}\/stream$/.test(s.previewUrl))?s.previewUrl:"",streamUrl:typeof s.streamUrl==="string"&&/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]{1,128}\/stream$/.test(s.streamUrl)?s.streamUrl:"",trackViewUrl:typeof s.trackViewUrl==="string"&&(/^https:\/\/music\.apple\.com\//.test(s.trackViewUrl)||s.trackViewUrl.startsWith("https://www.deezer.com/"))?s.trackViewUrl:"",source:s.source==="Deezer"?"Deezer":s.source==="Audius"?"Audius":"Apple Music",artworkUrl:typeof s.artworkUrl==="string"&&s.artworkUrl.startsWith("https://")?s.artworkUrl:""})):[],yandexEmbedUrl:typeof m.yandexEmbedUrl==="string"&&/^https:\/\/music\.yandex\.ru\/iframe\/#track\/\d+\/\d+$/.test(m.yandexEmbedUrl)?m.yandexEmbedUrl:"",youtubeQuery:typeof m.youtubeQuery==="string"?m.youtubeQuery.slice(0,180):"",spotifyEmbedUrl:typeof m.spotifyEmbedUrl==="string"&&/^https:\/\/open\.spotify\.com\/embed\/(?:track|album|playlist)\/[A-Za-z0-9]+(?:\?[^\s]*)?$/.test(m.spotifyEmbedUrl)?m.spotifyEmbedUrl:""}))}));
 if(!chats.length){chats=[{title:"Новый чат",messages:[]}];active=0}else{active=Math.max(0,Math.min(active,chats.length-1))}
 function persist(){try{const ch=current();if(ch)ch.updatedAt=new Date().toISOString();localStorage.setItem("pt_chats",JSON.stringify(chats));localStorage.setItem("pt_active",String(active))}catch(e){console.warn("Не удалось сохранить историю чатов",e)}if(cloudUser)scheduleCloudSave()}
 function current(){return chats[active]}
@@ -802,26 +802,31 @@ async function send(){
  try{
   if(videoMode){
    const item=chat.messages[chat.messages.length-1];
-   item.content="Отправил описание в видеогенератор PROTOTIP. Создаю ролик…";
+   item.content="Создаю кадр для видео…";
    persist();render();
-   const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-video",prompt:text,duration:5,aspect_ratio:"16:9"})});
-   const data=await res.json();
-   if(data.userQuota){item.userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}
-   if(!res.ok)throw new Error(data.detail||data.error||"Не удалось запустить генерацию видео");
-   if(!data.videoId)throw new Error("Сервер не вернул идентификатор видео.");
-   item.content="Видео создаётся на сервере PROTOTIP. Это может занять несколько минут…";persist();render();
-   let completed=null;
-   for(let attempt=0;attempt<120;attempt++){
-    await new Promise((resolve,reject)=>{const timer=setTimeout(resolve,5000);activeController.signal.addEventListener("abort",()=>{clearTimeout(timer);reject(new DOMException("Остановлено","AbortError"))},{once:true})});
-    const poll=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"poll-video",videoId:data.videoId})});
-    const status=await poll.json();
-    if(!poll.ok)throw new Error(status.detail||status.error||"Не удалось проверить готовность видео");
-    if(status.status==="completed"&&status.videoUrl){completed=status;break}
-    if(status.status==="failed"||status.status==="error")throw new Error(status.error||"Видеогенератор не смог создать ролик.");
-    item.content="Видео создаётся… Проверка "+(attempt+1)+"/120";persist();
+   const imageRes=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-image",prompt:text+"\nCreate one cinematic still frame for a short animated video. Wide 16:9 composition, clear subject, strong depth, no text or captions."})});
+   const imageResult=await imageRes.json();
+   if(imageResult.userQuota)renderQuota({userQuota:imageResult.userQuota});
+   if(!imageRes.ok||!imageResult.imageData)throw new Error(imageResult.error||"Не удалось создать кадр для видео.");
+   const frameData=await compressImageData(imageResult.imageData);
+   item.imageData=frameData;
+   item.content="Кадр готов. Проверяю дневной лимит и собираю ролик…";
+   persist();render();
+   const quotaRes=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-video",prompt:text,duration:5,aspect_ratio:"16:9"})});
+   const quotaData=await quotaRes.json();
+   if(!quotaRes.ok){
+    item.content="Картинка готова, но видео сейчас недоступно: "+(quotaData.error||"дневной лимит исчерпан.");
+    persist();render();return;
    }
-   if(!completed)throw new Error("Генерация занимает слишком много времени. Проверь чат позже или повтори запрос.");
-   item.content="Готово! PROTOTIP создал видео:";item.videoUrl=completed.videoUrl;item.videoModel=completed.model||"Agnes AI";persist();render();
+   if(quotaData.userQuota){item.userQuota=quotaData.userQuota;renderQuota({userQuota:quotaData.userQuota});}
+   item.content="Анимирую изображение и записываю короткое видео…";
+   persist();render();
+   const videoData=await createMotionVideo(frameData,activeController.signal);
+   item.content="Готово! Это бесплатное 5-секундное видео на основе созданного изображения: плавное движение камеры и лёгкий кинематографичный эффект.";
+   item.videoUrl=videoData;
+   item.videoModel="PROTOTIP Motion · бесплатная анимация изображения";
+   item.imageData="";
+   persist();render();
   }else if(musicMode){
    const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"search-song",query:text})});
    const data=await res.json();if(!res.ok)throw new Error(data.detail||data.error||"Не удалось найти песню");
@@ -854,6 +859,50 @@ async function send(){
 }
 function readData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
 async function compressImage(file){let source="",img=null,bitmap=null;try{if(typeof createImageBitmap==="function")bitmap=await createImageBitmap(file)}catch(e){}if(bitmap){img=bitmap}else{source=await readData(file);img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=()=>reject(new Error("Этот формат фото не поддерживается. Сохрани снимок как JPG или PNG и отправь ещё раз."));el.src=source})}const width=img.width,height=img.height;if(!width||!height)throw new Error("Не удалось прочитать размеры фотографии.");for(const maxSide of [1280,1024,896,768]){const scale=Math.min(1,maxSide/Math.max(width,height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Не удалось обработать фото.");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);for(const quality of [0.76,0.66,0.56]){const out=canvas.toDataURL("image/jpeg",quality);if(out.length<3000000){if(bitmap)bitmap.close();return out}}}if(bitmap)bitmap.close();throw new Error("Фото слишком большое даже после сжатия. Попробуй отправить снимок поменьше.")}
+async function createMotionVideo(imageData,signal){
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error("В этом браузере нет записи видео. Открой PROTOTIP в Chrome или обнови браузер.");
+ const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Не удалось загрузить кадр для видео."));img.src=imageData;});
+ const width=640,height=360,duration=5000,fps=20;
+ const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Не удалось подготовить видеокадр.");
+ const stream=canvas.captureStream(fps);
+ const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+ let recorder;
+ try{recorder=mime?new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:380000}):new MediaRecorder(stream,{videoBitsPerSecond:380000});}
+ catch(e){stream.getTracks().forEach(t=>t.stop());throw new Error("Браузер не поддерживает создание видео WebM.");}
+ const chunks=[];
+ const draw=progress=>{
+  ctx.fillStyle="#090d20";ctx.fillRect(0,0,width,height);
+  const zoom=1+0.105*progress;
+  const scale=Math.max(width/image.width,height/image.height)*zoom;
+  const dw=image.width*scale,dh=image.height*scale;
+  const driftX=Math.sin(progress*Math.PI*2)*width*0.012;
+  const driftY=Math.cos(progress*Math.PI*2)*height*0.008;
+  ctx.drawImage(image,(width-dw)/2+driftX,(height-dh)/2+driftY,dw,dh);
+  const shade=ctx.createLinearGradient(0,height*.55,0,height);
+  shade.addColorStop(0,"rgba(0,0,0,0)");shade.addColorStop(1,"rgba(0,0,0,.16)");
+  ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
+ };
+ return await new Promise((resolve,reject)=>{
+  let raf=0,aborted=false,settled=false,startTime=0;
+  const finishError=err=>{if(settled)return;settled=true;cancelAnimationFrame(raf);if(recorder.state!=="inactive")recorder.stop();stream.getTracks().forEach(t=>t.stop());reject(err);};
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  recorder.onerror=()=>finishError(new Error("Не удалось записать видео. Попробуй ещё раз."));
+  recorder.onstop=()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   if(settled)return;settled=true;
+   if(aborted){reject(new DOMException("Остановлено","AbortError"));return;}
+   const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});
+   if(!blob.size){reject(new Error("Видео получилось пустым. Повтори запрос."));return;}
+   const reader=new FileReader();reader.onload=()=>{const result=String(reader.result||"");if(result.length>1800000)reject(new Error("Файл видео слишком большой для истории чата. Попробуй более простой запрос."));else resolve(result)};reader.onerror=()=>reject(new Error("Не удалось подготовить видеофайл."));reader.readAsDataURL(blob);
+  };
+  if(signal?.aborted){aborted=true;finishError(new DOMException("Остановлено","AbortError"));return;}
+  signal?.addEventListener("abort",()=>{aborted=true;if(recorder.state!=="inactive")recorder.stop();else finishError(new DOMException("Остановлено","AbortError"));},{once:true});
+  recorder.start(250);startTime=performance.now();
+  const frame=now=>{if(aborted)return;const elapsed=now-startTime;draw(Math.min(1,elapsed/duration));if(elapsed>=duration){recorder.stop();return;}raf=requestAnimationFrame(frame)};
+  draw(0);raf=requestAnimationFrame(frame);
+ });
+}
 async function compressImageData(source){try{const img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=reject;el.src=source});const scale=Math.min(1,960/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL("image/jpeg",0.82)}catch(e){return source}}
 function resize(){const t=$("input");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,130)+"px"}
 if($("aiPreflightBtn"))$("aiPreflightBtn").onclick=runAiPreflight;
