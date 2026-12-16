@@ -793,7 +793,7 @@ export default {
         result = await env.AI.run(model, options);
         if (toolDefinitions.length && Array.isArray(result?.tool_calls) && result.tool_calls.length) {
           const toolCalls=result.tool_calls.slice(0,3);
-          messages.push({role:"assistant",content:String(result?.response||""),tool_calls:toolCalls});
+          messages.push({role:"assistant",content:JSON.stringify(toolCalls)});
           for(const call of toolCalls){
             const toolName=String(call?.name||call?.function?.name||"");
             let args=call?.arguments??call?.function?.arguments??{};
