@@ -121,7 +121,7 @@ function shouldSearchInternet(messages) {
   return {query:text,includeDomains:domains.length?domains:null};
 }
 function cleanSearchText(value) {
-  return String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/\\s+/g," ").trim();
+  return String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/\s+/g," ").trim();
 }
 async function searchInternet(query,includeDomains) {
   const body={query,limit:5,sources:["web","news"],scrapeOptions:{formats:["markdown"]}};
@@ -145,15 +145,15 @@ async function searchInternet(query,includeDomains) {
   if(!response.ok)throw new Error("Резервный поиск: HTTP "+response.status);
   const html=await response.text();
   const results=[];const seen=new Set();
-  const blocks=html.match(/<div class="result[^"]*"[\\s\\S]*?<\\/div>\\s*<\\/div>/gi)||[];
+  const blocks=html.match(/<div class="result[^"]*"[\s\S]*?<\/div>\s*<\/div>/gi)||[];
   for(const block of blocks){
-    const link=block.match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\\s\\S]*?)<\\/a>/i);
+    const link=block.match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
     if(!link)continue;
     let target=link[1].replace(/&amp;/g,"&");
     try{const parsed=new URL(target);const redirected=parsed.searchParams.get("uddg");if(redirected)target=redirected;}catch(_){}
     if(!/^https:\/\//i.test(target)||seen.has(target))continue;
     seen.add(target);
-    const snippet=block.match(/<a[^>]*class="result__snippet"[^>]*>([\\s\\S]*?)<\\/a>|<td[^>]*class="result__snippet"[^>]*>([\\s\\S]*?)<\\/td>/i);
+    const snippet=block.match(/<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/a>|<td[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/td>/i);
     results.push({title:cleanSearchText(link[2]).slice(0,180),url:target.slice(0,700),description:cleanSearchText(snippet?.[1]||snippet?.[2]||"").slice(0,700),content:""});
     if(results.length>=5)break;
   }
