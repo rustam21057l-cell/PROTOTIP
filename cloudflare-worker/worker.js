@@ -681,17 +681,18 @@ export default {
           p.image_url.url.startsWith("data:image/")
         )
       );
-      const messages = input.messages.map(m => {
+      const lastUserMessageIndex=input.messages.map(m=>m?.role).lastIndexOf("user");
+      const messages = input.messages.map((m,index) => {
         let content = m?.content ?? "";
         if (Array.isArray(content)) {
           content = content.filter(p => p && (p.type === "text" || p.type === "image_url")).map(p => {
-            if (p.type === "text") return {type:"text", text:String(p.text || "").slice(0,2200)};
+            if (p.type === "text") return {type:"text", text:String(p.text || "").slice(index===lastUserMessageIndex?16000:2200)};
             const url = p.image_url?.url || "";
             if (!url.startsWith("data:image/") || url.length > 4200000) return null;
             return {type:"image_url", image_url:{url}};
           }).filter(Boolean);
         } else {
-          content = String(content).slice(0,2200);
+          content = String(content).slice(0,index===lastUserMessageIndex?16000:2200);
         }
         return {
           role: m && ["system","user","assistant"].includes(m.role) ? m.role : "user",
