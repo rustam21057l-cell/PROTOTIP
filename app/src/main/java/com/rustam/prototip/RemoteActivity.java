@@ -3,6 +3,7 @@ package com.rustam.prototip;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -222,6 +223,16 @@ public class RemoteActivity extends Activity {
             }
             fileCallback.onReceiveValue(result);
             fileCallback = null;
+        }
+    }
+
+    @Override public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Keep the existing WebView instance alive so HTML audio playback is not reset
+        // when Android rotates the device or changes the available screen size.
+        if (webView != null) {
+            webView.requestLayout();
+            webView.invalidate();
         }
     }
 
