@@ -12,7 +12,7 @@
         <uses-native-library android:name="libOpenCL.so" android:required="false"/>
         <activity android:name=".LocalAiActivity" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="false"/>
-        <activity android:name=".RemoteActivity" android:exported="true" android:launchMode="singleTask">
+        <activity android:name=".RemoteActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
