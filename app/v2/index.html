@@ -1341,6 +1341,26 @@ button,.chatitem,.message,.bubble{transition:background-color .12s ease,border-c
 }
 </style>
 
+
+<style id="prototip-controls-lowered-v1">
+/* Utility controls moved below the top header. */
+@media (min-width:721px) {
+  #capabilitiesBtn, #helpOpen, #pinChat, #themeTop { position:fixed!important; top:76px!important; z-index:60!important; }
+  #themeTop { right:12px!important; }
+  #pinChat { right:58px!important; }
+  #helpOpen { right:106px!important; }
+  #capabilitiesBtn { right:214px!important; display:block!important; }
+}
+@media (max-width:720px) {
+  #capabilitiesBtn, #helpOpen, #pinChat, #themeTop { position:fixed!important; top:72px!important; z-index:60!important; }
+  #themeTop { right:8px!important; }
+  #pinChat { right:52px!important; }
+  #helpOpen { right:98px!important; padding:8px 10px!important; font-size:11px!important; }
+  #capabilitiesBtn { right:194px!important; display:block!important; padding:8px 10px!important; font-size:11px!important; }
+  #pinChat, #themeTop { width:36px!important; height:36px!important; min-width:36px!important; }
+}
+</style>
+
 </body>
 <div class="help-overlay" id="prototip-help-center-v1" aria-hidden="true">
  <section class="help-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
