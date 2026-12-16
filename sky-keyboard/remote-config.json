@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "panelColor": "#DAEAEE",
+  "keyColor": "#F7FAFA",
+  "keyTextColor": "#233039",
+  "enterKeyColor": "#85BED0",
+  "defaultChirpLevel": 2,
+  "chirpStartHz": 2850,
+  "chirpPeakHz": 3500,
+  "chirpDurationMs": 105
+}
