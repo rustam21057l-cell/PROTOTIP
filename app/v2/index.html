@@ -801,20 +801,17 @@ async function send(){
  if(imageMode&&!text){alert("Напиши, какую картинку создать.");return}
  if(videoMode&&!text){alert("Опиши видео, которое нужно создать.");return}
  if(!text&&attachment)text="Проанализируй прикреплённый файл.";
- const gameIntent=false;
- const gameMode=false;
- if(gameIntent&&!imageMode){setMode("imageMode",false);setMode(true,"Опиши игру, которую нужно создать…")}
  const file=attachment;attachment=null;$("file").value="";document.querySelector(".filelabel").textContent="＋";document.querySelector(".filelabel").title="Прикрепить фото или текстовый файл";$("input").value="";resize();
  addMessage("user",imageMode?"Создать изображение: "+text:text,file?.name);
  const chat=current();busy=true;activeController=new AbortController();$("send").disabled=true;$("stop").style.display="inline-grid";$("stop").disabled=false;
   const photoIntent=/\b(?:покажи|найди|поищи|пришли|отправь|подбери|ищи|найти|показать)\b.{0,55}\b(?:фото|фотк|картинк|изображен|снимок)\b/i.test(text)||/^\s*(?:фото|картинки|изображения)\s+(?:[а-яёa-z0-9-]+\s*){1,6}$/i.test(text);
   const webIntent=photoIntent||/\b(?:найди|поищи|в интернете|сейчас|сегодня|последн|новост|курс|погода|кто такой|что такое|где находится)\b/i.test(text);
- const initialStatus=imageMode?"Создаю изображение":videoMode?"Готовлю видео":musicMode?"Ищу музыку":gameMode?"Готовлю проект":photoIntent?"Ищу изображения в интернете":webIntent?"Ищу информацию в интернете":"Анализирую запрос";
+ const initialStatus=imageMode?"Создаю изображение":videoMode?"Готовлю видео":musicMode?"Ищу музыку":photoIntent?"Ищу изображения в интернете":webIntent?"Ищу информацию в интернете":"Анализирую запрос";
  addMessage("assistant",initialStatus);
  const progressItem=chat.messages[chat.messages.length-1];progressItem.progress=true;render();
  const progressTimers=[];
- const stageOne=setTimeout(()=>{if(busy&&progressItem.progress){progressItem.content=gameMode?"Фабрика: дизайнер и технический архитектор готовят план игры…":photoIntent?"Проверяю найденные изображения":"Проверяю информацию";render()}},1400);
- const stageTwo=setTimeout(()=>{if(busy&&progressItem.progress){progressItem.content=gameMode?"Фабрика: ИИ-разработчик собирает игровой прототип…":"Готовлю ответ";render()}},4200);
+ const stageOne=setTimeout(()=>{if(busy&&progressItem.progress){progressItem.content=photoIntent?"Проверяю найденные изображения":"Проверяю информацию";render()}},1400);
+ const stageTwo=setTimeout(()=>{if(busy&&progressItem.progress){progressItem.content="Готовлю ответ";render()}},4200);
  progressTimers.push(stageOne,stageTwo);
  try{
   if(videoMode){
@@ -853,7 +850,7 @@ async function send(){
    const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
    if(!data.imageData)throw new Error("Модель не вернула изображение.");const item=chat.messages[chat.messages.length-1];item.content="Готово! Вот изображение:";item.imageData=await compressImageData(data.imageData);persist();render();
   }else{
-   const mode=gameMode?"large":$("responseMode")?.value||"medium";const historyLimit=mode==="simple"?14:mode==="large"?24:20;
+   const mode=$("responseMode")?.value||"medium";const historyLimit=mode==="simple"?14:mode==="large"?24:20;
    const history=chat.messages.slice(0,-2).slice(-historyLimit);
    const attachingNewImage=!!(file&&file.type&&file.type.startsWith("image/"));
    let lastPriorImage=-1;
@@ -865,7 +862,7 @@ async function send(){
    messages.push(last);
    const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({messages,mode,studioMode:"chat",chatId:current().id})});
    const data=await res.json();if(data.quota)renderQuota(data.quota);if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
-   let answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";if(gameMode&&data.gameFactory){const agents=Array.isArray(data.gameFactory.agents)?data.gameFactory.agents:[];answer+="\\n\\n**Этапы фабрики:** "+(agents.length?agents.join(" + "):"специалисты временно недоступны, использован резервный режим")+" → "+(data.gameFactory.codeBuilder||"основной ИИ")+" — сборка игрового прототипа.";const asset=data.gameFactory.asset;if(asset?.status==="generated_and_embedded")answer+="\\n\\n**Игровая графика:** FLUX создал PNG и встроил его в HTML игры.";else if(asset?.status==="unavailable")answer+="\\n\\n**Игровая графика:** "+(asset.reason||"FLUX временно недоступен.");const qa=data.gameFactory.qa;if(qa){answer+="\\n\\n**Контроль качества:** "+(qa.status==="pass"?"проверка ИИ пройдена":qa.status==="issues"?"ИИ нашёл замечания":qa.status==="repaired"?"ИИ исправил найденные замечания":qa.status==="unavailable"?"проверка ИИ недоступна":"проверка выполнена")+" — "+(qa.summary||"");if(Array.isArray(qa.checks)&&qa.checks.length)answer+="\\n"+qa.checks.map(x=>"- "+x).join("\\n");answer+="\\n*Автоматический запуск игры не выполнялся; проверь управление в предпросмотре.*";}}chat.messages[chat.messages.length-1]={role:"assistant",content:answer,webImages:Array.isArray(data.webImages)?data.webImages.slice(0,4):[]};if(gameMode&&document.hidden&&"Notification" in window&&Notification.permission==="granted"){try{new Notification("PROTOTIP: игра готова",{body:"Твой игровой прототип создан. Открой PROTOTIP, чтобы запустить его."})}catch(_){}}persist();render();
+   let answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";chat.messages[chat.messages.length-1]={role:"assistant",content:answer,webImages:Array.isArray(data.webImages)?data.webImages.slice(0,4):[]};persist();render();
   }
  }catch(e){
   const item=chat.messages[chat.messages.length-1];item.progress=false;
@@ -956,8 +953,7 @@ window.__ptMainReady=true;
   fallback("newChat",()=>typeof window.newChat==="function"?window.newChat():alert("Основной скрипт PROTOTIP не загрузился."));
   fallback("menu",()=> $("sidebar")?.classList.toggle("open"));
   fallback("closeMenu",()=> $("sidebar")?.classList.remove("open"));
-  fallback("theme",toggleTheme); fallback("themeTop",toggleTheme);  fallback("imageMode",()=>{const b=$("imageMode");const on=b.dataset.active!=="1";["gameMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши картинку, которую нужно создать…":"Спросите что-нибудь...";});
-  fallback(()=>{const b=$("gameMode");const on=b.dataset.active!=="1";["imageMode"].forEach(id=>{const x=$(id);if(x)x.dataset.active="0"});b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши игру, которую нужно создать…":"Спросите что-нибудь...";});
+  fallback("theme",toggleTheme); fallback("themeTop",toggleTheme);  fallback("imageMode",()=>{const b=$("imageMode");const on=b.dataset.active!=="1";b.dataset.active=on?"1":"0";$("input").placeholder=on?"Опиши картинку, которую нужно создать…":"Спросите что-нибудь...";});
   const input=$("input");
   if(input&&!input.dataset.ptRecoveryEnter){input.dataset.ptRecoveryEnter="1";input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(typeof window.send==="function")window.send();else alert("Основной скрипт PROTOTIP не загрузился. Обнови страницу.")}})}
   console.error("PROTOTIP main script did not finish initialization");
