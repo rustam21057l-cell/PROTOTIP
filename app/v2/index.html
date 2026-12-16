@@ -1755,7 +1755,7 @@ paint();
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&overlay.classList.contains("open"))hide()});
  form.addEventListener("submit",e=>{
   e.preventDefault();const title=$("todoName").value.trim();if(!title)return;
-  tasks.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,date:$("todoDate").value,time:$("todoTime").value,priority:$("todoPriority").value,category:$("todoCategory").value,done:false,created:Date.now()});
+  const due=$("todoDate").value,at=$("todoTime").value;if(due&&at&&"Notification"in window&&Notification.permission==="default"){Notification.requestPermission().catch(()=>{});}tasks.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,date:due,time:at,priority:$("todoPriority").value,category:$("todoCategory").value,done:false,created:Date.now()});
   save();form.reset();render();$("todoName").focus();
  });
  const labelDate=s=>{if(!s)return "Без срока";const d=new Date(s+"T00:00:00");return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"})};
