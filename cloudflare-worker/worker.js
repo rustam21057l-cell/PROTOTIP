@@ -1001,7 +1001,7 @@ export default {
             const assetStyle = '<style id="prototip-generated-game-art">:root{--prototip-game-art:url("' + dataUri + '")}html,body{background-image:linear-gradient(rgba(5,9,20,.48),rgba(5,9,20,.58)),var(--prototip-game-art);background-size:cover;background-position:center;background-attachment:fixed}canvas{background-image:var(--prototip-game-art);background-size:cover;background-position:center}</style>';
             const hiddenAsset = '<img id="prototip-game-art-asset" alt="" aria-hidden="true" src="' + dataUri + '" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px">';
             let integratedHtml = htmlMatchForArt[1];
-            if (/<\\/head>/i.test(integratedHtml)) integratedHtml = integratedHtml.replace(/<\\/head>/i, assetStyle + "</head>");
+            if (/<\/head>/i.test(integratedHtml)) integratedHtml = integratedHtml.replace(/<\/head>/i, assetStyle + "</head>");
             else integratedHtml = assetStyle + integratedHtml;
             if (/<body[^>]*>/i.test(integratedHtml)) integratedHtml = integratedHtml.replace(/<body[^>]*>/i, match => match + hiddenAsset);
             else integratedHtml = hiddenAsset + integratedHtml;
