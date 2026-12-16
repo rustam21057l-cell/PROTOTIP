@@ -768,7 +768,7 @@ speak.title="Озвучить ответ мужским русским голо�
 speak.onclick=()=>{
  if(activeUtterance||speechSynthesis.speaking){stopVoice();return}
  if(!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window)){speak.textContent="Нет голосового движка";return}
- const clean=String(m.content||"").replace(/https?:\\/\\/\\S+/g,"ссылка").replace(/```[\\s\\S]*?```/g,"код").replace(/[`*_#>]/g," ").replace(/\\s+/g," ").trim();
+ const clean=String(m.content||"").replace(/https?:\/\/\S+/g,"ссылка").replace(/```[\s\S]*?```/g,"код").replace(/[`*_#>]/g," ").replace(/\s+/g," ").trim();
  voiceChunks=clean.match(/[^.!?…]{1,170}(?:[.!?…]+|$)/g)||[clean];voiceChunks=voiceChunks.map(x=>x.trim()).filter(Boolean);voiceIndex=0;
  const run=++voiceRun;if(!voiceChunks.length){speak.textContent="Нет текста";return}playVoiceChunk(run);
 };bubble.append(speak);const cp=document.createElement("button");cp.className="copyreply";cp.textContent="Копировать ответ";cp.onclick=()=>copyText(m.content,cp);bubble.append(cp)}area.append(row)});$("topname").textContent=current().title||"Новый чат";const pin=$("pinChat");if(pin){pin.textContent=current().pinned?"★":"☆";pin.title=current().pinned?"Открепить чат":"Закрепить чат";pin.setAttribute("aria-label",pin.title)}area.scrollTop=area.scrollHeight}
