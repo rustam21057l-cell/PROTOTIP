@@ -222,6 +222,24 @@ async function searchCommonsImages(query) {
   return collected.slice(0,4);
 }
 
+function safeCalculateExpression(expression) {
+  const source=String(expression||"").replace(/,/g,".").trim();
+  if(!source||source.length>120||!/^[0-9+\-*/%().\s]+$/.test(source))throw new Error("Допустимы только числа, скобки и действия + − × ÷ %.");
+  const tokens=source.match(/\d+(?:\.\d+)?|[()+\-*/%]/g)||[];
+  if(tokens.join("")!==source.replace(/\s+/g,""))throw new Error("Не удалось разобрать математическое выражение.");
+  let i=0;
+  function factor(){
+    const t=tokens[i++];
+    if(t==="+")return factor();
+    if(t==="-")return -factor();
+    if(t==="("){const v=expr();if(tokens[i++]!==")")throw new Error("Не закрыта скобка.");return v;}
+    const n=Number(t);if(!Number.isFinite(n))throw new Error("Ожидалось число.");return n;
+  }
+  function term(){let v=factor();while(["*","/","%"].includes(tokens[i])){const op=tokens[i++],n=factor();if((op==="/"||op==="%")&&n===0)throw new Error("Делить на ноль нельзя.");v=op==="*"?v*n:op==="/"?v/n:v%n;}return v;}
+  function expr(){let v=term();while(tokens[i]==="+"||tokens[i]==="-"){const op=tokens[i++],n=term();v=op==="+"?v+n:v-n;}return v;}
+  const result=expr();if(i!==tokens.length||!Number.isFinite(result)||Math.abs(result)>1e15)throw new Error("Выражение слишком сложное или результат вне допустимого диапазона.");
+  return Number(result.toPrecision(12));
+}
 function extractReadablePage(html) {
   return String(html||"")
     .replace(/<!--[\s\S]*?-->/g," ")
@@ -761,13 +779,47 @@ export default {
           messages.unshift({role:"system",content:"Внешний поиск сейчас не вернул результаты. НЕ говори, что у тебя вообще нет доступа к интернету, не используй шаблонные фразы о базе обучения или дате обучения. Кратко скажи только, что именно этот поиск временно не сработал, и не выдавай непроверенные сведения за свежие."});
         }
       }
-      const options = {messages, max_tokens:studioMode === "game" ? 3000 : modeSettings[mode].max_tokens, temperature:0.35, top_p:0.9, repetition_penalty:1.05};
+      const toolDefinitions = !hasImages && model === "@cf/qwen/qwen3-30b-a3b-fp8" ? [
+        {name:"search_web",description:"Найти свежую информацию в интернете и прочитать найденные страницы. Вызывай для актуальных фактов или когда нужны источники.",parameters:{type:"object",properties:{query:{type:"string",description:"Точный поисковый запрос"}},required:["query"]}},
+        {name:"search_images",description:"Найти фотографии и изображения для пользователя. Вызывай, когда пользователь просит показать или найти фото.",parameters:{type:"object",properties:{query:{type:"string",description:"Что изображено на нужных фотографиях"}},required:["query"]}},
+        {name:"calculate",description:"Точно вычислить арифметическое выражение. Вызывай для математических вычислений вместо устного подсчёта.",parameters:{type:"object",properties:{expression:{type:"string",description:"Арифметическое выражение с числами и скобками"}},required:["expression"]}}
+      ] : [];
+      const options = {messages, max_tokens:studioMode === "game" ? 3000 : modeSettings[mode].max_tokens, temperature:0.35, top_p:0.9, repetition_penalty:1.05,...(toolDefinitions.length?{tools:toolDefinitions}:{})};
       if (hasImages) options.reasoning_effort = "low";
       let result;
       let providerUsed = "Cloudflare";
       try {
         if (!env.AI || typeof env.AI.run !== "function") throw new Error("Cloudflare AI binding unavailable");
         result = await env.AI.run(model, options);
+        if (toolDefinitions.length && Array.isArray(result?.tool_calls) && result.tool_calls.length) {
+          const toolCalls=result.tool_calls.slice(0,3);
+          messages.push({role:"assistant",content:String(result?.response||""),tool_calls:toolCalls});
+          for(const call of toolCalls){
+            const toolName=String(call?.name||call?.function?.name||"");
+            let args=call?.arguments??call?.function?.arguments??{};
+            if(typeof args==="string"){try{args=JSON.parse(args)}catch{args={}}}
+            let toolResult={ok:false,error:"Неизвестный инструмент"};
+            try{
+              if(toolName==="calculate"){
+                toolResult={ok:true,result:safeCalculateExpression(args.expression)};
+              }else if(toolName==="search_web"){
+                const query=String(args.query||"").trim().slice(0,300);
+                if(!query)throw new Error("Пустой поисковый запрос");
+                const found=await enrichSearchResults(await searchInternet(query,null));
+                if(found.length){webSearchUsed=true;webSources=[...webSources,...found].slice(0,8);toolResult={ok:true,results:found.slice(0,5).map(x=>({title:x.title,url:x.url,description:x.description,content:String(x.content||"").slice(0,2400)}))};}
+                else toolResult={ok:false,error:"Поиск не вернул результатов."};
+              }else if(toolName==="search_images"){
+                const query=String(args.query||"").trim().slice(0,150);
+                if(!query)throw new Error("Пустой запрос изображений");
+                const found=await searchCommonsImages(query);
+                webImages=[...webImages,...found].slice(0,4);
+                toolResult={ok:found.length>0,images:found.map(x=>({title:x.title,url:x.url,source:x.source})),message:found.length?"Изображения найдены.":"Изображения не найдены."};
+              }
+            }catch(toolError){toolResult={ok:false,error:String(toolError?.message||toolError).slice(0,220)};}
+            messages.push({role:"tool",content:JSON.stringify(toolResult)});
+          }
+          result=await env.AI.run(model,{...options,messages});
+        }
         // A successful HTTP/runtime call with an empty text payload is still a provider failure.
         // Trigger the same SambaNova -> Groq fallback instead of returning an empty answer.
         if (!hasImages) {
