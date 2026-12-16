@@ -112,7 +112,7 @@ function shouldSearchInternet(messages) {
   const text=String(value||"").slice(0,1800);
   if(!text.trim()||/^(привет|здравствуй|доброе утро|спасибо|пока|как дела)[!.?\s]*$/i.test(text))return null;
   const social=/youtube|ютуб|тикток|tiktok/i.test(text);
-  const timely=/сейчас|сегодня|вчера|завтра|последн|актуаль|новост|свеж|на данный момент|вышел|вышла|вышло|релиз|дата выхода|сколько стоит|цена сейчас|кто сейчас|текущ(ий|ая|ее|ие)|202[5-9]|гта\s*6|gta\s*6|найди|поищи|проверь в интернете|в интернете|интернет|поиск в сети|источники|ссылки/i.test(text);
+  const timely=/сейчас|сегодня|вчера|завтра|последн|актуаль|новост|свеж|на данный момент|вышел|вышла|вышло|релиз|дата выхода|сколько стоит|цена сейчас|кто сейчас|текущ(ий|ая|ее|ие)|202[5-9]|гта\s*6|gta\s*6|найди|поищи|проверь в интернете|в интернете|интернет|поиск в сети|источники|ссылки|фото|картинк|изображен/i.test(text);
   const factual=/\?|\b(кто|что|где|когда|сколько|какой|какая|какие|почему|объясни|расскажи)\b/i.test(text);
   if(!social&&!timely&&!factual)return null;
   const domains=[];
@@ -143,6 +143,23 @@ async function searchDuckDuckGo(query) {
   }
   return results;
 }
+
+function shouldSearchImages(messages) {
+  const last=[...(messages||[])].reverse().find(m=>m?.role==="user");
+  let value=last?.content;
+  if(Array.isArray(value))value=value.filter(x=>x?.type==="text").map(x=>x.text||"").join(" ");
+  const text=String(value||"").trim();
+  if(!/(?:пришли|скинь|покажи|найди|подбери|отправь|дай)\\b.{0,45}\\b(?:фото|фотки|картинк\\w*|изображен\\w*|снимок\\w*)|\\b(?:фото|фотки|картинк\\w*|изображен\\w*)\\b.{0,45}\\b(?:пришли|скинь|покажи|найди|отправь)/i.test(text))return null;
+  return text.replace(/^(?:пожалуйста[,! ]*)?(?:пришли|скинь|покажи|найди|подбери|отправь|дай)\\s+(?:мне\\s+)?/i,"").replace(/^(?:фото|фотки|картинку|изображение)\\s+(?:с|про|о)\\s+/i,"").slice(0,180);
+}
+async function searchCommonsImages(query) {
+  const url="https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:query,gsrnamespace:"6",gsrlimit:"4",prop:"imageinfo",iiprop:"url",iiurlwidth:"900",format:"json",origin:"*"}).toString();
+  const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search)"},signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error("Wikimedia HTTP "+response.status);
+  const data=await response.json();
+  return Object.values(data?.query?.pages||{}).map(page=>{const info=page?.imageinfo?.[0];const url=String(info?.url||"");const thumbUrl=String(info?.thumburl||url);if(!/^https:\\/\\//i.test(url)||!/^https:\\/\\//i.test(thumbUrl))return null;return {url,thumbUrl,title:String(page.title||"Фото").replace(/^File:/,"").slice(0,120),source:"Wikimedia Commons"};}).filter(Boolean).slice(0,4);
+}
+
 async function searchInternet(query,includeDomains) {
   let firecrawlError=null;
   try {
@@ -514,7 +531,9 @@ export default {
       // Server-side personality baseline: applies even if a client omits its own style prompt.
       messages.unshift({role:"system",content:"Ты — PROTOTIP, дружелюбный, умный и естественный ИИ-собеседник. Общайся тепло и непринуждённо, как хороший знакомый, но не притворяйся человеком. Подстраивай тон и длину под пользователя; учитывай контекст; отвечай прямо, без шаблонных вступлений и навязчивых концовок. Юмор и лёгкие подколы уместны только когда собеседнику комфортно; при раздражении или грусти будь спокойным и поддерживающим. Не соглашайся автоматически, мягко исправляй ошибки. Не выдумывай факты, память, возможности или выполненные действия. Будь полезным, живым и честным."});
       // Keep only recent context so every request does not resend a huge chat history.
-      if (messages.length > 12) messages.splice(0, messages.length - 12);
+      const systemMessages=messages.filter(message=>message.role==="system");
+      const conversationMessages=messages.filter(message=>message.role!=="system").slice(-26);
+      messages.splice(0,messages.length,...systemMessages,...conversationMessages);
       const model = hasImages
         ? "@cf/qwen/qwen3.8-27b"
         : "@cf/meta/llama-3.1-8b-instruct-fast";
@@ -529,7 +548,10 @@ export default {
       if (studioMode === "game") messages.unshift({role:"system",content:"Ты работаешь в режиме PROTOTIP Game Studio. Пользователь хочет получить ИГРУ, а не только советы. Сгенерируй полностью запускаемый самостоятельный HTML5-прототип игры. Ответ на русском: коротко опиши управление, затем выведи ровно один полный HTML-кодовый блок в тройных обратных кавычках с меткой html. Внутри должен быть полноценный HTML-документ с CSS и JavaScript, предпочтительно Canvas 2D; интерфейс адаптируй под телефон и ПК, добавь сенсорное управление, старт/рестарт, понятную цель и игровой цикл. Не используй внешние библиотеки, внешние URL, сетевые запросы, eval или Function. Все ресурсы должны быть встроены в файл. Для слишком большой идеи создай небольшой, но реально играбельный прототип и честно укажи, что это первая версия. Не утверждай, что код запускался или тестировался."});
       let webSearchUsed=false;
       let webSources=[];
+      let webImages=[];
       const searchPlan=studioMode==="chat"?shouldSearchInternet(messages):null;
+      const imageQuery=studioMode==="chat"?shouldSearchImages(messages):null;
+      if(imageQuery){try{webImages=await searchCommonsImages(imageQuery)}catch(imageError){console.warn("[PROTOTIP] image search unavailable",String(imageError?.message||imageError).slice(0,160));}}
       if(searchPlan){
         try{
           const webResults=await searchInternet(searchPlan.query,searchPlan.includeDomains);
@@ -641,6 +663,7 @@ export default {
         mode,
         provider: providerUsed,
         webSearchUsed,
+        webImages,
         userQuota,
         quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP Cloudflare Workers AI only; external provider usage is not included"}
       }), {headers});
