@@ -13,6 +13,9 @@ import android.view.inputmethod.InputConnection
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -25,20 +28,26 @@ class SkyKeyboardService : InputMethodService() {
     private var symbols = false
     private var russian = true
     private var chirpLevel = 2 // 0 = off, 1 = quiet, 2 = normal
-    private val ink = Color.rgb(35, 48, 57)
-    private val skyBlue = Color.rgb(133, 190, 207)
-    private val keyFace = Color.rgb(247, 250, 250)
+    private var panelColor = Color.rgb(218, 234, 238)
+    private var ink = Color.rgb(35, 48, 57)
+    private var skyBlue = Color.rgb(133, 190, 207)
+    private var keyFace = Color.rgb(247, 250, 250)
+    private var chirpStartHz = 2850.0
+    private var chirpPeakHz = 3500.0
+    private var chirpDurationMs = 105
+    private val remoteConfigUrl = "https://raw.githubusercontent.com/rustam21057l-cell/PROTOTIP/main/sky-keyboard/remote-config.json"
 
     override fun onCreate() {
         super.onCreate()
         chirpLevel = getSharedPreferences("sky_keyboard", MODE_PRIVATE).getInt("chirp_level", 2)
+        fetchRemoteConfig()
     }
 
     override fun onCreateInputView(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(8), dp(8), dp(9))
-            background = rounded(Color.rgb(218, 234, 238), 22)
+            background = rounded(panelColor, 22)
         }
 
         val header = LinearLayout(this).apply {
@@ -147,12 +156,12 @@ class SkyKeyboardService : InputMethodService() {
         Thread {
             try {
                 val sampleRate = 22050
-                val durationMs = 105
+                val durationMs = chirpDurationMs.coerceIn(55, 180)
                 val count = sampleRate * durationMs / 1000
                 val bytes = ByteArray(count * 2)
                 for (i in 0 until count) {
                     val t = i.toDouble() / count
-                    val freq = if (t < 0.52) 2850.0 + 650.0 * (t / 0.52) else 3500.0 - 500.0 * ((t - 0.52) / 0.48)
+                    val freq = if (t < 0.52) chirpStartHz + (chirpPeakHz - chirpStartHz) * (t / 0.52) else chirpPeakHz - 500.0 * ((t - 0.52) / 0.48)
                     val envelope = minOf(1.0, t * 18.0, (1.0 - t) * 16.0)
                     val sample = (sin(2.0 * PI * freq * i / sampleRate) * envelope * 5200.0 * (chirpLevel / 2.0)).toInt().toShort()
                     bytes[i * 2] = (sample.toInt() and 0xff).toByte()
@@ -172,6 +181,46 @@ class SkyKeyboardService : InputMethodService() {
             } catch (_: Exception) { }
         }.start()
     }
+
+    /** Fetch a public appearance/sound config. No text or keystrokes are sent. */
+    private fun fetchRemoteConfig() {
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(remoteConfigUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 3500
+                    readTimeout = 3500
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                if (connection.responseCode == HttpURLConnection.HTTP_OK) {
+                    val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val prefs = getSharedPreferences("sky_keyboard", MODE_PRIVATE)
+                    panelColor = parseColor(json.optString("panelColor"), panelColor)
+                    ink = parseColor(json.optString("keyTextColor"), ink)
+                    skyBlue = parseColor(json.optString("enterKeyColor"), skyBlue)
+                    keyFace = parseColor(json.optString("keyColor"), keyFace)
+                    chirpStartHz = json.optDouble("chirpStartHz", chirpStartHz).coerceIn(1800.0, 4200.0)
+                    chirpPeakHz = json.optDouble("chirpPeakHz", chirpPeakHz).coerceIn(2200.0, 5200.0)
+                    chirpDurationMs = json.optInt("chirpDurationMs", chirpDurationMs).coerceIn(55, 180)
+                    if (!prefs.contains("chirp_level") && json.has("defaultChirpLevel")) {
+                        chirpLevel = json.optInt("defaultChirpLevel", 2).coerceIn(0, 2)
+                    }
+                    runOnUiThread {
+                        if (window?.window?.decorView != null) setInputView(onCreateInputView())
+                    }
+                }
+            } catch (_: Exception) {
+                // Keep built-in defaults when offline or when config cannot be loaded.
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun parseColor(value: String, fallback: Int): Int =
+        try { if (value.isBlank()) fallback else Color.parseColor(value) } catch (_: Exception) { fallback }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color)
