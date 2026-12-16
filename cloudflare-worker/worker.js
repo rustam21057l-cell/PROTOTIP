@@ -168,7 +168,7 @@ function shouldSearchImages(messages) {
 }
 async function searchCommonsImages(query) {
   const clean=String(query||"").trim().slice(0,160);
-  const expanded=clean.replace(/рол{1,2}с[- ]?(?:ройс|roys?)а?/ig,"Rolls-Royce").replace(/rolls?[- ]?royce/ig,"Rolls-Royce");
+  const expanded=clean.replace(/рол{1,2}с[- ]?(?:ройс|roys?)[а-яa-z]?/ig,"Rolls-Royce").replace(/рол{1,2}с/ig,"Rolls").replace(/ройс/ig,"Royce").replace(/rolls?[- ]?royce/ig,"Rolls-Royce");
   const variants=[...new Set([expanded,/rolls-royce/i.test(expanded)?"Rolls-Royce car":expanded+" photo",/rolls-royce/i.test(expanded)?"Rolls-Royce automobile":expanded])].filter(Boolean).slice(0,3);
   const headers={"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search; public Wikimedia API)"};
   const collected=[];
@@ -343,6 +343,17 @@ export default {
         // Stream audio through the Worker so Android WebView and mobile browsers
         // receive consistent range/CORS headers instead of depending on CDN quirks.
         const requestUrl = new URL(request.url);
+        const requestedTts = requestUrl.searchParams.get("tts");
+        if(requestedTts!==null){
+          const spoken=requestedTts.trim().slice(0,190);
+          if(!spoken)return new Response("Text is empty",{status:400,headers:{"Access-Control-Allow-Origin":"*"}});
+          const ttsUrl=new URL("https://translate.googleapis.com/translate_tts");
+          ttsUrl.search=new URLSearchParams({client:"gtx",ie:"UTF-8",tl:"ru",dt:"t",q:spoken}).toString();
+          const upstream=await fetch(ttsUrl.toString(),{headers:{"Accept":"audio/mpeg,audio/*;q=0.9,*/*;q=0.5"},signal:AbortSignal.timeout(15000)});
+          const type=upstream.headers.get("Content-Type")||"";
+          if(!upstream.ok||!type.toLowerCase().includes("audio"))return new Response("Speech service unavailable",{status:502,headers:{"Access-Control-Allow-Origin":"*"}});
+          return new Response(upstream.body,{status:200,headers:{"Access-Control-Allow-Origin":"*","Content-Type":"audio/mpeg","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+        }
         const requestedImage = requestUrl.searchParams.get("image_proxy");
         if(requestedImage){
           let imageUrl;
