@@ -128,7 +128,7 @@ function decodeSearchText(value) {
 }
 async function searchDuckDuckGo(query) {
   const url="https://html.duckduckgo.com/html/?q="+encodeURIComponent(query);
-  const response=await fetch(url,{headers:{"Accept":"text/html","User-Agent":"Mozilla/5.0 (compatible; PROTOTIP/1.0)"},signal:AbortSignal.timeout(18000)});
+  const response=await fetch(url,{headers:{"Accept":"text/html","User-Agent":"Mozilla/5.0 (compatible; PROTOTIP/1.0)"},signal:AbortSignal.timeout(9000)});
   if(!response.ok)throw new Error("Резервный поиск: HTTP "+response.status);
   const html=await response.text();
   const results=[];const re=/<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
@@ -161,13 +161,14 @@ async function searchCommonsImages(query) {
 }
 
 async function searchInternet(query,includeDomains) {
+  if(!env.FIRECRAWL_API_KEY)return await searchDuckDuckGo(query);
   let firecrawlError=null;
   try {
     const body={query,limit:3,sources:["web","news"],scrapeOptions:{formats:["markdown"]}};
     if(Array.isArray(includeDomains)&&includeDomains.length)body.includeDomains=includeDomains;
     const headers={"Content-Type":"application/json","Accept":"application/json"};
     if(env.FIRECRAWL_API_KEY)headers.Authorization="Bearer "+env.FIRECRAWL_API_KEY;
-    const response=await fetch("https://api.firecrawl.dev/v2/search",{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(18000)});
+    const response=await fetch("https://api.firecrawl.dev/v2/search",{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
     const raw=await response.text();let payload={};
     try{payload=raw?JSON.parse(raw):{}}catch(_){throw new Error("Поиск вернул некорректный ответ")}
     if(!response.ok||payload.success===false)throw new Error("Firecrawl HTTP "+response.status+" "+String(payload.error||payload.message||"").slice(0,120));
@@ -557,7 +558,7 @@ export default {
           const webResults=await searchInternet(searchPlan.query,searchPlan.includeDomains);
           if(webResults.length){
             webSources=webResults;
-            const sourceContext=webResults.map((item,index)=>"["+(index+1)+"] "+item.title+"\\nURL: "+item.url+"\\nОписание: "+item.description+"\\nСодержание: "+item.content).join("\\n\\n");
+            const sourceContext=webResults.map((item,index)=>"["+(index+1)+"] "+item.title+"\nURL: "+item.url+"\nОписание: "+item.description+"\nСодержание: "+item.content).join("\n\n");
             messages.unshift({role:"system",content:"ПЕРЕД ОТВЕТОМ ИСПОЛЬЗУЙ СВЕЖИЙ ПОИСК В ИНТЕРНЕТЕ. Проверяй даты публикаций и отличай подтверждённые факты от слухов. Если источники расходятся, укажи это. Не выдумывай факты и не копируй большие фрагменты страниц. Используй ссылки из источников.\\n\\nРЕЗУЛЬТАТЫ ПОИСКА:\\n"+sourceContext});
             webSearchUsed=true;
           }else messages.unshift({role:"system",content:"Поиск в интернете запущен, но результатов нет. Не выдавай устаревшие сведения за актуальные; предупреди, что факт не удалось проверить."});
@@ -656,7 +657,7 @@ export default {
         await releaseQuota();
         return new Response(JSON.stringify({error:"Не удалось получить ответ от модели. Попробуй отправить фото ещё раз.",code:"EMPTY_MODEL_RESPONSE",model,detail:"Model returned no readable text"}), {status:502,headers});
       }
-      if(webSearchUsed&&webSources.length)content=content.trim()+"\\n\\nИсточники:\\n"+webSources.map(source=>"- ["+source.title+"]("+source.url+")").join("\\n");
+      if(webSearchUsed&&webSources.length)content=content.trim()+"\n\nИсточники:\n"+webSources.map(source=>"- ["+source.title+"]("+source.url+")").join("\n");
       return new Response(JSON.stringify({
         choices:[{message:{role:"assistant",content:content.trim()}}],
         usage: result?.usage ?? result?.result?.usage ?? {},
