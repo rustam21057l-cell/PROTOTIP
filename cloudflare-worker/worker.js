@@ -710,7 +710,7 @@ export default {
       messages.splice(0,messages.length,...systemMessages,...conversationMessages);
       const model = hasImages
         ? "@cf/qwen/qwen3.8-27b"
-        : "@cf/meta/llama-3.1-8b-instruct-fast";
+        : "@cf/qwen/qwen3-30b-a3b-fp8";
       if (hasImages) {
         messages.unshift({
           role: "system",
@@ -777,6 +777,18 @@ export default {
           }
         }
       } catch (cloudflareError) {
+        // Keep a small, fast model as a no-setup fallback if the stronger Qwen model is unavailable.
+        if (!hasImages) {
+          try {
+            result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", options);
+            const backupContent = result?.response ?? result?.result?.response ?? result?.choices?.[0]?.message?.content ?? result?.result?.choices?.[0]?.message?.content;
+            if (typeof backupContent !== "string" || !backupContent.trim()) throw new Error("Резервная модель не вернула текст");
+            providerUsed = "Cloudflare Llama fallback";
+          } catch (smallFallbackError) {
+            // Continue to the configured external providers below.
+            cloudflareError = new Error(String(smallFallbackError?.message || smallFallbackError).slice(0,180));
+          }
+        }
         // Image analysis stays on vision-capable Workers AI models. Retry once with a second multimodal model.
         if (hasImages) {
           try {
