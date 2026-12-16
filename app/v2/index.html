@@ -971,18 +971,22 @@ window.__ptMainReady=true;
 
 <div class="capabilities-overlay" id="capabilitiesSheet" role="dialog" aria-modal="true" aria-labelledby="capabilitiesTitle">
  <section class="capabilities-panel">
-  <div class="capabilities-head"><div class="capabilities-icon capability-icon">✦</div><div class="capabilities-headcopy"><div class="capabilities-kicker">PROTOTIP STUDIO</div><h2 id="capabilitiesTitle">Что умеет PROTOTIP</h2></div><button class="capabilities-close" id="capabilitiesClose" type="button" aria-label="Закрыть">×</button></div>
-  <p class="capabilities-lead">Выбери инструмент. Он откроется в отдельной вкладке, а текущий разговор останется на месте.</p>
+  <div class="capabilities-head"><div class="capabilities-icon capability-icon">✦</div><div class="capabilities-headcopy"><div class="capabilities-kicker">PROTOTIP STUDIO</div><h2 id="capabilitiesTitle">Что умеет PROTOTIP</h2></div><button class="capabilities-close" id="capabilitiesClose" type="button" aria-label="Закрыть">×</div></div>
+  <p class="capabilities-lead">PROTOTIP работает через обычные команды. Просто напиши в чат, что нужно сделать.</p>
   <div class="capabilities-grid">
-   <button class="capability-card" type="button" data-open-tool="chat"><span class="capability-icon">◉</span><span class="capability-copy"><span class="capability-title">ИИ-чат</span><span class="capability-desc">Задавай вопросы, обсуждай идеи и получай объяснения.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
-   <button class="capability-card" type="button" data-open-tool="game"><span class="capability-icon">🎮</span><span class="capability-copy"><span class="capability-title">Создание игр</span><span class="capability-desc">Опиши игру, получи код и запусти HTML5-проект.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
-   <button class="capability-card" type="button" data-open-tool="image"><span class="capability-icon">✧</span><span class="capability-copy"><span class="capability-title">Генерация изображений</span><span class="capability-desc">Создавай картинки по текстовому описанию.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
-   <button class="capability-card" type="button" data-open-tool="code"><span class="capability-icon">&lt;/&gt;</span><span class="capability-copy"><span class="capability-title">Программирование</span><span class="capability-desc">Пиши код, разбирай ошибки и проси объяснить решения.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
-   <button class="capability-card" type="button" data-open-tool="files"><span class="capability-icon">▧</span><span class="capability-copy"><span class="capability-title">Анализ фото и файлов</span><span class="capability-desc">Загружай изображения, PDF, DOCX, TXT, MD и CSV для разбора.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
-   <button class="capability-card" type="button" data-open-tool="voice"><span class="capability-icon">🎙</span><span class="capability-copy"><span class="capability-title">Голосовой ввод</span><span class="capability-desc">Надиктуй сообщение через микрофон приложения Android.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <div class="capability-card"><span class="capability-icon">◉</span><span class="capability-copy"><span class="capability-title">ИИ-чат</span><span class="capability-desc">Задавай вопросы, обсуждай идеи и получай объяснения.</span><span class="capability-open">КОМАНДА В ЧАТ ↗</span></span></button>
+   <button class="capability-card capability-game" type="button" data-open-tool="game"><span class="capability-icon">🎮</span><span class="capability-copy"><span class="capability-title">Создание игр</span><span class="capability-desc">Опиши идею. PROTOTIP подготовит игровой проект и доступные материалы.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <div class="capability-card"><span class="capability-icon">✧</span><span class="capability-copy"><span class="capability-title">Генерация изображений</span><span class="capability-desc">Создавай картинки по текстовому описанию.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <div class="capability-card"><span class="capability-icon">&lt;/&gt;</span><span class="capability-copy"><span class="capability-title">Программирование</span><span class="capability-desc">Пиши код, разбирай ошибки и проси объяснить решения.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <div class="capability-card"><span class="capability-icon">▧</span><span class="capability-copy"><span class="capability-title">Анализ фото и файлов</span><span class="capability-desc">Загружай изображения, PDF, DOCX, TXT, MD и CSV для разбора.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
+   <div class="capability-card"><span class="capability-icon">🎙</span><span class="capability-copy"><span class="capability-title">Голосовой ввод</span><span class="capability-desc">Надиктуй сообщение через микрофон приложения Android.</span><span class="capability-open">ОТКРЫТЬ ОТДЕЛЬНО ↗</span></span></button>
    
   </div>
-  <p class="capabilities-foot">Инструменты используют возможности, уже подключённые к PROTOTIP.</p>
+  <div class="capability-commands">
+   <strong>Примеры команд</strong>
+   <p>«Найди песню Виктора Цоя» · «Создай фото ночного города» · «Сделай видео про космос» · «Проанализируй этот файл» · «Напиши игру про выживание на острове»</p>
+  </div>
+  <p class="capabilities-foot">Не нужно искать отдельные кнопки. Напиши задачу прямо в чат.</p>
  </section>
 </div>
 <script>
@@ -996,10 +1000,12 @@ window.__ptMainReady=true;
  closeButton.addEventListener("click",close);
  sheet.addEventListener("click",e=>{if(e.target===sheet)close()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sheet.classList.contains("show"))close()});
- sheet.querySelectorAll("[data-open-tool]").forEach(card=>card.addEventListener("click",()=>{
-  
-  const url=new URL(window.location.href);url.searchParams.set("tool",card.dataset.openTool);url.hash="";
-  const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener";link.style.display="none";document.body.append(link);link.click();link.remove();close();
+ sheet.querySelectorAll("[data-open-tool='game']").forEach(card=>card.addEventListener("click",()=>{
+  close();
+  const gameButton=document.getElementById("gameMode");
+  const input=document.getElementById("input");
+  if(gameButton)gameButton.dataset.active="1";
+  if(input){input.placeholder="Опиши игру: жанр, мир и что должен делать игрок…";input.focus();}
  }));
  const tool=new URLSearchParams(window.location.search).get("tool");
  const modeButtons={image:"imageMode",game:"gameMode"};
@@ -1326,3 +1332,15 @@ button,.chatitem,.message,.bubble{transition:background-color .12s ease,border-c
 
 </style>
 </body></html>
+<style id="prototip-capabilities-cleanup">
+/* One clean composer: tools are explained in the capabilities sheet, not shown as buttons. */
+.composerwrap .modebar{display:none!important}
+.capabilities-commands{margin-top:14px;padding:14px 15px;border:1px solid var(--line);border-radius:15px;background:var(--panel2);font-size:12px;line-height:1.6}
+.capability-commands strong{display:block;margin-bottom:5px;font-size:13px}
+.capability-commands p{margin:0;color:var(--muted)}
+.capability-game{cursor:pointer}
+@media(max-width:720px){
+ .top .capabilities-trigger{display:inline-flex!important;align-items:center;justify-content:center;position:relative;visibility:visible!important;opacity:1!important;flex:0 0 auto;padding:8px 10px;font-size:11px}
+ .top .account-top{display:none!important}
+}
+</style>
