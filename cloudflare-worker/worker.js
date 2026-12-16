@@ -363,9 +363,9 @@ export default {
           if(imageUrl.protocol!=="https:"||!(imageHost==="upload.wikimedia.org"||imageHost.endsWith(".wikimedia.org"))){
             return new Response("Image source is not allowed",{status:403,headers:{"Access-Control-Allow-Origin":"*"}});
           }
-          const upstream=await fetch(imageUrl.toString(),{headers:{"Accept":"image/avif,image/webp,image/*"},signal:AbortSignal.timeout(12000)});
+          const upstream=await fetch(imageUrl.toString(),{headers:{"Accept":"image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8","User-Agent":"Mozilla/5.0 (compatible; PROTOTIP/1.0; +https://www.wikimedia.org/)","Referer":"https://commons.wikimedia.org/"},redirect:"follow",signal:AbortSignal.timeout(20000)});
           const type=upstream.headers.get("Content-Type")||"";
-          if(!upstream.ok||!type.toLowerCase().startsWith("image/"))return new Response("Image unavailable",{status:502,headers:{"Access-Control-Allow-Origin":"*"}});
+          if(!upstream.ok||!type.toLowerCase().startsWith("image/"))return new Response("Image unavailable (upstream "+upstream.status+", "+type+")",{status:502,headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}});
           const imageHeaders={"Access-Control-Allow-Origin":"*","Content-Type":type,"Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"};if(requestUrl.searchParams.get("download")==="1"){const ext=type.toLowerCase().includes("png")?"png":type.toLowerCase().includes("webp")?"webp":type.toLowerCase().includes("gif")?"gif":"jpg";imageHeaders["Content-Disposition"]="attachment; filename=\"prototip-photo."+ext+"\"";}return new Response(upstream.body,{status:200,headers:imageHeaders});
         }
         const requestedStream = requestUrl.searchParams.get("music_stream");
