@@ -1001,7 +1001,7 @@ window.__ptMainReady=true;
   close();
   const gameButton=document.getElementById("gameMode");
   const input=document.getElementById("input");
-  if(gameButton)gameButton.dataset.active="1";
+  if(gameButton)gameButton.click();
   if(input){input.placeholder="Опиши игру: жанр, мир и что должен делать игрок…";input.focus();}
  }));
  const tool=new URLSearchParams(window.location.search).get("tool");
