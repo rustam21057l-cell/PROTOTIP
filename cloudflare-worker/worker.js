@@ -150,9 +150,12 @@ function shouldSearchImages(messages) {
   if(Array.isArray(value))value=value.filter(x=>x?.type==="text").map(x=>x.text||"").join(" ");
   const text=String(value||"").trim();
   const hasPhotoWord=/фото|фотк|картинк|изображен|снимок/i.test(text);
-  const asksToShow=/(?:пришл\w*|скин\w*|покаж\w*|найд\w*|подбер\w*|отправ\w*|дай\b|можешь\s+.{0,20}(?:фото|картинк|изображен))/i.test(text);
-  if(!hasPhotoWord||!asksToShow)return null;
-  const query=text.replace(/^(?:пожалуйста[,! ]*)?(?:пришл\w*|скин\w*|покаж\w*|найд\w*|подбер\w*|отправ\w*|дай)\s+(?:мне\s+)?/i,"").replace(/\b(?:можешь|мне|пожалуйста|отправлять|отправить|пришли|скинь|покажи|найди|подбери|отправь|фото|фотки|картинку|картинки|изображение|изображения|снимок|снимки|про|с|о)\b/gi," ").replace(/[?!.,]+/g," ").replace(/\s+/g," ").trim();
+  const asksToShow=/(?:пришл\w*|скин\w*|покаж\w*|найд\w*|подбер\w*|отправ\w*|дай\b|можешь\s+.{0,30}(?:фото|картинк|изображен))/i.test(text);
+  // A direct prompt like "Фото Rolls-Royce" is itself an image-search request.
+  const directPhotoPrompt=/^\s*(?:фото|фотка|фотографии|картинка|изображение)\b/i.test(text);
+  if(!hasPhotoWord||(!asksToShow&&!directPhotoPrompt))return null;
+  let query=text.replace(/^(?:пожалуйста[,! ]*)?(?:пришл\w*|скин\w*|покаж\w*|найд\w*|подбер\w*|отправ\w*|дай|фото|фотка|фотографии|картинка|изображение)\s+(?:мне\s+)?/i,"").replace(/\b(?:можешь|мне|пожалуйста|отправлять|отправить|пришли|скинь|покажи|найди|подбери|отправь|фото|фотки|фотка|фотографии|картинку|картинки|изображение|изображения|снимок|снимки|про|с|о)\b/gi," ").replace(/[?!.,]+/g," ").replace(/\s+/g," ").trim();
+  query=query.replace(/роллс[- ]?ройс|ролс[- ]?ройс|роллс[- ]?roysа?/ig,"Rolls-Royce");
   return (query||text).slice(0,180);
 }
 async function searchCommonsImages(query) {
