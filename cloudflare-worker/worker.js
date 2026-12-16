@@ -155,7 +155,7 @@ function shouldSearchImages(messages) {
   const directPhotoPrompt=/^\s*(?:фото|фотка|фотографии|картинка|изображение)\b/i.test(text);
   if(!hasPhotoWord||(!asksToShow&&!directPhotoPrompt))return null;
   let query=text.replace(/^(?:пожалуйста[,! ]*)?(?:пришл\w*|скин\w*|покаж\w*|найд\w*|подбер\w*|отправ\w*|дай|фото|фотка|фотографии|картинка|изображение)\s+(?:мне\s+)?/i,"").replace(/\b(?:можешь|мне|пожалуйста|отправлять|отправить|пришли|скинь|покажи|найди|подбери|отправь|фото|фотки|фотка|фотографии|картинку|картинки|изображение|изображения|снимок|снимки|про|с|о)\b/gi," ").replace(/[?!.,]+/g," ").replace(/\s+/g," ").trim();
-  query=query.replace(/роллс[- ]?ройс|ролс[- ]?ройс|роллс[- ]?roysа?/ig,"Rolls-Royce");
+  query=query.replace(/рол{1,2}с[- ]?(?:ройс|roys?)а?/ig,"Rolls-Royce").replace(/rolls?[- ]?royce/ig,"Rolls-Royce");
   return (query||text).slice(0,180);
 }
 async function searchCommonsImages(query) {
