@@ -1498,3 +1498,37 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
+
+
+<style id="proto-rounded-design-v2">
+/* Round, tactile interface: consistent radii, no hard square corners */
+:root{--radius-card:22px;--radius-control:16px;--radius-pill:999px}
+.sidebar{border-radius:0 26px 26px 0!important}
+.brand-mark,.welcome .biglogo,.logo,.avatar,.onboard-logo,.capability-icon{border-radius:50%!important}
+.new,.account-top,.capabilities-trigger,.suggestions button,.sidebottom button,
+.iconbtn,.filelabel,.send,.copyreply,.capabilities-close,.pt-library-btn,
+.pt-library-item button,.pt-library-close,.ai-preflight button{
+ border-radius:999px!important
+}
+.searchchats,.chatitem,.bubble,.composer,.capabilities-panel,.capability-card,
+.pt-library-panel,.auth-card,.onboard-card,.ai-preflight,.web-image-item,
+.studio-preview,.song-results,.modal-card,.settings-card{
+ border-radius:22px!important
+}
+.composer{padding:8px 10px!important;min-height:62px!important}
+#input{border-radius:18px!important}
+.send{width:43px!important;height:43px!important;min-width:43px!important}
+.filelabel,.composer .iconbtn{width:42px!important;height:42px!important;min-width:42px!important}
+.suggestions button{padding:11px 17px!important}
+.capability-card{padding:17px!important}
+.capability-icon{flex-basis:44px!important;height:44px!important}
+.chatitem{margin:3px 5px!important}
+.bubble{padding:14px 17px!important}
+@media(max-width:720px){
+ .sidebar{border-radius:0 22px 22px 0!important}
+ .composer{border-radius:24px!important;min-height:58px!important}
+ .capabilities-panel{border-radius:26px 26px 0 0!important}
+ .capability-card{border-radius:19px!important}
+ .suggestions button{border-radius:999px!important}
+}
+</style>
