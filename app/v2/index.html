@@ -882,7 +882,7 @@ if(m.role==="assistant"&&m.spotifyEmbedUrl){const voice=document.createElement("
 if(m.role==="assistant"&&m.yandexEmbedUrl){const ym=document.createElement("div");ym.className="yandex-music-player";const frame=document.createElement("iframe");frame.src=m.yandexEmbedUrl;frame.title="Плеер Яндекс Музыки";frame.loading="lazy";frame.allow="autoplay; encrypted-media; fullscreen";frame.setAttribute("allowfullscreen","");frame.referrerPolicy="strict-origin-when-cross-origin";frame.style.cssText="display:block;width:100%;max-width:520px;height:180px;border:0;border-radius:14px;background:var(--panel2);margin-top:10px";ym.append(frame);bubble.append(ym)}
 const gameMatch=null;
 if(gameMatch){const run=document.createElement("button");run.className="studio-run";run.type="button";run.textContent="▶ Запустить игру";const frame=document.createElement("iframe");frame.className="studio-preview";frame.title="Предпросмотр игры PROTOTIP";frame.setAttribute("sandbox","allow-scripts");frame.style.display="none";let source=gameMatch[1];const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; connect-src \'none\'; media-src data: blob:">';const runtimeGuard='<script>(function(){try{var mem={};Object.defineProperty(window,"localStorage",{configurable:true,value:{getItem:function(k){return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null},setItem:function(k,v){mem[k]=String(v)},removeItem:function(k){delete mem[k]},clear:function(){mem={}}}})}catch(e){}function report(msg){var n=document.getElementById("pt-runtime-error");if(!n){n=document.createElement("div");n.id="pt-runtime-error";n.style.cssText="position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;padding:10px 12px;border-radius:12px;background:#7f1d1d;color:white;font:13px system-ui;white-space:pre-wrap";(document.body||document.documentElement).appendChild(n)}n.textContent="Ошибка игры: "+String(msg).slice(0,240)}window.addEventListener("error",function(e){report(e.message||"JavaScript error")});window.addEventListener("unhandledrejection",function(e){report(e.reason&&e.reason.message||e.reason||"Promise error")});})();<\/script>';if(/<head[^>]*>/i.test(source))source=source.replace(/<head[^>]*>/i,h=>h+policy+runtimeGuard);else source=policy+runtimeGuard+source;frame.srcdoc=source;frame.addEventListener("load",()=>{run.textContent="↻ Перезапустить игру";});run.onclick=()=>{if(frame.style.display==="none"){frame.style.display="block";run.textContent="↻ Перезапустить игру"}else{frame.srcdoc=source;run.textContent="↻ Перезапустить игру"}};const save=document.createElement("button");save.className="studio-run";save.type="button";save.textContent="☆ Сохранить игру";save.onclick=()=>{try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});const items=JSON.parse(localStorage.getItem("pt_game_library")||"[]");const title=(m.content.match(/^#?\s*([^\n#]{2,70})/m)||[])[1]||"Моя игра";const entry={id:crypto.randomUUID(),title:title.trim().slice(0,70),html:gameMatch[1],savedAt:new Date().toISOString()};items.unshift(entry);localStorage.setItem("pt_game_library",JSON.stringify(items.slice(0,40)));save.textContent="✓ Игра сохранена";window.dispatchEvent(new Event("pt-library-updated"));}catch(e){save.textContent="Не удалось сохранить"} };bubble.append(save,run,frame)}
-if(m.role!=="user"&&m.userQuota){const q=document.createElement("div");q.className="quota-remaining";q.textContent="Осталось "+({chat:"сообщений", "search-song":"поисков музыки","generate-image":"генераций фото","generate-video":"генераций видео"}[m.userQuota.action||"chat"]||"запросов")+" сегодня: "+m.userQuota.remaining+" из "+(m.userQuota.limit||100);q.style.cssText="font-size:12px;opacity:.72;margin-top:8px";bubble.append(q)}row.append(bubble);if(m.role!=="user"&&m.content&&m.content!=="Думаю…"){const speak=document.createElement("button");speak.className="copyreply";speak.textContent="🔊 Озвучить";let voiceChunks=[],voiceIndex=0,voiceRun=0,activeUtterance=null,voiceActive=false;const voiceAudio=new Audio();const stopVoice=()=>{voiceRun++;if(window.speechSynthesis)window.speechSynthesis.cancel();voiceAudio.pause();voiceAudio.removeAttribute("src");voiceAudio.load();activeUtterance=null;voiceActive=false;voiceChunks=[];voiceIndex=0;speak.textContent="🔊 Озвучить"};const voiceFailed=()=>{stopVoice();speak.textContent="Озвучка недоступна";speak.title="Проверь интернет-соединение и голосовой движок Android"};const playVoiceChunk=run=>{if(run!==voiceRun)return;if(voiceIndex>=voiceChunks.length){stopVoice();return}const part=voiceChunks[voiceIndex++];if(window.speechSynthesis&&"SpeechSynthesisUtterance"in window){const utterance=new SpeechSynthesisUtterance(part);utterance.lang="ru-RU";utterance.rate=0.96;utterance.pitch=0.78;const voices=window.speechSynthesis.getVoices();const russian=voices.filter(v=>/^ru([-_]|$)/i.test(v.lang||""));const male=russian.find(v=>/(male|муж|dmitry|dmitriy|pavel|maksim|maxim|alex|yuri|boris|ivan)/i.test(v.name||""));if(male){utterance.voice=male;speak.title="Мужской русский голос: "+male.name}else if(russian.length){utterance.voice=russian[0];speak.title="Русский голос Android; пол зависит от установленного голоса"}utterance.onend=()=>playVoiceChunk(run);utterance.onerror=()=>{activeUtterance=null;voiceAudio.src=API+"?tts="+encodeURIComponent(part);voiceAudio.onended=()=>playVoiceChunk(run);voiceAudio.onerror=voiceFailed;voiceAudio.play().catch(voiceFailed)};activeUtterance=utterance;window.speechSynthesis.speak(utterance)}else{voiceAudio.src=API+"?tts="+encodeURIComponent(part);voiceAudio.onended=()=>playVoiceChunk(run);voiceAudio.onerror=voiceFailed;voiceAudio.play().catch(voiceFailed)}speak.textContent="■ Остановить"};speak.title="Озвучить ответ по-русски";speak.setAttribute("aria-label","Озвучить ответ");speak.onclick=()=>{if(voiceActive){stopVoice();return}const clean=String(m.content||"").replace(/https?:\/\/\S+/g,"ссылка").replace(/\x60{3}[\s\S]*?\x60{3}/g,"код").replace(/[\x60*_#>]/g," ").replace(/\s+/g," ").trim();voiceChunks=clean.match(/[^.!?…]{1,170}(?:[.!?…]+|$)/g)||[clean];voiceChunks=voiceChunks.map(x=>x.trim()).filter(Boolean);voiceIndex=0;if(!voiceChunks.length){speak.textContent="Нет текста";return}voiceActive=true;const run=++voiceRun;playVoiceChunk(run)};bubble.append(speak);const cp=document.createElement("button");cp.className="copyreply";cp.textContent="Копировать ответ";cp.onclick=()=>copyText(m.content,cp);bubble.append(cp)}area.append(row)});$("topname").textContent=current().title||"Новый чат";const pin=$("pinChat");if(pin){pin.textContent=current().pinned?"★":"☆";pin.title=current().pinned?"Открепить чат":"Закрепить чат";pin.setAttribute("aria-label",pin.title)}area.scrollTop=area.scrollHeight}
+if(m.role!=="user"&&m.userQuota){const q=document.createElement("div");q.className="quota-remaining";q.textContent="Осталось "+({chat:"сообщений", "search-song":"поисков музыки","generate-image":"генераций фото","generate-video":"генераций видео"}[m.userQuota.action||"chat"]||"запросов")+" сегодня: "+m.userQuota.remaining+" из "+(m.userQuota.limit||100);q.style.cssText="font-size:12px;opacity:.72;margin-top:8px";bubble.append(q)}row.append(bubble);if(m.role!=="user"&&m.content&&m.content!=="Думаю…"){const speak=document.createElement("button");speak.className="copyreply";speak.textContent="🔊 Озвучить";let voiceChunks=[],voiceIndex=0,voiceRun=0,activeUtterance=null,voiceActive=false;const voiceAudio=new Audio();const stopVoice=()=>{voiceRun++;if(window.speechSynthesis)window.speechSynthesis.cancel();voiceAudio.pause();voiceAudio.removeAttribute("src");voiceAudio.load();activeUtterance=null;voiceActive=false;voiceChunks=[];voiceIndex=0;speak.textContent="🔊 Озвучить"};const voiceFailed=()=>{stopVoice();speak.textContent="Озвучка недоступна";speak.title="Проверь интернет-соединение и голосовой движок Android"};const playVoiceChunk=run=>{if(run!==voiceRun)return;if(voiceIndex>=voiceChunks.length){stopVoice();return}const part=voiceChunks[voiceIndex++];if(window.speechSynthesis&&"SpeechSynthesisUtterance"in window){const utterance=new SpeechSynthesisUtterance(part);utterance.lang="ru-RU";utterance.rate=0.94;utterance.pitch=1.0;const voices=window.speechSynthesis.getVoices();const russian=voices.filter(v=>/^ru([-_]|$)/i.test(v.lang||""));const male=russian.find(v=>/(male|муж|dmitry|dmitriy|pavel|maksim|maxim|alex|yuri|boris|ivan)/i.test(v.name||""));if(male){utterance.voice=male;speak.title="Мужской русский голос: "+male.name}else if(russian.length){utterance.voice=russian[0];speak.title="Русский голос Android; пол зависит от установленного голоса"}utterance.onend=()=>playVoiceChunk(run);utterance.onerror=()=>{activeUtterance=null;voiceAudio.src=API+"?tts="+encodeURIComponent(part);voiceAudio.onended=()=>playVoiceChunk(run);voiceAudio.onerror=voiceFailed;voiceAudio.play().catch(voiceFailed)};activeUtterance=utterance;window.speechSynthesis.speak(utterance)}else{voiceAudio.src=API+"?tts="+encodeURIComponent(part);voiceAudio.onended=()=>playVoiceChunk(run);voiceAudio.onerror=voiceFailed;voiceAudio.play().catch(voiceFailed)}speak.textContent="■ Остановить"};speak.title="Озвучить ответ по-русски";speak.setAttribute("aria-label","Озвучить ответ");speak.onclick=()=>{if(voiceActive){stopVoice();return}const clean=String(m.content||"").replace(/https?:\/\/\S+/g,"ссылка").replace(/\x60{3}[\s\S]*?\x60{3}/g,"код").replace(/[\x60*_#>]/g," ").replace(/\s+/g," ").trim();voiceChunks=clean.match(/[^.!?…]{1,170}(?:[.!?…]+|$)/g)||[clean];voiceChunks=voiceChunks.map(x=>x.trim()).filter(Boolean);voiceIndex=0;if(!voiceChunks.length){speak.textContent="Нет текста";return}voiceActive=true;const run=++voiceRun;playVoiceChunk(run)};bubble.append(speak);const cp=document.createElement("button");cp.className="copyreply";cp.textContent="Копировать ответ";cp.onclick=()=>copyText(m.content,cp);bubble.append(cp)}area.append(row)});$("topname").textContent=current().title||"Новый чат";const pin=$("pinChat");if(pin){pin.textContent=current().pinned?"★":"☆";pin.title=current().pinned?"Открепить чат":"Закрепить чат";pin.setAttribute("aria-label",pin.title)}area.scrollTop=area.scrollHeight}
 function newChat(){chats.push({id:crypto.randomUUID(),updatedAt:new Date().toISOString(),title:"Новый чат",messages:[]});active=chats.length-1;persist();render()}
 function copyText(value,button){const done=()=>{button.textContent="Скопировано ✓";setTimeout(()=>button.textContent="Копировать ответ",1400)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done).catch(()=>fallbackCopy(value,done))}else fallbackCopy(value,done)}function fallbackCopy(value,done){const t=document.createElement("textarea");t.value=value;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();try{document.execCommand("copy");done()}catch(e){alert("Не удалось скопировать ответ.")}t.remove()}
 function addMessage(role,content,fileName,imageData){current().messages.push({role,content,fileName:fileName||"",imageData:imageData||""});if(role==="user"&&current().messages.filter(x=>x.role==="user").length===1)current().title=(content||fileName||"Новый чат").slice(0,27);persist();render()}
@@ -1575,6 +1575,99 @@ const key="pt_voice_conversation";
 const paint=()=>{const on=localStorage.getItem(key)==="on";b.setAttribute("aria-pressed",String(on));b.title=on?"Голосовой режим включён: ответы озвучиваются автоматически":"Включить голосовой режим";b.textContent=on?"🔈":"🔊"};
 b.addEventListener("click",()=>{const on=localStorage.getItem(key)==="on";localStorage.setItem(key,on?"off":"on");paint();if(on&&window.speechSynthesis)window.speechSynthesis.cancel()});
 paint();
+})();
+</script>
+
+
+<style id="prototip-robot-voice-v2">
+#protoCompanion{pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
+#protoCompanion:focus-visible{outline:2px solid var(--accent);outline-offset:5px;border-radius:20px}
+#protoCompanion.robot-listening .proto-core{filter:drop-shadow(0 0 10px #57ead8)}
+#protoCompanion.robot-listening .eye{animation:protoVoicePulse .7s ease-in-out infinite alternate}
+@keyframes protoVoicePulse{to{opacity:.35}}
+#protoCompanion .proto-bubble{pointer-events:none}
+</style>
+<script id="prototip-robot-voice-v2-script">
+(()=> {
+ const bot=document.getElementById("protoCompanion");
+ const label=document.getElementById("protoCompanionText");
+ const input=document.getElementById("input");
+ const send=document.getElementById("send");
+ const mic=document.getElementById("mic");
+ if(!bot||!input||!send||bot.dataset.voiceReady==="1")return;
+ bot.dataset.voiceReady="1";
+ bot.setAttribute("role","button");
+ bot.setAttribute("tabindex","0");
+ bot.setAttribute("aria-label","Начать голосовой разговор с PROTOTIP");
+ bot.title="Нажми, чтобы поговорить с PROTOTIP";
+ let recognition=null, listening=false, gotSpeech=false;
+ const setStatus=(text,pose)=>{
+  if(label)label.textContent=text;
+  bot.classList.toggle("robot-listening",pose==="listening");
+  bot.classList.remove("idle","thinking","replying");
+  bot.classList.add(pose||"idle","show-bubble");
+ };
+ const stopListening=()=>{
+  listening=false;
+  bot.classList.remove("robot-listening");
+  if(recognition){try{recognition.stop()}catch(e){} recognition=null;}
+ };
+ const startNativeInput=()=>{
+  window.__ptRobotListening=true;
+  setStatus("Слушаю тебя…","listening");
+  if(mic)mic.click();
+  else {window.__ptRobotListening=false;setStatus("Голосовой ввод недоступен","idle");}
+ };
+ const startListening=()=>{
+  if(listening){stopListening();setStatus("Можешь говорить снова","idle");return;}
+  if(window.speechSynthesis)window.speechSynthesis.cancel();
+  localStorage.setItem("pt_voice_conversation","on");
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition){startNativeInput();return;}
+  try{
+   recognition=new Recognition();listening=true;gotSpeech=false;
+   recognition.lang="ru-RU";recognition.interimResults=true;recognition.continuous=false;
+   recognition.onstart=()=>setStatus("Слушаю тебя…","listening");
+   recognition.onresult=e=>{
+    let finalText="";
+    for(let i=e.resultIndex;i<e.results.length;i++){
+     const phrase=e.results[i][0]?.transcript||"";
+     if(e.results[i].isFinal)finalText+=phrase;
+    }
+    if(finalText.trim()){
+     gotSpeech=true;input.value=finalText.trim();
+     if(typeof window.resize==="function")window.resize();
+     setStatus("Понял. Сейчас отвечу…","thinking");
+     stopListening();
+     setTimeout(()=>send.click(),180);
+    }
+   };
+   recognition.onerror=e=>{
+    stopListening();
+    setStatus(e.error==="not-allowed"?"Разреши доступ к микрофону":"Не получилось услышать. Нажми ещё раз","idle");
+   };
+   recognition.onend=()=>{
+    const hadSpeech=gotSpeech;stopListening();
+    if(!hadSpeech)setStatus("Я слушаю. Попробуй ещё раз","idle");
+   };
+   recognition.start();
+  }catch(e){stopListening();startNativeInput();}
+ };
+ bot.addEventListener("click",startListening);
+ bot.addEventListener("keydown",e=>{
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();startListening();}
+ });
+ const originalSetVoiceText=window.setVoiceText;
+ window.setVoiceText=text=>{
+  if(typeof originalSetVoiceText==="function")originalSetVoiceText(text);
+  else {input.value=(input.value?input.value+" ":"")+text;if(typeof window.resize==="function")window.resize();}
+  if(window.__ptRobotListening){
+   window.__ptRobotListening=false;
+   setStatus("Понял. Сейчас отвечу…","thinking");
+   setTimeout(()=>send.click(),220);
+  }
+ };
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)stopListening()});
 })();
 </script>
 
