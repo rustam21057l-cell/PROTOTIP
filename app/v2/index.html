@@ -815,8 +815,8 @@ async function send(){
  addMessage("assistant",initialStatus);
  const progressItem=chat.messages[chat.messages.length-1];progressItem.progress=true;render();
  const progressTimers=[];
- const stageOne=setTimeout(()=>{if(busy&&progressItem.progress){progressItem.content=photoIntent?"Проверяю найденные изображения":"Проверяю информацию";render()}},1400);
- const stageTwo=setTimeout(()=>{if(busy&&progressItem.progress){progressItem.content="Готовлю ответ";render()}},4200);
+ const stageOne=setTimeout(()=>{if(busy&&progressItem.progress){progressItem.content=gameMode?"Фабрика: дизайнер и технический архитектор готовят план игры…":photoIntent?"Проверяю найденные изображения":"Проверяю информацию";render()}},1400);
+ const stageTwo=setTimeout(()=>{if(busy&&progressItem.progress){progressItem.content=gameMode?"Фабрика: ИИ-разработчик собирает игровой прототип…":"Готовлю ответ";render()}},4200);
  progressTimers.push(stageOne,stageTwo);
  try{
   if(videoMode){
@@ -867,7 +867,7 @@ async function send(){
    messages.push(last);
    const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({messages,mode,studioMode:gameMode?"game":"chat",chatId:current().id})});
    const data=await res.json();if(data.quota)renderQuota(data.quota);if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
-   const answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";chat.messages[chat.messages.length-1]={role:"assistant",content:answer,webImages:Array.isArray(data.webImages)?data.webImages.slice(0,4):[]};persist();render();
+   let answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";if(gameMode&&data.gameFactory){const agents=Array.isArray(data.gameFactory.agents)?data.gameFactory.agents:[];answer+="\\n\\n**Этапы фабрики:** "+(agents.length?agents.join(" + "):"специалисты временно недоступны, использован резервный режим")+" → "+(data.gameFactory.codeBuilder||"основной ИИ")+" — сборка игрового прототипа.";}chat.messages[chat.messages.length-1]={role:"assistant",content:answer,webImages:Array.isArray(data.webImages)?data.webImages.slice(0,4):[]};persist();render();
   }
  }catch(e){
   const item=chat.messages[chat.messages.length-1];item.progress=false;
