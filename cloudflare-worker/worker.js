@@ -176,24 +176,32 @@ export default {
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const authHeader = request.headers.get("Authorization") || "";
       const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-      if (!accessToken) return new Response(JSON.stringify({error:"Войди через Google, чтобы пользоваться PROTOTIP.",code:"AUTH_REQUIRED"}), {status:401,headers});
-      const authResponse = await fetch("https://jbwwirvicrigqxacyqww.supabase.co/auth/v1/user", {
-        headers: {"apikey":"sb_publishable_-fJseg0faIDbDBM74rZUnA_sdCIIViM","Authorization":"Bearer "+accessToken},
-        signal: AbortSignal.timeout(10000)
-      });
-      if (!authResponse.ok) return new Response(JSON.stringify({error:"Сессия истекла. Войди через Google ещё раз.",code:"INVALID_SESSION"}), {status:401,headers});
-      const authUser = await authResponse.json();
-      if (!authUser?.id) return new Response(JSON.stringify({error:"Не удалось подтвердить аккаунт.",code:"INVALID_SESSION"}), {status:401,headers});
+      let quotaIdentity = "";
+      if (accessToken) {
+        const authResponse = await fetch("https://jbwwirvicrigqxacyqww.supabase.co/auth/v1/user", {
+          headers: {"apikey":"sb_publishable_-fJseg0faIDbDBM74rZUnA_sdCIIViM","Authorization":"Bearer "+accessToken},
+          signal: AbortSignal.timeout(10000)
+        });
+        if (authResponse.ok) {
+          const authUser = await authResponse.json();
+          if (authUser?.id) quotaIdentity = authUser.id;
+        }
+      }
+      if (!quotaIdentity) {
+        const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+        quotaIdentity = "guest_" + Array.from(new Uint8Array(digest).slice(0,16), b => b.toString(16).padStart(2,"0")).join("");
+      }
       const input = await request.json();
       const userDay = new Date().toISOString().slice(0,10);
       let userQuota = null;
       try {
-        const reservation = await env.USAGE_DB.prepare("INSERT INTO user_daily_limits(user_id,day,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP WHERE requests<50 RETURNING requests").bind(authUser.id,userDay).first();
+        const reservation = await env.USAGE_DB.prepare("INSERT INTO user_daily_limits(user_id,day,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP WHERE requests<50 RETURNING requests").bind(quotaIdentity,userDay).first();
         if (!reservation) return new Response(JSON.stringify({error:"Ты использовал все 50 запросов на сегодня. Лимит обновится в 00:00 UTC.",code:"USER_DAILY_LIMIT",limit:50,userQuota:{limit:50,used:50,remaining:0,day:userDay}}), {status:429,headers});
         userQuota = {limit:50,used:Number(reservation.requests||0),remaining:Math.max(0,50-Number(reservation.requests||0)),day:userDay};
       } catch (quotaError) {
         if (input.action !== "search-song") throw quotaError;
-        console.error("[PROTOTIP] music quota tracking unavailable", String(quotaError?.message || quotaError).slice(0,180));
+        console.error("[PROTOTIP] usage tracking unavailable", String(quotaError?.message || quotaError).slice(0,180));
       }
       if (input.action === "search-song") {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
