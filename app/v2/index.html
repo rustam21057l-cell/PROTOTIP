@@ -638,6 +638,7 @@ button,input,textarea,select{font-family:var(--font-ui)!important}
   <div class="topname" id="topname">Новый разговор</div>
   <button class="account-top" id="accountTopBtn" type="button">Войти</button>
   <button class="capabilities-trigger" id="capabilitiesBtn" type="button" aria-haspopup="dialog" aria-controls="capabilitiesSheet">✦ Инструменты</button>
+  <button class="help-trigger" id="helpOpen" type="button">✦ Помощь</button>
   <button class="iconbtn" id="pinChat" aria-label="Закрепить чат" title="Закрепить чат">☆</button>
   <button class="iconbtn" id="themeTop" aria-label="Сменить тему">◐</button>
  </header>
@@ -1340,7 +1341,71 @@ button,.chatitem,.message,.bubble{transition:background-color .12s ease,border-c
 }
 </style>
 
-</body></html>
+</body>
+<div class="help-overlay" id="prototip-help-center-v1" aria-hidden="true">
+ <section class="help-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <header class="help-head"><div><div class="help-kicker">PROTOTIP • PERSONAL LEARNING</div><h2 id="helpTitle">Твоя зона развития</h2><p>Выбери направление или придумай своё. PROTOTIP поможет идти шаг за шагом.</p></div><button class="help-close" id="helpClose" aria-label="Закрыть">×</button></header>
+  <div class="help-create">
+   <label for="helpCategory">Категория</label>
+   <select id="helpCategory">
+    <option value="Любая тема">✨ Любая тема</option><option value="Животные и питомцы">🦜 Животные и питомцы</option><option value="Программирование">💻 Программирование</option><option value="Создание игр">🎮 Создание игр</option><option value="Школьные предметы">📚 Школьные предметы</option><option value="Спорт">⚽ Спорт</option><option value="Иностранные языки">🌍 Иностранные языки</option><option value="Творчество">🎨 Творчество</option><option value="Наука и технологии">🔬 Наука и технологии</option><option value="Другое">✦ Другое</option>
+   </select>
+   <label for="helpTopic">Чему хочешь научиться?</label>
+   <input id="helpTopic" maxlength="100" placeholder="Например: приручить волнистого попугая">
+   <div class="help-reminder"><div><strong>Ежедневные занятия</strong><small>Напоминание о следующем уроке</small></div><input id="helpReminder" type="time" value="18:00" aria-label="Время напоминания"></div>
+   <button id="helpCreate" class="help-primary">＋ Создать мой курс</button>
+   <p class="help-note">Курс можно создать практически на любую тему. PROTOTIP подберёт план, уроки и практику.</p>
+  </div>
+  <div class="help-dashboard"><div class="help-dash-title"><div><span class="help-kicker">ТВОЙ ПУТЬ</span><h3>Мои курсы</h3></div><span id="helpCount">0 курсов</span></div><div id="helpCourses" class="help-courses"><div class="help-empty">Здесь появятся твои курсы и ежедневный прогресс.</div></div></div>
+  <div class="help-footer"><span>✦ Учись в своём темпе. Даже 10 минут в день имеют значение.</span></div>
+ </section>
+</div>
+<style>
+.help-trigger{border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:12px;padding:9px 13px;background:color-mix(in srgb,var(--accent) 13%,var(--panel));color:var(--text);font-size:12px;font-weight:750;white-space:nowrap}
+.help-overlay{position:fixed;inset:0;z-index:1000;background:rgba(5,8,14,.68);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:16px}
+.help-overlay.open{display:flex}
+.help-panel{width:min(650px,100%);max-height:min(90dvh,850px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 30px 100px #0007;animation:help-rise .24s ease-out}
+.help-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.help-head h2{margin:5px 0;font-size:25px;letter-spacing:-.04em}.help-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.help-kicker{font-size:9px;letter-spacing:.16em;font-weight:800;color:var(--accent)}.help-close{border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:24px;width:40px;height:40px;flex-shrink:0}
+.help-create{display:grid;gap:9px;margin-top:20px;padding:17px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--panel2) 60%,transparent)}.help-create label{font-size:11px;font-weight:750;color:var(--muted);margin-top:3px}.help-create select,.help-create>input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);padding:10px 12px;font:inherit;outline:none}.help-create select:focus,.help-create>input:focus{border-color:var(--accent)}
+.help-reminder{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.help-reminder strong,.help-reminder small{display:block}.help-reminder strong{font-size:12px}.help-reminder small{font-size:10px;color:var(--muted);margin-top:3px}.help-reminder input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px}
+.help-primary{border:0;border-radius:13px;min-height:46px;background:var(--accent);color:white;font-weight:800;font-size:13px}.help-note{margin:1px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
+.help-dashboard{margin-top:22px}.help-dash-title{display:flex;align-items:end;justify-content:space-between}.help-dash-title h3{margin:4px 0 0;font-size:19px}.help-dash-title>span{font-size:11px;color:var(--muted)}.help-courses{display:grid;gap:10px;margin-top:12px}.help-empty{padding:20px;text-align:center;border:1px dashed var(--line);border-radius:15px;color:var(--muted);font-size:12px}
+.help-course{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--bg)}.help-course-top{display:flex;justify-content:space-between;gap:10px}.help-course h4{margin:0 0 4px;font-size:14px}.help-course small{color:var(--muted);font-size:10px}.help-progress{height:6px;border-radius:8px;background:var(--panel2);overflow:hidden;margin:12px 0 9px}.help-progress span{display:block;height:100%;background:var(--accent);border-radius:8px;transition:width .25s}.help-course-actions{display:flex;gap:8px;flex-wrap:wrap}.help-course-actions button{border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:var(--panel2);color:var(--text);font-size:11px;font-weight:700}.help-course-actions .lesson{background:var(--accent);border-color:var(--accent);color:white}
+.help-footer{margin-top:18px;padding-top:13px;border-top:1px solid var(--line);color:var(--muted);font-size:10px}
+@keyframes help-rise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+#protoCompanion{width:88px!important;right:10px!important}
+#protoCompanion .proto-svg{width:86px!important;height:120px!important}
+@media(max-width:720px){.help-trigger{padding:8px 10px;font-size:11px}.help-panel{padding:16px;border-radius:20px;max-height:92dvh}.help-head h2{font-size:21px}#protoCompanion{width:70px!important;right:4px!important}#protoCompanion .proto-svg{width:68px!important;height:95px!important}}
+</style>
+<script>
+(()=>{
+const root=document.getElementById("prototip-help-center-v1");
+const open=document.getElementById("helpOpen"),close=document.getElementById("helpClose");
+if(!root||!open||!close)return;
+const $=id=>document.getElementById(id);
+const KEY="prototip_learning_courses_v1";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(_){return []}};
+let courses=load();
+const save=()=>localStorage.setItem(KEY,JSON.stringify(courses));
+const show=()=>{root.classList.add("open");root.setAttribute("aria-hidden","false");render()};
+const hide=()=>{root.classList.remove("open");root.setAttribute("aria-hidden","true")};
+open.addEventListener("click",show);close.addEventListener("click",hide);
+root.addEventListener("click",e=>{if(e.target===root)hide()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hide()});
+const prompt=(course,lesson)=>{hide();const input=$("input");if(!input)return;input.value=lesson?("Составь подробный, понятный урок курса «"+course.topic+"» (категория: "+course.category+"). Урок "+(course.done+1)+": "+lesson+". Объясни по шагам, приведи примеры, небольшую практику и проверь мои знания. Учитывай мой возраст, безопасность и уровень новичка."):"Помоги мне учиться по курсу «"+course.topic+"» в категории «"+course.category+"». Составь персональную программу обучения с этапами, ежедневными уроками, практикой и проверкой прогресса. Начни с определения моего уровня.";input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));};
+const lessonName=(c)=>{const sets={"Животные и питомцы":["Знакомство с темой и безопасностью","Как понимать поведение животного","Подготовка среды и нужных условий","Первые практические шаги","Закрепление навыка и повторение"],"Программирование":["Как устроено программирование","Подготовка инструментов и первая программа","Переменные и типы данных","Условия и циклы","Создаём мини-проект"],"Создание игр":["Из чего состоит игра","Идея, жанр и игровой цикл","Персонаж и управление","Уровни и правила","Собираем первую мини-игру"],"Школьные предметы":["Определяем текущий уровень","Разбираем главные понятия","Решаем примеры вместе","Тренируемся самостоятельно","Повторяем и проверяем знания"],"Спорт":["Основы и правила выбранного спорта","Техника и координация","Безопасная разминка и восстановление","Постепенная практика","Повторение и оценка прогресса"],"Иностранные языки":["Знакомство и базовые фразы","Новые слова по теме","Простая грамматика","Понимание на слух и чтение","Короткий разговор"]};const arr=sets[c.category]||["Знакомство с темой и определение уровня","Главные понятия простыми словами","Первые практические упражнения","Закрепление знаний на примерах","Повторение и проверка результата"];return arr[c.done%arr.length]};
+const render=()=>{const box=$("helpCourses");$("helpCount").textContent=courses.length+" курсов";if(!courses.length){box.innerHTML='<div class="help-empty">Здесь появятся твои курсы и ежедневный прогресс.</div>';return}box.innerHTML=courses.map((c,i)=>{const pct=Math.min(100,Math.round(c.done/30*100));return '<article class="help-course"><div class="help-course-top"><div><h4>'+esc(c.topic)+'</h4><small>'+esc(c.category)+' · '+c.done+' занятий · напоминание '+esc(c.time)+'</small></div><small>'+pct+'%</small></div><div class="help-progress"><span style="width:'+pct+'%"></span></div><div class="help-course-actions"><button class="lesson" data-action="lesson" data-i="'+i+'">▶ Урок '+(c.done+1)+'</button><button data-action="plan" data-i="'+i+'">План курса</button><button data-action="done" data-i="'+i+'">✓ Отметить день</button></div></article>'}).join("")};
+const esc=v=>String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+$("helpCreate").addEventListener("click",async()=>{const topic=$("helpTopic").value.trim();if(!topic){$("helpTopic").focus();return}const course={topic,category:$("helpCategory").value,time:$("helpReminder").value||"18:00",done:0,created:today(),lastDone:""};courses.unshift(course);save();$("helpTopic").value="";render();if("Notification"in window&&Notification.permission==="default"){try{await Notification.requestPermission()}catch(_){}}prompt(course,false)});
+$("helpCourses").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b)return;const c=courses[Number(b.dataset.i)];if(!c)return;if(b.dataset.action==="done"){if(c.lastDone!==today()){c.done++;c.lastDone=today();save();render()}else alert("Сегодня занятие уже отмечено. Продолжим завтра!");return}if(b.dataset.action==="lesson")prompt(c,lessonName(c));if(b.dataset.action==="plan")prompt(c,false)});
+const remind=()=>{if(!("Notification"in window)||Notification.permission!=="granted")return;const now=new Date(),hh=String(now.getHours()).padStart(2,"0"),mm=String(now.getMinutes()).padStart(2,"0"),stamp=hh+":"+mm;courses.filter(c=>c.time===stamp&&c.lastReminder!==today()).forEach(c=>{new Notification("Время заниматься: "+c.topic,{body:"Твой следующий урок уже ждёт в PROTOTIP."});c.lastReminder=today();save()})};
+setInterval(remind,30000);
+render();
+})();
+</script>
+
+</html>
 <style id="prototip-capabilities-cleanup">
 /* One clean composer: tools are explained in the capabilities sheet, not shown as buttons. */
 .composerwrap .modebar{display:none!important}
