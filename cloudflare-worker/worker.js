@@ -232,17 +232,20 @@ export default {
       }
       const input = await request.json();
       const userDay=new Date().toISOString().slice(0,10);
+      const isVideoPoll=input.action==="poll-video";
       const quotaAction=["search-song","generate-image","generate-video"].includes(input.action)?input.action:"chat";
       const quotaLimit={"chat":100,"search-song":50,"generate-image":10,"generate-video":5}[quotaAction];
       let userQuota=null;
-      try{
-        await env.USAGE_DB.prepare("CREATE TABLE IF NOT EXISTS user_action_limits(user_id TEXT NOT NULL,day TEXT NOT NULL,action TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day,action))").run();
-        const reservation=await env.USAGE_DB.prepare("INSERT INTO user_action_limits(user_id,day,action,requests,updated_at) VALUES(?,?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day,action) DO UPDATE SET requests=requests+1,updated_at=CURRENT_TIMESTAMP WHERE requests<? RETURNING requests").bind(quotaIdentity,userDay,quotaAction,quotaLimit).first();
-        if(!reservation)return new Response(JSON.stringify({error:"Дневной лимит этого режима исчерпан. Он обновится в 00:00 UTC.",code:"USER_DAILY_LIMIT",limit:quotaLimit,userQuota:{action:quotaAction,limit:quotaLimit,used:quotaLimit,remaining:0,day:userDay}}),{status:429,headers});
-        userQuota={action:quotaAction,limit:quotaLimit,used:Number(reservation.requests||0),remaining:Math.max(0,quotaLimit-Number(reservation.requests||0)),day:userDay};
-      }catch(quotaError){
-        if(input.action!=="search-song")throw quotaError;
-        console.error("[PROTOTIP] usage tracking unavailable",String(quotaError?.message||quotaError).slice(0,180));
+      if(!isVideoPoll){
+        try{
+          await env.USAGE_DB.prepare("CREATE TABLE IF NOT EXISTS user_action_limits(user_id TEXT NOT NULL,day TEXT NOT NULL,action TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day,action))").run();
+          const reservation=await env.USAGE_DB.prepare("INSERT INTO user_action_limits(user_id,day,action,requests,updated_at) VALUES(?,?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day,action) DO UPDATE SET requests=requests+1,updated_at=CURRENT_TIMESTAMP WHERE requests<? RETURNING requests").bind(quotaIdentity,userDay,quotaAction,quotaLimit).first();
+          if(!reservation)return new Response(JSON.stringify({error:"Дневной лимит этого режима исчерпан. Он обновится в 00:00 UTC.",code:"USER_DAILY_LIMIT",limit:quotaLimit,userQuota:{action:quotaAction,limit:quotaLimit,used:quotaLimit,remaining:0,day:userDay}}),{status:429,headers});
+          userQuota={action:quotaAction,limit:quotaLimit,used:Number(reservation.requests||0),remaining:Math.max(0,quotaLimit-Number(reservation.requests||0)),day:userDay};
+        }catch(quotaError){
+          if(input.action!=="search-song")throw quotaError;
+          console.error("[PROTOTIP] usage tracking unavailable",String(quotaError?.message||quotaError).slice(0,180));
+        }
       }
       releaseQuota=async()=>{
         if(!userQuota)return;
