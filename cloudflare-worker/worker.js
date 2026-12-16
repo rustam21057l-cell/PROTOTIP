@@ -143,6 +143,7 @@ export default {
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Content-Type": "application/json"
     };
+    let releaseQuota = async () => {};
     if (request.method === "OPTIONS") return new Response(null, {headers});
     try {
       if (request.method === "GET") {
@@ -243,7 +244,7 @@ export default {
         if(input.action!=="search-song")throw quotaError;
         console.error("[PROTOTIP] usage tracking unavailable",String(quotaError?.message||quotaError).slice(0,180));
       }
-      const releaseQuota=async()=>{
+      releaseQuota=async()=>{
         if(!userQuota)return;
         try{
           await env.USAGE_DB.prepare("UPDATE user_action_limits SET requests=MAX(0,requests-1),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND day=? AND action=?").bind(quotaIdentity,userDay,quotaAction).run();
@@ -254,7 +255,7 @@ export default {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = cleanMusicQuery(rawQuery) || rawQuery;
         const variants = musicQueryVariants(query).slice(0,2);
-        if (!query || !variants.length) return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers});
+        if (!query || !variants.length) { await releaseQuota(); return new Response(JSON.stringify({error:"Укажи название песни или исполнителя"}), {status:400,headers}); }
 
         const musicErrors = [];
         const results = [];
@@ -318,8 +319,8 @@ export default {
       }
       if (input.action === "generate-video") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,1800) : "";
-        if (!prompt) return new Response(JSON.stringify({error:"Опиши видео, которое нужно создать."}), {status:400,headers});
-        if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"Генерация видео не подключена к Worker.",code:"VIDEO_MODEL_UNAVAILABLE"}), {status:503,headers});
+        if (!prompt) { await releaseQuota(); return new Response(JSON.stringify({error:"Опиши видео, которое нужно создать."}), {status:400,headers}); }
+        if (!env.AI || typeof env.AI.run !== "function") { await releaseQuota(); return new Response(JSON.stringify({error:"Генерация видео не подключена к Worker.",code:"VIDEO_MODEL_UNAVAILABLE"}), {status:503,headers}); }
         const aspectRatio = input.aspect_ratio === "9:16" ? "720:1280" : "1280:720";
         const duration = Math.min(10,Math.max(5,Number(input.duration)||5));
         try {
@@ -345,7 +346,7 @@ export default {
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
-        if (!prompt) return new Response(JSON.stringify({error:"Напиши описание изображения."}), {status:400,headers});
+        if (!prompt) { await releaseQuota(); return new Response(JSON.stringify({error:"Напиши описание изображения."}), {status:400,headers}); }
         const qualityPrompt = prompt + "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";
         let imageBase64 = "";
         let imageMime = "image/png";
@@ -441,6 +442,7 @@ export default {
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
       const studioMode = input.studioMode === "game" ? "game" : "chat";
       if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 30) {
+        await releaseQuota();
         return new Response(JSON.stringify({error:"Invalid messages"}), {status:400,headers});
       }
       const hasImages = input.messages.some(m =>
