@@ -755,6 +755,7 @@ body{background:radial-gradient(ellipse 110% 38% at 50% 105%,rgba(133,198,255,.4
 <aside class="sidebar" id="sidebar">
  <div class="brand"><img class="brand-mark proto-tap" src="../../assets/proto-mark.svg" alt="PROTO"><span>PROTOTIP</span><button class="iconbtn mobileonly" id="closeMenu" aria-label="Закрыть меню" style="margin-left:auto">←</button></div>
  <button class="new" id="newChat">＋ Новый чат</button>
+  <button class="new" id="todoOpen" style="margin-top:8px">☑ Мои дела</button>
  <button class="new" id="accountBtn" style="margin-top:8px">Войти / создать аккаунт</button>
  <div id="accountStatus" style="padding:6px 10px;color:var(--muted);font-size:12px">История хранится на устройстве</div>
  <input class="searchchats" id="searchChats" placeholder="Поиск по чатам..." aria-label="Поиск по чатам">
@@ -1685,6 +1686,107 @@ paint();
 .pt-generated-save{margin-top:10px}
 @media(max-width:520px){.web-image-gallery{grid-template-columns:1fr!important}.web-image-item img{height:auto!important;max-height:62vh!important;min-height:180px!important;object-fit:contain!important}}
 </style>
+
+<style id="prototip-todo-v1">
+#todoOverlay{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(8,12,20,.62);backdrop-filter:blur(8px)}
+#todoOverlay.open{display:flex}
+#todoPanel{width:min(720px,100%);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 24px 80px #0005}
+.todo-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.todo-head h2{margin:0;font-size:23px;letter-spacing:-.03em}
+.todo-sub{margin:5px 0 16px;color:var(--muted);font-size:12px}
+.todo-close{width:38px;height:38px;border-radius:12px;background:var(--panel2);font-size:21px}
+.todo-form{display:grid;grid-template-columns:minmax(0,1fr) 145px 120px;gap:8px;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:15px}
+.todo-form input,.todo-form select{min-width:0;width:100%;height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:13px}
+.todo-form .todo-title{grid-column:1/-1}
+.todo-form .todo-add{grid-column:1/-1;height:42px;border-radius:10px;background:var(--accent);color:white;font-weight:700}
+.todo-filters{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 10px}
+.todo-filter{padding:8px 11px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--muted);font-size:12px}
+.todo-filter.active{background:var(--user);border-color:var(--accent);color:var(--text)}
+.todo-summary{display:flex;gap:8px;margin:12px 0}
+.todo-stat{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.todo-stat strong{display:block;font-size:19px}.todo-stat span{font-size:10px;color:var(--muted)}
+.todo-list{display:grid;gap:8px}
+.todo-item{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
+.todo-check{width:21px;height:21px;flex:0 0 21px;margin-top:1px;accent-color:var(--accent)}
+.todo-main{min-width:0;flex:1}
+.todo-name{font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.todo-item.done .todo-name{text-decoration:line-through;color:var(--muted)}
+.todo-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:5px;color:var(--muted);font-size:10px}
+.todo-priority{font-weight:700}
+.todo-priority.high{color:#d46b6b}.todo-priority.medium{color:#c28a3b}.todo-priority.low{color:#5d9b79}
+.todo-delete{width:30px;height:30px;border-radius:9px;background:var(--panel2);color:var(--muted)}
+.todo-empty{padding:28px 12px;text-align:center;color:var(--muted);font-size:13px}
+.todo-note{margin:12px 2px 0;color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:560px){#todoPanel{padding:15px;border-radius:19px}.todo-form{grid-template-columns:1fr 1fr}.todo-form .todo-title,.todo-form .todo-add{grid-column:1/-1}.todo-head h2{font-size:20px}}
+</style>
+<div id="todoOverlay" aria-hidden="true">
+ <section id="todoPanel" role="dialog" aria-modal="true" aria-labelledby="todoTitle">
+  <div class="todo-head"><div><h2 id="todoTitle">Мои дела</h2><div class="todo-sub">Планы, задачи и напоминания в одном месте.</div></div><button class="todo-close" id="todoClose" aria-label="Закрыть">×</button></div>
+  <form class="todo-form" id="todoForm">
+   <input class="todo-title" id="todoName" maxlength="120" placeholder="Например: закончить проект PROTOTIP" required>
+   <input id="todoDate" type="date" aria-label="Срок выполнения">
+   <select id="todoPriority" aria-label="Приоритет"><option value="medium">Обычный приоритет</option><option value="high">Важно</option><option value="low">Не срочно</option></select>
+   <input id="todoTime" type="time" aria-label="Время напоминания">
+   <select id="todoCategory" aria-label="Категория"><option>Личное</option><option>Учёба</option><option>Проекты</option><option>Дом</option><option>Другое</option></select>
+   <button class="todo-add" type="submit">＋ Добавить задачу</button>
+  </form>
+  <div class="todo-summary"><div class="todo-stat"><strong id="todoOpenCount">0</strong><span>Активных</span></div><div class="todo-stat"><strong id="todoDoneCount">0</strong><span>Выполнено</span></div><div class="todo-stat"><strong id="todoTodayCount">0</strong><span>На сегодня</span></div></div>
+  <div class="todo-filters" role="group" aria-label="Фильтр задач"><button class="todo-filter active" data-filter="active">Активные</button><button class="todo-filter" data-filter="today">Сегодня</button><button class="todo-filter" data-filter="all">Все</button><button class="todo-filter" data-filter="done">Выполненные</button></div>
+  <div class="todo-list" id="todoList"><div class="todo-empty">Пока задач нет. Добавь первое дело выше.</div></div>
+  <p class="todo-note">Задачи хранятся в памяти этого браузера на устройстве. Уведомления приходят, пока PROTOTIP открыт и браузер разрешил их показывать.</p>
+ </section>
+</div>
+<script id="prototip-todo-v1-script">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const overlay=$("todoOverlay"),open=$("todoOpen"),close=$("todoClose"),form=$("todoForm"),list=$("todoList");
+ if(!overlay||!open||!close||!form||open.dataset.ready==="1")return;
+ open.dataset.ready="1";
+ const KEY="prototip_todo_tasks_v1";
+ const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+ const load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(x)?x:[]}catch(_){return []}};
+ let tasks=load(),filter="active",reminded=new Set();
+ const save=()=>localStorage.setItem(KEY,JSON.stringify(tasks));
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const show=()=>{overlay.classList.add("open");overlay.setAttribute("aria-hidden","false");render();$("todoName").focus()};
+ const hide=()=>{overlay.classList.remove("open");overlay.setAttribute("aria-hidden","true")};
+ open.addEventListener("click",show);close.addEventListener("click",hide);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)hide()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&overlay.classList.contains("open"))hide()});
+ form.addEventListener("submit",e=>{
+  e.preventDefault();const title=$("todoName").value.trim();if(!title)return;
+  tasks.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,date:$("todoDate").value,time:$("todoTime").value,priority:$("todoPriority").value,category:$("todoCategory").value,done:false,created:Date.now()});
+  save();form.reset();render();$("todoName").focus();
+ });
+ const labelDate=s=>{if(!s)return "Без срока";const d=new Date(s+"T00:00:00");return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"})};
+ const render=()=>{
+  const active=tasks.filter(t=>!t.done),done=tasks.filter(t=>t.done),todayTasks=active.filter(t=>t.date===today());
+  $("todoOpenCount").textContent=active.length;$("todoDoneCount").textContent=done.length;$("todoTodayCount").textContent=todayTasks.length;
+  document.querySelectorAll(".todo-filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===filter));
+  let shown=tasks.filter(t=>filter==="all"?true:filter==="done"?t.done:filter==="today"?!t.done&&t.date===today():!t.done);
+  shown.sort((a,b)=>(a.done-b.done)||((a.date||"9999").localeCompare(b.date||"9999"))||((a.priority==="high"?0:a.priority==="medium"?1:2)-(b.priority==="high"?0:b.priority==="medium"?1:2)));
+  if(!shown.length){list.innerHTML='<div class="todo-empty">'+(filter==="done"?"Выполненных задач пока нет.":"Здесь пока пусто. Добавь первое дело.")+'</div>';return}
+  list.innerHTML=shown.map(t=>'<div class="todo-item '+(t.done?"done":"")+'"><input class="todo-check" type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?"checked":"")+' aria-label="Отметить выполненным"><div class="todo-main"><div class="todo-name">'+esc(t.title)+'</div><div class="todo-meta"><span>'+esc(t.category)+'</span><span>·</span><span>'+labelDate(t.date)+'</span>'+(t.time?'<span>· '+esc(t.time)+'</span>':"")+'<span class="todo-priority '+esc(t.priority)+'">· '+(t.priority==="high"?"Важно":t.priority==="low"?"Не срочно":"Обычно")+'</span></div></div><button class="todo-delete" data-delete="'+esc(t.id)+'" aria-label="Удалить задачу">×</button></div>').join("");
+ };
+ document.querySelectorAll(".todo-filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;render()}));
+ list.addEventListener("change",e=>{const id=e.target.dataset.toggle;if(!id)return;const t=tasks.find(x=>x.id===id);if(t){t.done=e.target.checked;save();render()}});
+ list.addEventListener("click",e=>{const id=e.target.dataset.delete;if(!id)return;tasks=tasks.filter(t=>t.id!==id);save();render()});
+ const checkReminders=()=>{
+  if(!("Notification"in window)||Notification.permission!=="granted")return;
+  const now=new Date(),date=today(),time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  tasks.filter(t=>!t.done&&t.date===date&&t.time===time&&!reminded.has(t.id)).forEach(t=>{
+   reminded.add(t.id);try{new Notification("PROTOTIP • Напоминание",{body:t.title,tag:"pt-todo-"+t.id})}catch(_){}
+  });
+ };
+ if("Notification"in window&&Notification.permission==="default"){
+  const permissionAsked=localStorage.getItem("pt_todo_notification_prompted");
+  if(!permissionAsked){localStorage.setItem("pt_todo_notification_prompted","1");}
+ }
+ setInterval(checkReminders,20000);
+ render();
+})();
+</script>
+
 </body>
 <div class="help-overlay" id="prototip-help-center-v1" aria-hidden="true">
  <section class="help-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
