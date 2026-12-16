@@ -671,7 +671,7 @@ export default {
         return new Response(JSON.stringify({imageData:"data:"+imageMime+";base64,"+imageBase64,model:imageModel,quota,userQuota}),{headers});
       }
       const mode = ["simple","medium","large"].includes(input.mode) ? input.mode : "medium";
-      const studioMode = input.studioMode === "game" ? "game" : "chat";
+      const studioMode = "chat";
       if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 30) {
         await releaseQuota();
         return new Response(JSON.stringify({error:"Invalid messages"}), {status:400,headers});
