@@ -979,7 +979,7 @@ export default {
       }
       let factoryAsset = null;
       if (studioMode === "game") {
-        const htmlMatchForArt = content.match(/```(?:html)?\\s*([\\s\\S]*?)```/i);
+        const htmlMatchForArt = content.match(/```(?:html)?\s*([\s\S]*?)```/i);
         if (htmlMatchForArt && env.AI && typeof env.AI.run === "function") {
           try {
             const lastUserForArt = [...messages].reverse().find(message => message.role === "user");
@@ -1005,7 +1005,7 @@ export default {
             else integratedHtml = assetStyle + integratedHtml;
             if (/<body[^>]*>/i.test(integratedHtml)) integratedHtml = integratedHtml.replace(/<body[^>]*>/i, match => match + hiddenAsset);
             else integratedHtml = hiddenAsset + integratedHtml;
-            content = content.replace(htmlMatchForArt[0], "```html\\n" + integratedHtml + "\\n```");
+            content = content.replace(htmlMatchForArt[0], "```html\n" + integratedHtml + "\n```");
             factoryAsset = { status: "generated_and_embedded", model: "@cf/black-forest-labs/flux-2-klein-4b", format: "PNG", placement: "CSS background + embedded image element" };
           } catch (artError) {
             console.warn("[PROTOTIP Game Factory] FLUX asset generation unavailable", String(artError?.message || artError).slice(0,180));
