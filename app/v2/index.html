@@ -1005,7 +1005,9 @@ window.__ptMainReady=true;
 
 <div id="protoCompanion" class="waving show-bubble" aria-label="Робот-помощник PROTOTIP">
  <div class="proto-bubble" id="protoCompanionText">Привет! Рад тебя видеть</div>
- <svg viewBox="0 0 130 180" role="img" aria-hidden="true">
+ <svg class="proto-svg" viewBox="0 0 130 180" role="img" aria-hidden="true">
+  <g class="proto-energy-orbit" fill="none" stroke="#57ead8" stroke-width="1.2" opacity=".7"><ellipse cx="65" cy="88" rx="55" ry="76" stroke-dasharray="3 8"/><ellipse cx="65" cy="88" rx="60" ry="68" stroke-dasharray="1 10" opacity=".55"/></g>
+  <g class="proto-sparks" fill="#57ead8"><circle cx="13" cy="57" r="2"/><circle cx="111" cy="72" r="2.2"/><circle cx="102" cy="142" r="1.7"/><circle cx="24" cy="151" r="1.5"/></g>
   <g class="head">
    <path class="darkmetal" d="M48 17 67 7 86 17 91 39 78 55 51 51 39 35Z"/>
    <rect class="metal" x="43" y="17" width="43" height="34" rx="12"/>
@@ -1023,6 +1025,7 @@ window.__ptMainReady=true;
    <circle class="joint" cx="10" cy="130" r="3"/><circle class="joint" cx="23" cy="139" r="3"/><circle class="joint" cx="37" cy="133" r="3"/>
   </g>
   <path class="metal" d="M46 111 39 147 88 147 83 111Z"/>
+  <g class="proto-core"><circle cx="64" cy="128" r="10" fill="#102b36" stroke="#57ead8" stroke-width="2"/><circle cx="64" cy="128" r="5" fill="#57ead8"/><path d="M64 114v-4m0 36v-4m-14-14h-4m36 0h-4" stroke="#b5fff5" stroke-width="2" stroke-linecap="round"/></g>
   <path class="darkmetal" d="M35 147h57l9 13H26Z"/>
   <path d="M43 160h40" stroke="#57ead8" stroke-width="3" stroke-linecap="round"/>
  </svg>
@@ -1664,4 +1667,51 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!im
 #protoCompanion svg{width:62px!important;height:86px!important}
 #protoCompanion .proto-bubble{display:none!important}
 @media(max-width:720px){#protoCompanion{right:3px!important;top:36%!important;bottom:auto!important;width:48px!important}#protoCompanion svg{width:46px!important;height:64px!important}}
+</style>
+
+<style id="prototip-robot-motion-v7">
+#protoCompanion{width:74px!important;right:9px!important;top:42%!important;bottom:auto!important;transform:translateY(-50%)!important;perspective:500px!important;filter:drop-shadow(0 12px 20px rgba(0,0,0,.22))!important;isolation:isolate!important}
+#protoCompanion:before,#protoCompanion:after{content:"";position:absolute;inset:5% -9%;border:1px solid rgba(87,234,216,.25);border-radius:50%;pointer-events:none;transform:rotate(-22deg);animation:proto-halo 8s linear infinite}
+#protoCompanion:after{inset:14% -17%;border-color:rgba(197,168,121,.26);transform:rotate(48deg);animation-duration:12s;animation-direction:reverse}
+#protoCompanion .proto-svg{width:72px!important;height:100px!important;overflow:visible;transform-origin:50% 85%;animation:proto-hover 4.8s ease-in-out infinite,proto-turn 11s ease-in-out infinite;filter:drop-shadow(0 5px 7px rgba(87,234,216,.12))}
+#protoCompanion .head{transform-box:fill-box;transform-origin:50% 90%;animation:proto-head 6s ease-in-out infinite}
+#protoCompanion .eye{transform-box:fill-box;transform-origin:center;animation:proto-blink 5.6s infinite}
+#protoCompanion .eye:nth-of-type(2){animation-delay:.08s}
+#protoCompanion .glow{filter:drop-shadow(0 0 3px #57ead8)}
+#protoCompanion .head circle:last-child{transform-box:fill-box;transform-origin:center;animation:proto-antenna 1.8s ease-in-out infinite}
+#protoCompanion .spring{transform-box:fill-box;transform-origin:50% 50%;animation:proto-spring 2.4s ease-in-out infinite}
+#protoCompanion .arm-part{transform-box:fill-box;transform-origin:90% 18%;animation:proto-wave 3.2s ease-in-out infinite}
+#protoCompanion .hand{transform-box:fill-box;transform-origin:35% 20%;animation:proto-hand 3.2s ease-in-out infinite}
+#protoCompanion .proto-core{transform-box:fill-box;transform-origin:center;animation:proto-core 2.1s ease-in-out infinite}
+#protoCompanion .proto-energy-orbit{transform-box:fill-box;transform-origin:center;animation:proto-orbit-spin 15s linear infinite}
+#protoCompanion .proto-sparks circle{transform-box:fill-box;transform-origin:center;animation:proto-spark 2.7s ease-in-out infinite}
+#protoCompanion .proto-sparks circle:nth-child(2){animation-delay:.7s}
+#protoCompanion .proto-sparks circle:nth-child(3){animation-delay:1.2s}
+#protoCompanion .proto-sparks circle:nth-child(4){animation-delay:1.8s}
+#protoCompanion .proto-bubble{max-width:140px!important;animation:proto-bubble-in .35s cubic-bezier(.2,.8,.2,1) both}
+#protoCompanion.thinking .proto-svg{animation:proto-think .8s ease-in-out infinite}
+#protoCompanion.thinking .head{animation:proto-think-head 1.3s ease-in-out infinite}
+#protoCompanion.thinking .proto-core{animation-duration:.55s}
+#protoCompanion.replying .proto-core{animation-duration:.45s}
+#protoCompanion.replying .proto-svg{animation:proto-reply .7s ease-in-out 3}
+#protoCompanion.leaving .proto-svg{animation:proto-leave .8s ease-in-out both}
+@keyframes proto-hover{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1.5deg)}}
+@keyframes proto-turn{0%,100%{filter:drop-shadow(0 5px 7px rgba(87,234,216,.12))}50%{filter:drop-shadow(0 7px 13px rgba(87,234,216,.34))}}
+@keyframes proto-head{0%,100%{transform:rotate(0)}18%{transform:rotate(-7deg)}34%{transform:rotate(3deg)}62%{transform:rotate(0)}78%{transform:rotate(5deg)}}
+@keyframes proto-blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.08)}}
+@keyframes proto-antenna{0%,100%{opacity:.65;filter:drop-shadow(0 0 2px #57ead8)}50%{opacity:1;filter:drop-shadow(0 0 9px #57ead8)}}
+@keyframes proto-spring{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.9)}}
+@keyframes proto-wave{0%,100%{transform:rotate(0)}12%,30%{transform:rotate(-27deg)}20%,38%{transform:rotate(-42deg)}52%{transform:rotate(0)}}
+@keyframes proto-hand{0%,100%{transform:rotate(0)}12%,30%{transform:rotate(-13deg)}20%,38%{transform:rotate(13deg)}52%{transform:rotate(0)}}
+@keyframes proto-core{0%,100%{transform:scale(.88);opacity:.75;filter:drop-shadow(0 0 2px #57ead8)}50%{transform:scale(1.12);opacity:1;filter:drop-shadow(0 0 9px #57ead8)}}
+@keyframes proto-orbit-spin{to{transform:rotate(360deg)}}
+@keyframes proto-halo{to{transform:rotate(338deg)}}
+@keyframes proto-spark{0%,100%{opacity:.2;transform:scale(.55) translateY(2px)}50%{opacity:1;transform:scale(1.5) translateY(-5px)}}
+@keyframes proto-bubble-in{from{opacity:0;transform:translateY(7px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes proto-think{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}
+@keyframes proto-think-head{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(8deg)}}
+@keyframes proto-reply{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes proto-leave{to{transform:translateX(24px) rotate(12deg);opacity:0}}
+@media(max-width:720px){#protoCompanion{width:60px!important;right:5px!important;top:38%!important}#protoCompanion .proto-svg{width:59px!important;height:82px!important}}
+@media(prefers-reduced-motion:reduce){#protoCompanion *,#protoCompanion:before,#protoCompanion:after{animation:none!important;transition:none!important}}
 </style>
