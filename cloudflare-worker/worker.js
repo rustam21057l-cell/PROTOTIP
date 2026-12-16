@@ -165,8 +165,8 @@ async function searchCommonsImages(query) {
   const headers={"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search; public Wikimedia API)"};
   const collected=[];
   const add=(url,thumb,title,source)=>{
-    if(!/^https:\\/\\//i.test(url)||!/^https:\\/\\//i.test(thumb))return;
-    if(!/\\.(jpe?g|png|webp)(?:[?#]|$)/i.test(thumb))return;
+    if(!/^https:\/\//i.test(url)||!/^https:\/\//i.test(thumb))return;
+    if(!/\.(jpe?g|png|webp)(?:[?#]|$)/i.test(thumb))return;
     if(collected.some(x=>x.url===url||x.thumbUrl===thumb))return;
     collected.push({url,thumbUrl:thumb,title:String(title||"Фото").replace(/^(?:File|Image):/i,"").slice(0,120),source});
   };
