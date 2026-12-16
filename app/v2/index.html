@@ -533,7 +533,7 @@ button,input,textarea,select{font-family:var(--font-ui)!important}
 .modebar select{min-height:35px;padding:6px 10px;border:1px solid #e2e3e6!important;border-radius:9px;background:#fff!important;color:#515660!important;font-size:11px}
 .mode-tools{display:flex;gap:7px}
 #musicMode{border:1px solid #e0e2e5!important;border-radius:10px;background:#fff!important;color:#363b44!important;padding:8px 12px;font-size:11px;font-weight:650}
-#imageMode,#gameMode{display:none!important}
+#gameMode{display:none!important}
 .quota-note{margin-left:auto;color:#9297a0!important;font-size:10px}
 .composer{width:min(100%,1120px);min-height:68px;box-sizing:border-box;margin:0 auto;padding:10px 11px 10px 17px!important;gap:10px;border:1px solid #dcdfe3!important;border-radius:20px!important;background:#fff!important;box-shadow:0 5px 22px rgba(20,24,35,.055)!important;transition:border-color .16s,box-shadow .16s}
 .composer:focus-within{border-color:#b8bec8!important;box-shadow:0 0 0 3px rgba(80,90,120,.07),0 6px 24px rgba(20,24,35,.055)!important}
@@ -802,11 +802,26 @@ async function send(){
  try{
   if(videoMode){
    const item=chat.messages[chat.messages.length-1];
-   item.content="Подготовил твой запрос. Бесплатная генерация откроется на сайте HiAPI, а не внутри PROTOTIP.";
-   item.videoExternalUrl="https://www.hiapi.ai/en/tools/free-ai-video-generator";
-   item.videoPrompt=text;
-   item.videoModel="Grok Imagine · HiAPI (внешний генератор)";
+   item.content="Отправил описание в видеогенератор PROTOTIP. Создаю ролик…";
    persist();render();
+   const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-video",prompt:text,duration:5,aspect_ratio:"16:9"})});
+   const data=await res.json();
+   if(data.userQuota){item.userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}
+   if(!res.ok)throw new Error(data.detail||data.error||"Не удалось запустить генерацию видео");
+   if(!data.videoId)throw new Error("Сервер не вернул идентификатор видео.");
+   item.content="Видео создаётся на сервере PROTOTIP. Это может занять несколько минут…";persist();render();
+   let completed=null;
+   for(let attempt=0;attempt<120;attempt++){
+    await new Promise((resolve,reject)=>{const timer=setTimeout(resolve,5000);activeController.signal.addEventListener("abort",()=>{clearTimeout(timer);reject(new DOMException("Остановлено","AbortError"))},{once:true})});
+    const poll=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"poll-video",videoId:data.videoId})});
+    const status=await poll.json();
+    if(!poll.ok)throw new Error(status.detail||status.error||"Не удалось проверить готовность видео");
+    if(status.status==="completed"&&status.videoUrl){completed=status;break}
+    if(status.status==="failed"||status.status==="error")throw new Error(status.error||"Видеогенератор не смог создать ролик.");
+    item.content="Видео создаётся… Проверка "+(attempt+1)+"/120";persist();
+   }
+   if(!completed)throw new Error("Генерация занимает слишком много времени. Проверь чат позже или повтори запрос.");
+   item.content="Готово! PROTOTIP создал видео:";item.videoUrl=completed.videoUrl;item.videoModel=completed.model||"Agnes AI";persist();render();
   }else if(musicMode){
    const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"search-song",query:text})});
    const data=await res.json();if(!res.ok)throw new Error(data.detail||data.error||"Не удалось найти песню");
