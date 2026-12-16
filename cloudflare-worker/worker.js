@@ -160,8 +160,8 @@ function shouldSearchImages(messages) {
 }
 async function searchCommonsImages(query) {
   const clean=String(query||"").trim().slice(0,160);
-  const variants=[...new Set([clean,clean.replace(/-/g," "),clean.replace(/\\bRolls Royce\\b/i,"Rolls-Royce")])].filter(Boolean);
-  const headers={"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search; contact: support@prototip.app)"};
+  const variants=[...new Set([clean,clean.replace(/-/g," "),clean.replace(/\bRolls Royce\b/i,"Rolls-Royce")])].filter(Boolean);
+  const headers={"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search)"};
   const collected=[];
   for(const term of variants){
     const url="https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:term,gsrnamespace:"6",gsrlimit:"8",prop:"imageinfo",iiprop:"url",iiurlwidth:"1000",format:"json",origin:"*"}).toString();
@@ -170,14 +170,13 @@ async function searchCommonsImages(query) {
     const data=await response.json();
     for(const page of Object.values(data?.query?.pages||{})){
       const info=page?.imageinfo?.[0];const original=String(info?.url||"");const thumb=String(info?.thumburl||original);
-      if(!/^https:\\/\\//i.test(original)||!/^https:\\/\\//i.test(thumb))continue;
-      if(!/\\.(jpe?g|png|webp)(?:[?#]|$)/i.test(thumb))continue;
+      if(!/^https:\/\//i.test(original)||!/^https:\/\//i.test(thumb))continue;
+      if(!/\.(jpe?g|png|webp)(?:[?#]|$)/i.test(thumb))continue;
       if(collected.some(x=>x.url===original))continue;
       collected.push({url:original,thumbUrl:thumb,title:String(page.title||"Фото").replace(/^File:/,"").slice(0,120),source:"Wikimedia Commons"});
       if(collected.length>=4)return collected;
     }
   }
-  // Wikipedia article thumbnails are a second independent source when Commons search has no matching files.
   if(collected.length<4){
     const url="https://en.wikipedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:clean,gsrlimit:"8",prop:"pageimages",piprop:"thumbnail",pithumbsize:"1000",format:"json",origin:"*"}).toString();
     const response=await fetch(url,{headers,signal:AbortSignal.timeout(10000)});
@@ -185,7 +184,7 @@ async function searchCommonsImages(query) {
       const data=await response.json();
       for(const page of Object.values(data?.query?.pages||{})){
         const thumb=String(page?.thumbnail?.source||"");
-        if(!/^https:\\/\\//i.test(thumb)||collected.some(x=>x.thumbUrl===thumb))continue;
+        if(!/^https:\/\//i.test(thumb)||collected.some(x=>x.thumbUrl===thumb))continue;
         collected.push({url:thumb,thumbUrl:thumb,title:String(page.title||"Фото").slice(0,120),source:"Wikipedia"});
         if(collected.length>=4)break;
       }
