@@ -801,9 +801,23 @@ async function send(){
  addMessage("assistant",imageMode?"Создаю изображение…":videoMode?"Генерирую видео…":musicMode?"Ищу песню…":gameMode?"Создаю игру и пишу код…":"Думаю…");
  try{
   if(videoMode){
-   const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-video",prompt:text,aspect_ratio:"16:9",resolution:"360p"})});
-   const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"Не удалось создать видео");
-   if(!data.videoUrl)throw new Error("Модель не вернула ссылку на видео.");const item=chat.messages[chat.messages.length-1];item.content="Видео готово!";item.videoUrl=data.videoUrl;item.videoModel=data.model||"";persist();render();
+   const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-video",prompt:text,aspect_ratio:"16:9",duration:5})});
+   const data=await res.json();if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"Не удалось запустить генерацию видео");
+   if(!data.videoId)throw new Error("Сервис не вернул идентификатор задачи.");
+   const item=chat.messages[chat.messages.length-1];
+   item.content="Видео создаётся… 0%";item.videoProgress=0;persist();render();
+   let ready=null;
+   for(let attempt=0;attempt<100;attempt++){
+    if(activeController?.signal.aborted)throw new DOMException("Остановлено","AbortError");
+    await new Promise((resolve,reject)=>{const timer=setTimeout(resolve,6000);activeController.signal.addEventListener("abort",()=>{clearTimeout(timer);reject(new DOMException("Остановлено","AbortError"));},{once:true});});
+    const poll=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"poll-video",videoId:data.videoId})});
+    const status=await poll.json();if(!poll.ok)throw new Error(status.error||"Не удалось проверить статус видео");
+    if(status.status==="completed"&&status.videoUrl){ready=status;break;}
+    if(status.status==="failed")throw new Error(status.error||"Не удалось создать видео");
+    item.videoProgress=Number(status.progress||Math.min(95,attempt+1));item.content="Видео создаётся… "+item.videoProgress+"%";persist();render();
+   }
+   if(!ready)throw new Error("Генерация занимает слишком много времени. Попробуй проверить позже.");
+   item.content="Видео готово!";item.videoUrl=ready.videoUrl;item.videoModel=ready.model||data.model||"";item.videoProgress=100;if(ready.quota)renderQuota(ready.quota);persist();render();
   }else if(musicMode){
    const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"search-song",query:text})});
    const data=await res.json();if(!res.ok)throw new Error(data.detail||data.error||"Не удалось найти песню");
