@@ -1361,6 +1361,73 @@ button,.chatitem,.message,.bubble{transition:background-color .12s ease,border-c
 }
 </style>
 
+
+<style id="prototip-robot-motion-smooth-v8">
+/* Calm idle motion: slow breathing, tiny head turns, no frantic waving. */
+#protoCompanion .proto-svg{
+  animation:proto-gentle-float 7.5s ease-in-out infinite!important;
+  transform-origin:50% 85%!important;
+  will-change:transform;
+}
+#protoCompanion .head{
+  animation:proto-gentle-head 9s ease-in-out infinite!important;
+}
+#protoCompanion .arm-part,
+#protoCompanion .hand{
+  animation:none!important;
+  transform:none!important;
+}
+#protoCompanion .spring{
+  animation:proto-gentle-breathe 5s ease-in-out infinite!important;
+}
+#protoCompanion .proto-core{
+  animation:proto-gentle-core 4.8s ease-in-out infinite!important;
+}
+#protoCompanion .proto-energy-orbit{
+  animation:proto-orbit-spin 42s linear infinite!important;
+}
+#protoCompanion:before{animation:proto-halo 34s linear infinite!important}
+#protoCompanion:after{animation-duration:48s!important}
+#protoCompanion .proto-sparks circle{animation-duration:5.5s!important}
+#protoCompanion.thinking .proto-svg{
+  animation:proto-think-calm 3.8s ease-in-out infinite!important;
+}
+#protoCompanion.thinking .head{
+  animation:proto-gentle-head 6s ease-in-out infinite!important;
+}
+#protoCompanion.replying .proto-svg{
+  animation:proto-reply-calm 1.8s ease-in-out 1!important;
+}
+#protoCompanion.leaving .proto-svg{
+  animation:proto-leave .8s ease-in-out both!important;
+}
+@keyframes proto-gentle-float{
+  0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}
+  50%{transform:translate3d(0,-3px,0) rotate(.5deg)}
+}
+@keyframes proto-gentle-head{
+  0%,100%{transform:rotate(0deg)}
+  35%{transform:rotate(-2deg)}
+  70%{transform:rotate(1.5deg)}
+}
+@keyframes proto-gentle-breathe{
+  0%,100%{transform:scaleY(1)}
+  50%{transform:scaleY(.985)}
+}
+@keyframes proto-gentle-core{
+  0%,100%{transform:scale(.97);opacity:.82;filter:drop-shadow(0 0 3px #57ead8)}
+  50%{transform:scale(1.035);opacity:1;filter:drop-shadow(0 0 5px #57ead8)}
+}
+@keyframes proto-think-calm{
+  0%,100%{transform:translateY(0) rotate(-.5deg)}
+  50%{transform:translateY(-2px) rotate(.7deg)}
+}
+@keyframes proto-reply-calm{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-4px)}
+}
+</style>
+
 </body>
 <div class="help-overlay" id="prototip-help-center-v1" aria-hidden="true">
  <section class="help-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
