@@ -104,6 +104,37 @@ async function searchAppleMusicTracks(rawQuery){
   tracks.sort((a,b)=>b._score-a._score);
   return tracks.slice(0,25).map(({_score,...track})=>track);
 }
+
+function shouldSearchInternet(messages) {
+  const last=[...(messages||[])].reverse().find(m=>m?.role==="user");
+  let value=last?.content;
+  if(Array.isArray(value))value=value.filter(x=>x?.type==="text").map(x=>x.text||"").join(" ");
+  const text=String(value||"").slice(0,1800);
+  if(!text.trim()||/^(привет|здравствуй|доброе утро|спасибо|пока|как дела)[!.?\s]*$/i.test(text))return null;
+  const social=/youtube|ютуб|тикток|tiktok/i.test(text);
+  const timely=/сейчас|сегодня|вчера|завтра|последн|актуаль|новост|свеж|на данный момент|вышел|вышла|вышло|релиз|дата выхода|сколько стоит|цена сейчас|кто сейчас|текущ(ий|ая|ее|ие)|202[5-9]|гта\s*6|gta\s*6|найди|поищи|проверь в интернете|в интернете|источники|ссылки/i.test(text);
+  const factual=/\?|\b(кто|что|где|когда|сколько|какой|какая|какие|почему|объясни|расскажи)\b/i.test(text);
+  if(!social&&!timely&&!factual)return null;
+  const domains=[];
+  if(/youtube|ютуб/i.test(text))domains.push("youtube.com","youtu.be");
+  if(/тикток|tiktok/i.test(text))domains.push("tiktok.com");
+  return {query:text,includeDomains:domains.length?domains:null};
+}
+async function searchInternet(query,includeDomains) {
+  const body={query,limit:3,sources:["web","news"],scrapeOptions:{formats:["markdown"]}};
+  if(Array.isArray(includeDomains)&&includeDomains.length)body.includeDomains=includeDomains;
+  const headers={"Content-Type":"application/json","Accept":"application/json"};
+  if(env.FIRECRAWL_API_KEY)headers.Authorization="Bearer "+env.FIRECRAWL_API_KEY;
+  const response=await fetch("https://api.firecrawl.dev/v2/search",{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
+  const raw=await response.text();let payload={};
+  try{payload=raw?JSON.parse(raw):{}}catch(_){throw new Error("Поиск вернул некорректный ответ")}
+  if(!response.ok||payload.success===false)throw new Error("Поиск: HTTP "+response.status+" "+String(payload.error||payload.message||"").slice(0,140));
+  const data=payload.data||{};
+  const rows=[...(Array.isArray(data.web)?data.web:[]),...(Array.isArray(data.news)?data.news:[]),...(Array.isArray(data)?data:[])];
+  const seen=new Set();
+  return rows.filter(x=>{const url=String(x?.url||"");if(!/^https:\/\//i.test(url)||seen.has(url))return false;seen.add(url);return true;}).slice(0,6).map(x=>({title:String(x.title||x.metadata?.title||"Источник").slice(0,180),url:String(x.url).slice(0,700),description:String(x.description||x.snippet||"").slice(0,700),content:String(x.markdown||x.content||"").slice(0,4200)}));
+}
+
 export default {
   async fetch(request, env) {
     const headers = {
@@ -157,21 +188,27 @@ export default {
         const requests = Number(row?.requests || 0);
         const metered = used > 0;
         let userQuota = null;
+        let userQuotaBreakdown = [];
         const authHeader = request.headers.get("Authorization") || "";
         const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-        if (accessToken) {
-          const authResponse = await fetch("https://jbwwirvicrigqxacyqww.supabase.co/auth/v1/user", {headers:{"apikey":"sb_publishable_-fJseg0faIDbDBM74rZUnA_sdCIIViM","Authorization":"Bearer "+accessToken},signal:AbortSignal.timeout(10000)});
-          if (authResponse.ok) {
-            const authUser = await authResponse.json();
-            if (authUser?.id) {
-              const userDay = new Date().toISOString().slice(0,10);
-              const userRow = await env.USAGE_DB.prepare("SELECT requests FROM user_daily_limits WHERE user_id=? AND day=?").bind(authUser.id,userDay).first();
-              const userUsed = Number(userRow?.requests || 0);
-              userQuota = {limit:50,used:userUsed,remaining:Math.max(0,50-userUsed),day:userDay};
-            }
-          }
+        let quotaIdentity = "";
+        if(accessToken){
+          const authResponse=await fetch("https://jbwwirvicrigqxacyqww.supabase.co/auth/v1/user",{headers:{"apikey":"sb_publishable_-fJseg0faIDbDBM74rZUnA_sdCIIVi","Authorization":"Bearer "+accessToken},signal:AbortSignal.timeout(10000)});
+          if(authResponse.ok){const authUser=await authResponse.json();if(authUser?.id)quotaIdentity=authUser.id;}
         }
-        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests,metered,remainingEstimate:null,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota",userQuota}), {headers});
+        if(!quotaIdentity){
+          const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+          const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ip));
+          quotaIdentity="guest_"+Array.from(new Uint8Array(digest).slice(0,16),b=>b.toString(16).padStart(2,"0")).join("");
+        }
+        const userDay=new Date().toISOString().slice(0,10);
+        await env.USAGE_DB.prepare("CREATE TABLE IF NOT EXISTS user_action_limits(user_id TEXT NOT NULL,day TEXT NOT NULL,action TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day,action))").run();
+        const userRows=await env.USAGE_DB.prepare("SELECT action,requests FROM user_action_limits WHERE user_id=? AND day=?").bind(quotaIdentity,userDay).all();
+        const usage=Object.fromEntries((userRows.results||[]).map(row=>[row.action,Number(row.requests||0)]));
+        const limits={chat:100,"search-song":50,"generate-image":5,"generate-video":2};
+        userQuota={limit:100,used:usage.chat||0,remaining:Math.max(0,100-(usage.chat||0)),day:userDay};
+        userQuotaBreakdown=Object.entries(limits).map(([action,limit])=>({action,limit,used:usage[action]||0,remaining:Math.max(0,limit-(usage[action]||0))}));
+        return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests,metered,remainingEstimate:null,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota",userQuota,userQuotaBreakdown}), {headers});
       }
       if (request.method !== "POST") return new Response(JSON.stringify({error:"POST only"}), {status:405,headers});
       const authHeader = request.headers.get("Authorization") || "";
@@ -193,16 +230,26 @@ export default {
         quotaIdentity = "guest_" + Array.from(new Uint8Array(digest).slice(0,16), b => b.toString(16).padStart(2,"0")).join("");
       }
       const input = await request.json();
-      const userDay = new Date().toISOString().slice(0,10);
-      let userQuota = null;
-      try {
-        const reservation = await env.USAGE_DB.prepare("INSERT INTO user_daily_limits(user_id,day,requests,updated_at) VALUES(?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP WHERE requests<50 RETURNING requests").bind(quotaIdentity,userDay).first();
-        if (!reservation) return new Response(JSON.stringify({error:"Ты использовал все 50 запросов на сегодня. Лимит обновится в 00:00 UTC.",code:"USER_DAILY_LIMIT",limit:50,userQuota:{limit:50,used:50,remaining:0,day:userDay}}), {status:429,headers});
-        userQuota = {limit:50,used:Number(reservation.requests||0),remaining:Math.max(0,50-Number(reservation.requests||0)),day:userDay};
-      } catch (quotaError) {
-        if (input.action !== "search-song") throw quotaError;
-        console.error("[PROTOTIP] usage tracking unavailable", String(quotaError?.message || quotaError).slice(0,180));
+      const userDay=new Date().toISOString().slice(0,10);
+      const quotaAction=["search-song","generate-image","generate-video"].includes(input.action)?input.action:"chat";
+      const quotaLimit={"chat":100,"search-song":50,"generate-image":5,"generate-video":2}[quotaAction];
+      let userQuota=null;
+      try{
+        await env.USAGE_DB.prepare("CREATE TABLE IF NOT EXISTS user_action_limits(user_id TEXT NOT NULL,day TEXT NOT NULL,action TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day,action))").run();
+        const reservation=await env.USAGE_DB.prepare("INSERT INTO user_action_limits(user_id,day,action,requests,updated_at) VALUES(?,?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,day,action) DO UPDATE SET requests=requests+1,updated_at=CURRENT_TIMESTAMP WHERE requests<? RETURNING requests").bind(quotaIdentity,userDay,quotaAction,quotaLimit).first();
+        if(!reservation)return new Response(JSON.stringify({error:"Дневной лимит этого режима исчерпан. Он обновится в 00:00 UTC.",code:"USER_DAILY_LIMIT",limit:quotaLimit,userQuota:{action:quotaAction,limit:quotaLimit,used:quotaLimit,remaining:0,day:userDay}}),{status:429,headers});
+        userQuota={action:quotaAction,limit:quotaLimit,used:Number(reservation.requests||0),remaining:Math.max(0,quotaLimit-Number(reservation.requests||0)),day:userDay};
+      }catch(quotaError){
+        if(input.action!=="search-song")throw quotaError;
+        console.error("[PROTOTIP] usage tracking unavailable",String(quotaError?.message||quotaError).slice(0,180));
       }
+      const releaseQuota=async()=>{
+        if(!userQuota)return;
+        try{
+          await env.USAGE_DB.prepare("UPDATE user_action_limits SET requests=MAX(0,requests-1),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND day=? AND action=?").bind(quotaIdentity,userDay,quotaAction).run();
+          userQuota={...userQuota,used:Math.max(0,userQuota.used-1),remaining:Math.min(quotaLimit,userQuota.remaining+1)};
+        }catch(error){console.warn("[PROTOTIP] quota refund failed",String(error?.message||error).slice(0,120));}
+      };
       if (input.action === "search-song") {
         const rawQuery = typeof input.query === "string" ? input.query.trim().slice(0,180) : "";
         const query = cleanMusicQuery(rawQuery) || rawQuery;
@@ -259,6 +306,7 @@ export default {
         }
 
         if (!results.length) {
+          await releaseQuota();
           console.error("[PROTOTIP] music catalogs failed", musicErrors);
           return new Response(JSON.stringify({
             error:"Не удалось найти доступные превью. Попробуй другое название или исполнителя.",
@@ -290,6 +338,7 @@ export default {
           const quota = {metered:false,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),scope:"Third-party video model; Cloudflare Unified Billing and provider credits may be required."};
           return new Response(JSON.stringify({ok:true,videoUrl:candidate,model:"runwayml/gen-4.5",quota,userQuota}),{headers});
         } catch (error) {
+          await releaseQuota();
           console.error("[PROTOTIP] video generation failed",String(error?.message||error).slice(0,500));
           return new Response(JSON.stringify({error:"Видеомодель не смогла выполнить запрос. Проверь Unified Billing и доступные кредиты Cloudflare.",code:"VIDEO_GENERATION_FAILED"}),{status:503,headers});
         }
@@ -364,6 +413,7 @@ export default {
           }
         }
         if (!imageBase64) {
+          await releaseQuota();
           const quotaExhausted = failures.some(x => /4006|daily free allocation|quota exceeded/i.test(x));
           if (!env.POLLINATIONS_API_KEY) {
             return new Response(JSON.stringify({
@@ -432,7 +482,24 @@ export default {
       const modeSettings = {simple:{max_tokens:160,instruction:"Отвечай кратко: обычно 1–3 предложения. Не добавляй лишних подробностей."},medium:{max_tokens:420,instruction:"Отвечай обычной подробностью: достаточно объяснений, но без лишней воды."},large:{max_tokens:800,instruction:"Отвечай подробно, но не повторяйся. Раскрывай тему и добавляй шаги, если это полезно."}};
       messages.unshift({role:"system",content:modeSettings[mode].instruction});
       if (studioMode === "game") messages.unshift({role:"system",content:"Ты работаешь в режиме PROTOTIP Game Studio. Пользователь хочет получить ИГРУ, а не только советы. Сгенерируй полностью запускаемый самостоятельный HTML5-прототип игры. Ответ на русском: коротко опиши управление, затем выведи ровно один полный HTML-кодовый блок в тройных обратных кавычках с меткой html. Внутри должен быть полноценный HTML-документ с CSS и JavaScript, предпочтительно Canvas 2D; интерфейс адаптируй под телефон и ПК, добавь сенсорное управление, старт/рестарт, понятную цель и игровой цикл. Не используй внешние библиотеки, внешние URL, сетевые запросы, eval или Function. Все ресурсы должны быть встроены в файл. Для слишком большой идеи создай небольшой, но реально играбельный прототип и честно укажи, что это первая версия. Не утверждай, что код запускался или тестировался."});
-      const options = {messages, max_tokens:studioMode === "game" ? 3000 : modeSettings[mode].max_tokens, temperature:0.55, top_p:0.9, repetition_penalty:1.05};
+      let webSearchUsed=false;
+      let webSources=[];
+      const searchPlan=studioMode==="chat"?shouldSearchInternet(messages):null;
+      if(searchPlan){
+        try{
+          const webResults=await searchInternet(searchPlan.query,searchPlan.includeDomains);
+          if(webResults.length){
+            webSources=webResults;
+            const sourceContext=webResults.map((item,index)=>"["+(index+1)+"] "+item.title+"\\nURL: "+item.url+"\\nОписание: "+item.description+"\\nСодержание: "+item.content).join("\\n\\n");
+            messages.unshift({role:"system",content:"ПЕРЕД ОТВЕТОМ ИСПОЛЬЗУЙ СВЕЖИЙ ПОИСК В ИНТЕРНЕТЕ. Проверяй даты публикаций и отличай подтверждённые факты от слухов. Если источники расходятся, укажи это. Не выдумывай факты и не копируй большие фрагменты страниц. Используй ссылки из источников.\\n\\nРЕЗУЛЬТАТЫ ПОИСКА:\\n"+sourceContext});
+            webSearchUsed=true;
+          }else messages.unshift({role:"system",content:"Поиск в интернете запущен, но результатов нет. Не выдавай устаревшие сведения за актуальные; предупреди, что факт не удалось проверить."});
+        }catch(searchError){
+          console.warn("[PROTOTIP] web search unavailable",String(searchError?.message||searchError).slice(0,220));
+          messages.unshift({role:"system",content:"Попытка поиска в интернете не удалась. Не утверждай, что проверил свежие источники. Если вопрос зависит от текущих данных, скажи, что актуальность проверить не удалось."});
+        }
+      }
+      const options = {messages, max_tokens:studioMode === "game" ? 3000 : modeSettings[mode].max_tokens, temperature:0.35, top_p:0.9, repetition_penalty:1.05};
       if (hasImages) options.reasoning_effort = "low";
       let result;
       let providerUsed = "Cloudflare";
@@ -509,15 +576,18 @@ export default {
       if (typeof content !== "string" || !content.trim()) {
         return new Response(JSON.stringify({error:"Empty model response",model,detail:"Model returned no readable text",keys:Object.keys(result||{})}), {status:502,headers});
       }
+      if(webSearchUsed&&webSources.length)content=content.trim()+"\\n\\nИсточники:\\n"+webSources.map(source=>"- ["+source.title+"]("+source.url+")").join("\\n");
       return new Response(JSON.stringify({
         choices:[{message:{role:"assistant",content:content.trim()}}],
         usage: result?.usage ?? result?.result?.usage ?? {},
         mode,
         provider: providerUsed,
+        webSearchUsed,
         userQuota,
         quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP Cloudflare Workers AI only; external provider usage is not included"}
       }), {headers});
     } catch (e) {
+      await releaseQuota();
       const errorMessage = String(e?.message || e);
       if (e?.code === "ALL_PROVIDERS_UNAVAILABLE") {
         return new Response(JSON.stringify({
