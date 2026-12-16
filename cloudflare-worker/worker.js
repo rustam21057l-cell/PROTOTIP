@@ -110,13 +110,11 @@ function shouldSearchInternet(messages) {
   let value=last?.content;
   if(Array.isArray(value))value=value.filter(x=>x?.type==="text").map(x=>x.text||"").join(" ");
   const text=String(value||"").slice(0,1800).trim();
-  if(!text||/^(привет|здравствуй|доброе утро|спасибо|пока|как дела)[!.?\s]*$/i.test(text))return null;
+  if(!text||/^(привет|здравствуй|доброе утро|спасибо|пока|как дела)[!.?\\s]*$/i.test(text))return null;
   const social=/youtube|ютуб|тикток|tiktok/i.test(text);
-  const timely=/сейчас|сегодня|вчера|завтра|последн|актуаль|новост|свеж|на данный момент|вышел|вышла|вышло|релиз|дата выхода|сколько стоит|цена сейчас|кто сейчас|текущ|202[5-9]|гта\s*6|gta\s*6|найди|поищи|проверь в интернете|в интернете|интернет|поиск в сети|источники|ссылки|фото|фотк|картинк|изображен|снимок/i.test(text);
-  // Avoid JavaScript \b for Russian words: it treats Cyrillic letters as non-word characters.
-  const factual=/[?]|(?:^|[\s,])(?:кто|что|где|когда|сколько|какой|какая|какие|почему|объясни|расскажи|найди|проверь|сравни|что такое)(?:[\s,?.!]|$)/i.test(text)
-    ||/(?:расскажи|объясни)\s+(?:мне\s+)?(?:про|о|об)\s+.{2,}/i.test(text);
-  if(!social&&!timely&&!factual)return null;
+  const timely=/сейчас|сегодня|вчера|завтра|последн|актуаль|новост|свеж|на данный момент|вышел|вышла|вышло|релиз|дата выхода|сколько стоит|цена сейчас|кто сейчас|текущ|202[5-9]|гта\\s*6|gta\\s*6/i.test(text);
+  const explicitWeb=/(?:найди|поищи|проверь в интернете|в интернете|поиск в сети|источники|ссылки|по данным сайта|открой сайт)/i.test(text);
+  if(!social&&!timely&&!explicitWeb)return null;
   const domains=[];
   if(/youtube|ютуб/i.test(text))domains.push("youtube.com","youtu.be");
   if(/тикток|tiktok/i.test(text))domains.push("tiktok.com");
