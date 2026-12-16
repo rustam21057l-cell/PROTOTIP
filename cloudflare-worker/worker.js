@@ -358,7 +358,8 @@ export default {
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
         if (!prompt) { await releaseQuota(); return new Response(JSON.stringify({error:"Напиши описание изображения."}), {status:400,headers}); }
-        const videoFrameOnly = input.videoFrameOnly === true;\n        const qualityPrompt = prompt + (videoFrameOnly ? "\\n\\nCreate a single clean cinematic frame, composed for a short landscape video." : "\\n\\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.");
+        const videoFrameOnly = input.videoFrameOnly === true;
+        const qualityPrompt = prompt + (videoFrameOnly ? "\n\nCreate a single clean cinematic frame, composed for a short landscape video." : "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.");
         let imageBase64 = "";
         let imageMime = "image/png";
         let imageModel = "";
@@ -368,8 +369,8 @@ export default {
           const runMultipartModel = async (model, label) => {
             const imageForm = new FormData();
             imageForm.append("prompt", qualityPrompt);
-            imageForm.append("width", "1024");
-            imageForm.append("height", "1024");
+            imageForm.append("width", videoFrameOnly ? "768" : "1024");
+            imageForm.append("height", videoFrameOnly ? "432" : "1024");
             const formResponse = new Response(imageForm);
             const generated = await env.AI.run(model, {
               multipart: { body: formResponse.body, contentType: formResponse.headers.get("content-type") }
@@ -379,7 +380,7 @@ export default {
             imageMime = "image/png";
             imageModel = model;
           };
-          const models = [
+          const models = videoFrameOnly ? [["@cf/black-forest-labs/flux-2-klein-4b", "FLUX.2 Klein 4B (video frame)"]] : [
             ["@cf/black-forest-labs/flux-2-dev", "FLUX.2 dev"],
             ["@cf/black-forest-labs/flux-2-klein-9b", "FLUX.2 Klein 9B"],
             ["@cf/black-forest-labs/flux-2-klein-4b", "FLUX.2 Klein 4B"]
