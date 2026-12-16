@@ -1056,7 +1056,7 @@ export default {
         }
       }
       if (studioMode === "game" && factoryQa?.status === "issues" && env.GROQ_API_KEY) {
-        const brokenHtml = content.match(/```(?:html)?\\s*([\\s\\S]*?)```/i);
+        const brokenHtml = content.match(/```(?:html)?\s*([\s\S]*?)```/i);
         if (brokenHtml) {
           try {
             const repairResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -1076,8 +1076,8 @@ export default {
             const repairRaw=await repairResponse.text();
             let repairPayload={};try{repairPayload=repairRaw?JSON.parse(repairRaw):{}}catch(_){}
             const repairedText=String(repairPayload?.choices?.[0]?.message?.content||"").trim();
-            const repairedHtml=repairedText.replace(/^```(?:html)?\\s*/i,"").replace(/\\s*```$/,"").trim();
-            if(repairResponse.ok && /<html[\\s>]/i.test(repairedHtml) && /<body[\\s>]/i.test(repairedHtml) && repairedHtml.length>500 && repairedHtml.length<120000) {
+            const repairedHtml=repairedText.replace(/^```(?:html)?\s*/i,"").replace(/\s*```$/,"").trim();
+            if(repairResponse.ok && /<html[\s>]/i.test(repairedHtml) && /<body[\s>]/i.test(repairedHtml) && repairedHtml.length>500 && repairedHtml.length<120000) {
               content=content.replace(brokenHtml[0],"```html\n"+repairedHtml+"\n```");
               factoryQa={status:"repaired",summary:"ИИ внёс автоматические исправления по замечаниям статической проверки. Повторный запуск игры всё ещё нужен.",checks:factoryQa.checks,autoFix:"applied"};
             } else {
