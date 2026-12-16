@@ -801,7 +801,7 @@ export default {
             combined.code = "VISION_MODELS_UNAVAILABLE";
             throw combined;
           }
-        } else {
+        } else if (providerUsed !== "Cloudflare Llama fallback") {
         const providers = [
           {name:"SambaNova", key:env.SAMBANOVA_API_KEY, url:"https://api.sambanova.ai/v1/chat/completions", model:"GLM-5.3", extra:{}},
           {name:"Groq", key:env.GROQ_API_KEY, url:"https://api.groq.com/openai/v1/chat/completions", model:"openai/gpt-oss-20b", extra:{}}
