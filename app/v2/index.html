@@ -804,7 +804,7 @@ async function send(){
    const item=chat.messages[chat.messages.length-1];
    item.content="Создаю кадр для видео…";
    persist();render();
-   const imageRes=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-image",prompt:text+"\nCreate one cinematic still frame for a short animated video. Wide 16:9 composition, clear subject, strong depth, no text or captions."})});
+   const imageRes=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({action:"generate-image",videoFrameOnly:true,prompt:text+"\nCreate one cinematic still frame for a short animated video. Wide 16:9 composition, clear subject, strong depth, no text or captions."})});
    const imageResult=await imageRes.json();
    if(imageResult.userQuota)renderQuota({userQuota:imageResult.userQuota});
    if(!imageRes.ok||!imageResult.imageData)throw new Error(imageResult.error||"Не удалось создать кадр для видео.");
