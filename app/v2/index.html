@@ -792,7 +792,7 @@ async function send(){
  if(imageMode&&!text){alert("Напиши, какую картинку создать.");return}
  if(videoMode&&!text){alert("Опиши видео, которое нужно создать.");return}
  if(!text&&attachment)text="Проанализируй прикреплённый файл.";
- const gameIntent=!imageMode&&!musicMode&&/(создай|сделай|напиши|сгенерируй|построй|разработай).{0,40}(игр|game)|(игр|game).{0,40}(создай|сделай|напиши|сгенерируй|код)/i.test(text);
+ const gameIntent=!imageMode&&!musicMode&&!videoMode&&/(создай|сделай|напиши|сгенерируй|построй|разработай).{0,40}(игр|game)|(игр|game).{0,40}(создай|сделай|напиши|сгенерируй|код)/i.test(text);
  const gameMode=gameIntent&&!imageMode||$("gameMode")?.dataset.active==="1";
  if(gameIntent&&!imageMode){setMode("imageMode",false);setMode("gameMode",true,"Опиши игру, которую нужно создать…")}
  const file=attachment;attachment=null;$("file").value="";document.querySelector(".filelabel").textContent="＋";document.querySelector(".filelabel").title="Прикрепить фото или текстовый файл";$("input").value="";resize();
