@@ -217,7 +217,10 @@ async function searchInternet(query,includeDomains) {
     catch(error){googleError=String(error?.message||error).slice(0,180);}
   }
   if(!env.FIRECRAWL_API_KEY){
-    const fallback=await searchDuckDuckGo(query);
+    const targetedQuery=Array.isArray(includeDomains)&&includeDomains.length
+      ? String(query||"")+" "+includeDomains.map(domain=>"site:"+domain).join(" ")
+      : query;
+    const fallback=await searchDuckDuckGo(targetedQuery);
     if(fallback.length)return fallback;
     if(googleError)throw new Error(googleError+"; резервный поиск не вернул результатов");
     return fallback;
