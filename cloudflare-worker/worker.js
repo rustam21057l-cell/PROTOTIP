@@ -160,34 +160,55 @@ function shouldSearchImages(messages) {
 }
 async function searchCommonsImages(query) {
   const clean=String(query||"").trim().slice(0,160);
-  const variants=[...new Set([clean,clean.replace(/-/g," "),clean.replace(/\bRolls Royce\b/i,"Rolls-Royce")])].filter(Boolean);
-  const headers={"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search)"};
+  const expanded=clean.replace(/рол{1,2}с[- ]?(?:ройс|roys?)а?/ig,"Rolls-Royce").replace(/rolls?[- ]?royce/ig,"Rolls-Royce");
+  const variants=[...new Set([expanded,/rolls-royce/i.test(expanded)?"Rolls-Royce car":expanded+" photo",/rolls-royce/i.test(expanded)?"Rolls-Royce automobile":expanded])].filter(Boolean).slice(0,3);
+  const headers={"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search; public Wikimedia API)"};
   const collected=[];
+  const add=(url,thumb,title,source)=>{
+    if(!/^https:\\/\\//i.test(url)||!/^https:\\/\\//i.test(thumb))return;
+    if(!/\\.(jpe?g|png|webp)(?:[?#]|$)/i.test(thumb))return;
+    if(collected.some(x=>x.url===url||x.thumbUrl===thumb))return;
+    collected.push({url,thumbUrl:thumb,title:String(title||"Фото").replace(/^(?:File|Image):/i,"").slice(0,120),source});
+  };
   for(const term of variants){
-    const url="https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:term,gsrnamespace:"6",gsrlimit:"8",prop:"imageinfo",iiprop:"url",iiurlwidth:"1000",format:"json",origin:"*"}).toString();
-    const response=await fetch(url,{headers,signal:AbortSignal.timeout(12000)});
-    if(!response.ok)continue;
-    const data=await response.json();
-    for(const page of Object.values(data?.query?.pages||{})){
-      const info=page?.imageinfo?.[0];const original=String(info?.url||"");const thumb=String(info?.thumburl||original);
-      if(!/^https:\/\//i.test(original)||!/^https:\/\//i.test(thumb))continue;
-      if(!/\.(jpe?g|png|webp)(?:[?#]|$)/i.test(thumb))continue;
-      if(collected.some(x=>x.url===original))continue;
-      collected.push({url:original,thumbUrl:thumb,title:String(page.title||"Фото").replace(/^File:/,"").slice(0,120),source:"Wikimedia Commons"});
-      if(collected.length>=4)return collected;
+    try{
+      const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:"filetype:bitmap "+term,gsrnamespace:"6",gsrlimit:"12",prop:"imageinfo",iiprop:"url",iiurlwidth:"1000",format:"json",origin:"*"});
+      const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{headers,signal:AbortSignal.timeout(9000)});
+      if(response.ok){
+        const data=await response.json();
+        for(const page of Object.values(data?.query?.pages||{})){
+          const info=page?.imageinfo?.[0];const original=String(info?.url||"");const thumb=String(info?.thumburl||original);
+          add(original,thumb,page?.title,"Wikimedia Commons");
+          if(collected.length>=4)return collected;
+        }
+      }
+    }catch(error){console.warn("[PROTOTIP] Commons API variant failed",String(error?.message||error).slice(0,100));}
+  }
+  if(collected.length<4){
+    for(const term of variants.slice(0,2)){
+      try{
+        const response=await fetch("https://commons.wikimedia.org/w/rest.php/v1/search/page?"+new URLSearchParams({q:term,limit:"12"}).toString(),{headers,signal:AbortSignal.timeout(9000)});
+        if(!response.ok)continue;
+        const data=await response.json();
+        for(const page of data?.pages||[]){
+          const thumb=String(page?.thumbnail?.url||"");add(thumb,thumb,page?.title,"Wikimedia Commons");
+          if(collected.length>=4)return collected;
+        }
+      }catch(error){console.warn("[PROTOTIP] Commons REST search failed",String(error?.message||error).slice(0,100));}
     }
   }
   if(collected.length<4){
-    const url="https://en.wikipedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:clean,gsrlimit:"8",prop:"pageimages",piprop:"thumbnail",pithumbsize:"1000",format:"json",origin:"*"}).toString();
-    const response=await fetch(url,{headers,signal:AbortSignal.timeout(10000)});
-    if(response.ok){
-      const data=await response.json();
-      for(const page of Object.values(data?.query?.pages||{})){
-        const thumb=String(page?.thumbnail?.source||"");
-        if(!/^https:\/\//i.test(thumb)||collected.some(x=>x.thumbUrl===thumb))continue;
-        collected.push({url:thumb,thumbUrl:thumb,title:String(page.title||"Фото").slice(0,120),source:"Wikipedia"});
-        if(collected.length>=4)break;
-      }
+    for(const term of variants.slice(0,2)){
+      try{
+        const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:term,gsrlimit:"10",prop:"pageimages",piprop:"thumbnail",pithumbsize:"1000",format:"json",origin:"*"});
+        const response=await fetch("https://en.wikipedia.org/w/api.php?"+params.toString(),{headers,signal:AbortSignal.timeout(9000)});
+        if(!response.ok)continue;
+        const data=await response.json();
+        for(const page of Object.values(data?.query?.pages||{})){
+          const thumb=String(page?.thumbnail?.source||"");add(thumb,thumb,page?.title,"Wikipedia");
+          if(collected.length>=4)return collected;
+        }
+      }catch(error){console.warn("[PROTOTIP] Wikipedia image fallback failed",String(error?.message||error).slice(0,100));}
     }
   }
   return collected.slice(0,4);
@@ -668,6 +689,20 @@ export default {
         messages.unshift({role:"system",content:webImages.length
           ?"Для запроса пользователя найдены реальные изображения из интернета. Они будут показаны под ответом. Кратко представь фотографии. Не утверждай, что изображения не можешь показывать."
           :"Пользователь просит прислать фотографию. Поиск изображений был выполнен, но источник не вернул подходящих файлов. Не говори про отсутствие фото в базе данных или невозможность показывать изображения. Честно сообщи, что поиск сейчас не вернул фотографий."});
+      }
+      // Return image-search results directly. A chat model must not override this action.
+      if(imageQuery){
+        const imageAnswer=webImages.length
+          ?"Нашёл фотографии по запросу «"+imageQuery+"»."
+          :"Не удалось получить фотографии по запросу «"+imageQuery+"» из открытых источников. Попробуй уточнить модель или название.";
+        return new Response(JSON.stringify({
+          choices:[{message:{role:"assistant",content:imageAnswer}}],
+          webImages,
+          webImageError,
+          webSearchUsed:false,
+          provider:"PROTOTIP Image Search",
+          userQuota
+        }),{headers});
       }
       if(searchPlan){
         try{
