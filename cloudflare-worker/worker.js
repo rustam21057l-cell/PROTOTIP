@@ -112,7 +112,7 @@ function shouldSearchInternet(messages) {
   const text=String(value||"").slice(0,1800);
   if(!text.trim()||/^(привет|здравствуй|доброе утро|спасибо|пока|как дела)[!.?\s]*$/i.test(text))return null;
   const social=/youtube|ютуб|тикток|tiktok/i.test(text);
-  const timely=/сейчас|сегодня|вчера|завтра|последн|актуаль|новост|свеж|на данный момент|вышел|вышла|вышло|релиз|дата выхода|сколько стоит|цена сейчас|кто сейчас|текущ(ий|ая|ее|ие)|202[5-9]|гта\s*6|gta\s*6|найди|поищи|проверь в интернете|в интернете|источники|ссылки/i.test(text);
+  const timely=/сейчас|сегодня|вчера|завтра|последн|актуаль|новост|свеж|на данный момент|вышел|вышла|вышло|релиз|дата выхода|сколько стоит|цена сейчас|кто сейчас|текущ(ий|ая|ее|ие)|202[5-9]|гта\s*6|gta\s*6|найди|поищи|проверь в интернете|в интернете|интернет|поиск в сети|источники|ссылки/i.test(text);
   const factual=/\?|\b(кто|что|где|когда|сколько|какой|какая|какие|почему|объясни|расскажи)\b/i.test(text);
   if(!social&&!timely&&!factual)return null;
   const domains=[];
@@ -123,42 +123,47 @@ function shouldSearchInternet(messages) {
 function cleanSearchText(value) {
   return String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/\s+/g," ").trim();
 }
-async function searchInternet(query,includeDomains) {
-  const body={query,limit:5,sources:["web","news"],scrapeOptions:{formats:["markdown"]}};
-  if(Array.isArray(includeDomains)&&includeDomains.length)body.includeDomains=includeDomains;
-  if(env.FIRECRAWL_API_KEY){
-    try{
-      const response=await fetch("https://api.firecrawl.dev/v2/search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+env.FIRECRAWL_API_KEY},body:JSON.stringify(body),signal:AbortSignal.timeout(18000)});
-      const raw=await response.text();let payload={};
-      try{payload=raw?JSON.parse(raw):{}}catch(_){payload={}}
-      if(response.ok&&payload.success!==false){
-        const data=payload.data||{};
-        const rows=[...(Array.isArray(data.web)?data.web:[]),...(Array.isArray(data.news)?data.news:[]),...(Array.isArray(data)?data:[])];
-        const seen=new Set();
-        const results=rows.filter(x=>{const url=String(x?.url||"");if(!/^https:\/\//i.test(url)||seen.has(url))return false;seen.add(url);return true;}).slice(0,6).map(x=>({title:String(x.title||x.metadata?.title||"Источник").slice(0,180),url:String(x.url).slice(0,700),description:String(x.description||x.snippet||"").slice(0,700),content:String(x.markdown||x.content||"").slice(0,4200)}));
-        if(results.length)return results;
-      }
-    }catch(error){console.warn("[PROTOTIP] Firecrawl search fallback",String(error?.message||error).slice(0,160))}
-  }
+function decodeSearchText(value) {
+  return String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g," ").trim();
+}
+async function searchDuckDuckGo(query) {
   const url="https://html.duckduckgo.com/html/?q="+encodeURIComponent(query);
-  const response=await fetch(url,{headers:{"Accept":"text/html","User-Agent":"Mozilla/5.0 (compatible; PROTOTIP/1.0)"},signal:AbortSignal.timeout(15000)});
+  const response=await fetch(url,{headers:{"Accept":"text/html","User-Agent":"Mozilla/5.0 (compatible; PROTOTIP/1.0)"},signal:AbortSignal.timeout(18000)});
   if(!response.ok)throw new Error("Резервный поиск: HTTP "+response.status);
   const html=await response.text();
-  const results=[];const seen=new Set();
-  const blocks=html.match(/<div class="result[^"]*"[\s\S]*?<\/div>\s*<\/div>/gi)||[];
-  for(const block of blocks){
-    const link=block.match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-    if(!link)continue;
-    let target=link[1].replace(/&amp;/g,"&");
-    try{const parsed=new URL(target);const redirected=parsed.searchParams.get("uddg");if(redirected)target=redirected;}catch(_){}
-    if(!/^https:\/\//i.test(target)||seen.has(target))continue;
-    seen.add(target);
-    const snippet=block.match(/<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/a>|<td[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/td>/i);
-    results.push({title:cleanSearchText(link[2]).slice(0,180),url:target.slice(0,700),description:cleanSearchText(snippet?.[1]||snippet?.[2]||"").slice(0,700),content:""});
-    if(results.length>=5)break;
+  const results=[];const re=/<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let match;
+  while((match=re.exec(html))&&results.length<6){
+    let target=match[1].replace(/&amp;/g,"&");
+    try{const parsed=new URL(target,"https://duckduckgo.com");target=parsed.searchParams.get("uddg")||target;}catch(_){}
+    if(!/^https:\/\//i.test(target)||/duckduckgo\.com/i.test(target))continue;
+    const tail=html.slice(re.lastIndex,re.lastIndex+1800);
+    const snippetMatch=tail.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i);
+    results.push({title:decodeSearchText(match[2]).slice(0,180),url:target.slice(0,700),description:decodeSearchText(snippetMatch?.[1]||"").slice(0,700),content:""});
   }
-  if(!results.length)throw new Error("Поиск не вернул результатов");
   return results;
+}
+async function searchInternet(query,includeDomains) {
+  let firecrawlError=null;
+  try {
+    const body={query,limit:3,sources:["web","news"],scrapeOptions:{formats:["markdown"]}};
+    if(Array.isArray(includeDomains)&&includeDomains.length)body.includeDomains=includeDomains;
+    const headers={"Content-Type":"application/json","Accept":"application/json"};
+    if(env.FIRECRAWL_API_KEY)headers.Authorization="Bearer "+env.FIRECRAWL_API_KEY;
+    const response=await fetch("https://api.firecrawl.dev/v2/search",{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(18000)});
+    const raw=await response.text();let payload={};
+    try{payload=raw?JSON.parse(raw):{}}catch(_){throw new Error("Поиск вернул некорректный ответ")}
+    if(!response.ok||payload.success===false)throw new Error("Firecrawl HTTP "+response.status+" "+String(payload.error||payload.message||"").slice(0,120));
+    const data=payload.data||{};
+    const rows=[...(Array.isArray(data.web)?data.web:[]),...(Array.isArray(data.news)?data.news:[]),...(Array.isArray(data)?data:[])];
+    const seen=new Set();
+    const clean=rows.filter(x=>{const url=String(x?.url||"");if(!/^https:\/\//i.test(url)||seen.has(url))return false;seen.add(url);return true;}).slice(0,6).map(x=>({title:String(x.title||x.metadata?.title||"Источник").slice(0,180),url:String(x.url).slice(0,700),description:String(x.description||x.snippet||"").slice(0,700),content:String(x.markdown||x.content||"").slice(0,4200)}));
+    if(clean.length)return clean;
+    firecrawlError="Firecrawl не вернул результатов";
+  } catch(error) { firecrawlError=String(error?.message||error).slice(0,180); }
+  const fallback=await searchDuckDuckGo(query);
+  if(fallback.length)return fallback;
+  throw new Error((firecrawlError||"Основной поиск недоступен")+"; резервный поиск не вернул результатов");
 }
 
 export default {
@@ -536,7 +541,7 @@ export default {
           }else messages.unshift({role:"system",content:"Поиск в интернете запущен, но результатов нет. Не выдавай устаревшие сведения за актуальные; предупреди, что факт не удалось проверить."});
         }catch(searchError){
           console.warn("[PROTOTIP] web search unavailable",String(searchError?.message||searchError).slice(0,220));
-          messages.unshift({role:"system",content:"Попытка поиска в интернете не удалась. Не утверждай, что проверил свежие источники. Если вопрос зависит от текущих данных, скажи, что актуальность проверить не удалось."});
+          messages.unshift({role:"system",content:"Внешний поиск сейчас не вернул результаты. НЕ говори, что у тебя вообще нет доступа к интернету, не используй шаблонные фразы о базе обучения или дате обучения. Кратко скажи только, что именно этот поиск временно не сработал, и не выдавай непроверенные сведения за свежие."});
         }
       }
       const options = {messages, max_tokens:studioMode === "game" ? 3000 : modeSettings[mode].max_tokens, temperature:0.35, top_p:0.9, repetition_penalty:1.05};
