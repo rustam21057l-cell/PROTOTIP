@@ -271,34 +271,28 @@ export default {
       if (input.action === "generate-video") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,1800) : "";
         if (!prompt) return new Response(JSON.stringify({error:"Опиши видео, которое нужно создать."}), {status:400,headers});
-        if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"Генерация видео пока не подключена к этому Worker.",code:"VIDEO_MODEL_UNAVAILABLE"}), {status:503,headers});
-        const aspectRatio = input.aspect_ratio === "9:16" ? "9:16" : "16:9";
-        const resolution = ["360p","720p","1080p"].includes(input.resolution) ? input.resolution : "360p";
-        const models = ["google/gemini-omni-1.2-flash","google/gemini-omni-flash"];
-        const failures = [];
-        let videoUrl = "";
-        let modelUsed = "";
-        for (const model of models) {
-          try {
-            const generated = await env.AI.run(model,{text:prompt,aspect_ratio:aspectRatio,resolution});
-            const candidate = generated?.result?.video || generated?.video || generated?.result?.url || "";
-            if (typeof candidate !== "string" || !candidate.startsWith("https://")) throw new Error("Модель не вернула безопасную HTTPS-ссылку на MP4");
-            videoUrl = candidate;
-            modelUsed = model;
-            break;
-          } catch (error) {
-            failures.push(model + ": " + String(error?.message || error).slice(0,220));
+        if (!env.AI || typeof env.AI.run !== "function") return new Response(JSON.stringify({error:"Генерация видео не подключена к Worker.",code:"VIDEO_MODEL_UNAVAILABLE"}), {status:503,headers});
+        const aspectRatio = input.aspect_ratio === "9:16" ? "720:1280" : "1280:720";
+        const duration = Math.min(10,Math.max(5,Number(input.duration)||5));
+        try {
+          const generated = await env.AI.run("runwayml/gen-4.5",{
+            prompt,
+            duration,
+            ratio:aspectRatio
+          });
+          const candidate = generated?.result?.video || generated?.video || generated?.result?.url || "";
+          if (typeof candidate !== "string" || !candidate.startsWith("https://")) {
+            throw new Error("Видеомодель не вернула ссылку на готовое видео");
           }
+          const day = new Date().toISOString().slice(0,10);
+          await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,0,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day).run();
+          const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
+          const quota = {metered:false,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),scope:"Third-party video model; Cloudflare Unified Billing and provider credits may be required."};
+          return new Response(JSON.stringify({ok:true,videoUrl:candidate,model:"runwayml/gen-4.5",quota,userQuota}),{headers});
+        } catch (error) {
+          console.error("[PROTOTIP] video generation failed",String(error?.message||error).slice(0,500));
+          return new Response(JSON.stringify({error:"Видеомодель не смогла выполнить запрос. Проверь Unified Billing и доступные кредиты Cloudflare.",code:"VIDEO_GENERATION_FAILED"}),{status:503,headers});
         }
-        if (!videoUrl) {
-          console.error("[PROTOTIP] video generation failed",failures);
-          return new Response(JSON.stringify({error:"Не удалось создать видео. Проверь доступность видеомодели и лимиты Cloudflare.",code:"VIDEO_GENERATION_FAILED",details:failures}),{status:503,headers});
-        }
-        const day = new Date().toISOString().slice(0,10);
-        await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,0,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day).run();
-        const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
-        const quota = {metered:false,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,scope:"Video generation uses a third-party Cloudflare AI model and may have separate charges."};
-        return new Response(JSON.stringify({ok:true,videoUrl,model:modelUsed,quota,userQuota}),{headers});
       }
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
