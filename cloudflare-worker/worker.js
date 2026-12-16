@@ -163,7 +163,7 @@ function shouldSearchImages(messages) {
     .replace(/^\\s*(?:мне\\s+|про\\s+)/i,"")
     .replace(/[?!.,]+/g," ")
     .replace(/\s+/g," ").trim();
-  query=query.replace(/рол{1,2}с[- ]?(?:ройс|roys?)а?/ig,"Rolls-Royce").replace(/rolls?[- ]?royce/ig,"Rolls-Royce");
+  query=query.replace(/рол{1,2}с[- ]?(?:ройс|roys?)[а-яa-z]?/ig,"Rolls-Royce").replace(/rolls?[- ]?royce/ig,"Rolls-Royce").replace(/рол{1,2}с/ig,"Rolls").replace(/ройс/ig,"Royce");
   return (query||text).slice(0,180);
 }
 async function searchCommonsImages(query) {
