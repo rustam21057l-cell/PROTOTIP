@@ -366,7 +366,7 @@ export default {
           const upstream=await fetch(imageUrl.toString(),{headers:{"Accept":"image/avif,image/webp,image/*"},signal:AbortSignal.timeout(12000)});
           const type=upstream.headers.get("Content-Type")||"";
           if(!upstream.ok||!type.toLowerCase().startsWith("image/"))return new Response("Image unavailable",{status:502,headers:{"Access-Control-Allow-Origin":"*"}});
-          return new Response(upstream.body,{status:200,headers:{"Access-Control-Allow-Origin":"*","Content-Type":type,"Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}});
+          const imageHeaders={"Access-Control-Allow-Origin":"*","Content-Type":type,"Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"};if(requestUrl.searchParams.get("download")==="1"){const ext=type.toLowerCase().includes("png")?"png":type.toLowerCase().includes("webp")?"webp":type.toLowerCase().includes("gif")?"gif":"jpg";imageHeaders["Content-Disposition"]="attachment; filename=\"prototip-photo."+ext+"\"";}return new Response(upstream.body,{status:200,headers:imageHeaders});
         }
         const requestedStream = requestUrl.searchParams.get("music_stream");
         if (requestedStream) {
