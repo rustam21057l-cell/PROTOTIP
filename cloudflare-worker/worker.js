@@ -358,7 +358,7 @@ export default {
       if (input.action === "generate-image") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,2048) : "";
         if (!prompt) { await releaseQuota(); return new Response(JSON.stringify({error:"Напиши описание изображения."}), {status:400,headers}); }
-        const qualityPrompt = prompt + "\n\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.";
+        const videoFrameOnly = input.videoFrameOnly === true;\n        const qualityPrompt = prompt + (videoFrameOnly ? "\\n\\nCreate a single clean cinematic frame, composed for a short landscape video." : "\\n\\nImage quality requirements: follow the exact number of subjects requested; clean, anatomically correct forms; each single animal or person must have one head and one face only; no duplicated heads, faces, eyes, ears, paws, legs, or body parts; natural proportions; clear subject separation; no accidental merging of subjects.");
         let imageBase64 = "";
         let imageMime = "image/png";
         let imageModel = "";
@@ -397,7 +397,7 @@ export default {
         }
         // External fallback. The secret must be configured in Cloudflare Worker settings;
         // it is never sent to the browser or stored in the repository.
-        if (!imageBase64 && env.POLLINATIONS_API_KEY) {
+        if (!imageBase64 && env.POLLINATIONS_API_KEY && !videoFrameOnly) {
           try {
             const imageUrl = "https://gen.pollinations.ai/image/" + encodeURIComponent(qualityPrompt) +
               "?model=black-forest-labs/flux.1-schnell&width=1024&height=1024&nologo=true";
