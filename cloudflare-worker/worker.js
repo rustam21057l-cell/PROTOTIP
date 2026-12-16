@@ -169,7 +169,8 @@ function shouldSearchImages(messages) {
 async function searchCommonsImages(query) {
   const clean=String(query||"").trim().slice(0,160);
   const expanded=clean.replace(/рол{1,2}с[- ]?(?:ройс|roys?)[а-яa-z]?/ig,"Rolls-Royce").replace(/рол{1,2}с/ig,"Rolls").replace(/ройс/ig,"Royce").replace(/rolls?[- ]?royce/ig,"Rolls-Royce");
-  const variants=[...new Set([expanded,/rolls-royce/i.test(expanded)?"Rolls-Royce car":expanded+" photo",/rolls-royce/i.test(expanded)?"Rolls-Royce automobile":expanded])].filter(Boolean).slice(0,3);
+  const isCar=/rolls-royce/i.test(expanded);
+  const variants=[...new Set(isCar?["Rolls-Royce","Rolls-Royce car","Rolls Royce automobile","Rolls-Royce vehicle"]: [expanded,expanded+" photo",expanded+" image"])].filter(Boolean).slice(0,4);
   const headers={"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search; public Wikimedia API)"};
   const collected=[];
   const add=(url,thumb,title,source)=>{
@@ -180,7 +181,7 @@ async function searchCommonsImages(query) {
   };
   for(const term of variants){
     try{
-      const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:"filetype:bitmap "+term,gsrnamespace:"6",gsrlimit:"12",prop:"imageinfo",iiprop:"url",iiurlwidth:"1000",format:"json",origin:"*"});
+      const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:term,gsrnamespace:"6",gsrlimit:"20",prop:"imageinfo",iiprop:"url",iiurlwidth:"1000",format:"json",origin:"*"});
       const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{headers,signal:AbortSignal.timeout(9000)});
       if(response.ok){
         const data=await response.json();
@@ -193,7 +194,7 @@ async function searchCommonsImages(query) {
     }catch(error){console.warn("[PROTOTIP] Commons API variant failed",String(error?.message||error).slice(0,100));}
   }
   if(collected.length<4){
-    for(const term of variants.slice(0,2)){
+    for(const term of variants.slice(0,3)){
       try{
         const response=await fetch("https://commons.wikimedia.org/w/rest.php/v1/search/page?"+new URLSearchParams({q:term,limit:"12"}).toString(),{headers,signal:AbortSignal.timeout(9000)});
         if(!response.ok)continue;
@@ -208,7 +209,7 @@ async function searchCommonsImages(query) {
   if(collected.length<4){
     for(const term of variants.slice(0,2)){
       try{
-        const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:term,gsrlimit:"10",prop:"pageimages",piprop:"thumbnail",pithumbsize:"1000",format:"json",origin:"*"});
+        const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:term,gsrlimit:"20",prop:"pageimages",piprop:"thumbnail",pithumbsize:"1000",format:"json",origin:"*"});
         const response=await fetch("https://en.wikipedia.org/w/api.php?"+params.toString(),{headers,signal:AbortSignal.timeout(9000)});
         if(!response.ok)continue;
         const data=await response.json();
