@@ -154,8 +154,8 @@ function shouldSearchImages(messages) {
   const hasPhotoWord=/фото|фотк|картинк|изображен|снимок/i.test(text);
   const asksToShow=/(?:пришли(?:те)?|скинь(?:те)?|покажи(?:те)?|найди(?:те)?|подбери(?:те)?|отправь(?:те)?|дай(?:те)?)/i.test(text)
     ||/можешь.{0,40}(?:прислать|показать|найти|скинуть|отправить|фото|картинк|изображен)/i.test(text);
-  const directPhotoPrompt=/^\s*(?:фото|фотка|фотографии|картинка|изображение)\b/i.test(text);
-  if(!hasPhotoWord||(!asksToShow&&!directPhotoPrompt))return null;
+  const explanatoryQuestion=/^(?:как|почему|зачем|что значит|что такое)\b/i.test(text);
+  if(!hasPhotoWord||explanatoryQuestion)return null;
   let query=text
     .replace(/^\s*(?:пожалуйста[,!\s]*)?(?:можешь\s+(?:мне\s+)?(?:прислать|показать|найти|скинуть|отправить)|пришли(?:те)?|скинь(?:те)?|покажи(?:те)?|найди(?:те)?|подбери(?:те)?|отправь(?:те)?|дай(?:те)?)\s*/i,"")
     .replace(/^\s*(?:мне\s+)?(?:фото|фотка|фотографии|картинка|изображение|снимок)\s*/i,"")
