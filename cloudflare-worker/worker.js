@@ -206,7 +206,7 @@ export default {
         await env.USAGE_DB.prepare("CREATE TABLE IF NOT EXISTS user_action_limits(user_id TEXT NOT NULL,day TEXT NOT NULL,action TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day,action))").run();
         const userRows=await env.USAGE_DB.prepare("SELECT action,requests FROM user_action_limits WHERE user_id=? AND day=?").bind(quotaIdentity,userDay).all();
         const usage=Object.fromEntries((userRows.results||[]).map(row=>[row.action,Number(row.requests||0)]));
-        const limits={chat:100,"search-song":50,"generate-image":10,"generate-video":2};
+        const limits={chat:100,"search-song":50,"generate-image":10,"generate-video":5};
         userQuota={limit:100,used:usage.chat||0,remaining:Math.max(0,100-(usage.chat||0)),day:userDay};
         userQuotaBreakdown=Object.entries(limits).map(([action,limit])=>({action,limit,used:usage[action]||0,remaining:Math.max(0,limit-(usage[action]||0))}));
         return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests,metered,remainingEstimate:null,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota",userQuota,userQuotaBreakdown}), {headers});
@@ -233,7 +233,7 @@ export default {
       const input = await request.json();
       const userDay=new Date().toISOString().slice(0,10);
       const quotaAction=["search-song","generate-image","generate-video"].includes(input.action)?input.action:"chat";
-      const quotaLimit={"chat":100,"search-song":50,"generate-image":10,"generate-video":2}[quotaAction];
+      const quotaLimit={"chat":100,"search-song":50,"generate-image":10,"generate-video":5}[quotaAction];
       let userQuota=null;
       try{
         await env.USAGE_DB.prepare("CREATE TABLE IF NOT EXISTS user_action_limits(user_id TEXT NOT NULL,day TEXT NOT NULL,action TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day,action))").run();
@@ -320,28 +320,60 @@ export default {
       if (input.action === "generate-video") {
         const prompt = typeof input.prompt === "string" ? input.prompt.trim().slice(0,1800) : "";
         if (!prompt) { await releaseQuota(); return new Response(JSON.stringify({error:"Опиши видео, которое нужно создать."}), {status:400,headers}); }
-        if (!env.AI || typeof env.AI.run !== "function") { await releaseQuota(); return new Response(JSON.stringify({error:"Генерация видео не подключена к Worker.",code:"VIDEO_MODEL_UNAVAILABLE"}), {status:503,headers}); }
-        const aspectRatio = input.aspect_ratio === "9:16" ? "720:1280" : "1280:720";
-        const duration = Math.min(10,Math.max(5,Number(input.duration)||5));
+        if (!env.AGNES_API_KEY) {
+          await releaseQuota();
+          return new Response(JSON.stringify({error:"Видеогенератор подготовлен, но ещё не подключён. Владельцу PROTOTIP нужно добавить секрет AGNES_API_KEY в Cloudflare Worker.",code:"AGNES_API_KEY_REQUIRED"}),{status:503,headers});
+        }
         try {
-          const generated = await env.AI.run("runwayml/gen-4.5",{
-            prompt,
-            duration,
-            ratio:aspectRatio
+          const model = "agnes-video-2.5-flash";
+          const seconds = String(Math.min(10,Math.max(5,Number(input.duration)||5)));
+          const aspectRatio = ["16:9","9:16","1:1","4:3","3:4","21:9"].includes(input.aspect_ratio) ? input.aspect_ratio : "16:9";
+          const upstream = await fetch("https://apihub.agnes-ai.com/v1/videos",{
+            method:"POST",
+            headers:{"Authorization":"Bearer "+env.AGNES_API_KEY,"Content-Type":"application/json","Accept":"application/json"},
+            body:JSON.stringify({model,prompt,mode:"text",seconds,size:"720P",aspect_ratio:aspectRatio}),
+            signal:AbortSignal.timeout(30000)
           });
-          const candidate = generated?.result?.video || generated?.video || generated?.result?.url || "";
-          if (typeof candidate !== "string" || !candidate.startsWith("https://")) {
-            throw new Error("Видеомодель не вернула ссылку на готовое видео");
-          }
-          const day = new Date().toISOString().slice(0,10);
-          await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,0,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day).run();
-          const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
-          const quota = {metered:false,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),scope:"Third-party video model; Cloudflare Unified Billing and provider credits may be required."};
-          return new Response(JSON.stringify({ok:true,videoUrl:candidate,model:"runwayml/gen-4.5",quota,userQuota}),{headers});
+          const raw = await upstream.text();
+          let data = {};
+          try { data = raw ? JSON.parse(raw) : {}; } catch (_) { throw new Error("Agnes вернул некорректный ответ"); }
+          if (!upstream.ok) throw new Error("Agnes HTTP "+upstream.status+": "+String(data?.error?.message||data?.message||data?.error||"ошибка провайдера").slice(0,220));
+          const videoId = String(data.video_id||data.id||data.task_id||"");
+          if (!videoId || !/^[A-Za-z0-9_-]{4,180}$/.test(videoId)) throw new Error("Agnes не вернул корректный video_id");
+          return new Response(JSON.stringify({ok:true,pending:true,videoId,model,progress:Number(data.progress||0),userQuota}),{headers});
         } catch (error) {
           await releaseQuota();
-          console.error("[PROTOTIP] video generation failed",String(error?.message||error).slice(0,500));
-          return new Response(JSON.stringify({error:"Видеомодель не смогла выполнить запрос. Проверь Unified Billing и доступные кредиты Cloudflare.",code:"VIDEO_GENERATION_FAILED"}),{status:503,headers});
+          const detail = String(error?.message||error).slice(0,320);
+          console.error("[PROTOTIP] Agnes video create failed",detail);
+          return new Response(JSON.stringify({error:"Не удалось запустить генерацию видео через Agnes AI: "+detail,code:"VIDEO_GENERATION_FAILED"}),{status:503,headers});
+        }
+      }
+      if (input.action === "poll-video") {
+        const videoId = typeof input.videoId === "string" ? input.videoId.trim() : "";
+        const model = "agnes-video-2.5-flash";
+        if (!env.AGNES_API_KEY) return new Response(JSON.stringify({error:"Секрет AGNES_API_KEY ещё не добавлен в Cloudflare Worker.",code:"AGNES_API_KEY_REQUIRED"}),{status:503,headers});
+        if (!videoId || !/^[A-Za-z0-9_-]{4,180}$/.test(videoId)) return new Response(JSON.stringify({error:"Некорректный идентификатор видео."}),{status:400,headers});
+        try {
+          const url = "https://apihub.agnes-ai.com/agnesapi?"+new URLSearchParams({video_id:videoId,model_name:model}).toString();
+          const upstream = await fetch(url,{headers:{"Authorization":"Bearer "+env.AGNES_API_KEY,"Accept":"application/json"},signal:AbortSignal.timeout(20000)});
+          const raw = await upstream.text();
+          let data = {};
+          try { data = raw ? JSON.parse(raw) : {}; } catch (_) { throw new Error("Agnes вернул некорректный статус задачи"); }
+          if (!upstream.ok) throw new Error("Agnes status HTTP "+upstream.status+": "+String(data?.error||data?.message||"ошибка провайдера").slice(0,180));
+          const status = String(data.status||"queued").toLowerCase();
+          const videoUrl = String(data.url||data.video_url||data.videoUrl||data.data?.url||"");
+          if (status === "completed" && /^https:\/\//i.test(videoUrl)) {
+            const day = new Date().toISOString().slice(0,10);
+            await env.USAGE_DB.prepare("INSERT INTO daily_usage(day,neurons,requests,updated_at) VALUES(?,0,1,CURRENT_TIMESTAMP) ON CONFLICT(day) DO UPDATE SET requests=requests+1, updated_at=CURRENT_TIMESTAMP").bind(day).run();
+            const daily = await env.USAGE_DB.prepare("SELECT neurons,requests FROM daily_usage WHERE day=?").bind(day).first();
+            const quota = {metered:false,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),scope:"Agnes AI video generation; provider limits and queue availability apply."};
+            return new Response(JSON.stringify({ok:true,status:"completed",videoUrl,model,quota}),{headers});
+          }
+          if (status === "failed" || status === "error") return new Response(JSON.stringify({ok:false,status:"failed",error:String(data.error||data.message||"Agnes не смог создать видео.").slice(0,260)}),{status:502,headers});
+          return new Response(JSON.stringify({ok:true,status,progress:Number(data.progress||0),model}),{headers});
+        } catch (error) {
+          console.error("[PROTOTIP] Agnes video poll failed",String(error?.message||error).slice(0,320));
+          return new Response(JSON.stringify({error:"Не удалось проверить статус видео: "+String(error?.message||error).slice(0,220),code:"VIDEO_POLL_FAILED"}),{status:503,headers});
         }
       }
       if (input.action === "generate-image") {
