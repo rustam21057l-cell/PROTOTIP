@@ -977,6 +977,44 @@ export default {
         await releaseQuota();
         return new Response(JSON.stringify({error:"Не удалось получить ответ от модели. Попробуй отправить фото ещё раз.",code:"EMPTY_MODEL_RESPONSE",model,detail:"Model returned no readable text"}), {status:502,headers});
       }
+      let factoryAsset = null;
+      if (studioMode === "game") {
+        const htmlMatchForArt = content.match(/```(?:html)?\\s*([\\s\\S]*?)```/i);
+        if (htmlMatchForArt && env.AI && typeof env.AI.run === "function") {
+          try {
+            const lastUserForArt = [...messages].reverse().find(message => message.role === "user");
+            let gameBrief = lastUserForArt?.content;
+            if (Array.isArray(gameBrief)) gameBrief = gameBrief.filter(part => part?.type === "text").map(part => part.text || "").join(" ");
+            gameBrief = String(gameBrief || "мобильная HTML5 игра").trim().slice(0, 700);
+            const artPrompt = "Create one polished 2D game environment concept background asset, landscape composition, no words, no letters, no logos, no UI, no watermark. Visual theme based on this game brief: " + gameBrief + ". Clear readable shapes, cohesive game art direction, suitable as a subtle background layer behind a playable HTML5 game.";
+            const artForm = new FormData();
+            artForm.append("prompt", artPrompt);
+            artForm.append("width", "768");
+            artForm.append("height", "768");
+            const artFormResponse = new Response(artForm);
+            const artResult = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+              multipart: { body: artFormResponse.body, contentType: artFormResponse.headers.get("content-type") }
+            });
+            const artBytes = artResult?.image;
+            if (!artBytes || typeof artBytes !== "string" || artBytes.length > 2600000) throw new Error("FLUX вернул пустое или слишком большое изображение");
+            const dataUri = "data:image/png;base64," + artBytes;
+            const assetStyle = '<style id="prototip-generated-game-art">:root{--prototip-game-art:url("' + dataUri + '")}html,body{background-image:linear-gradient(rgba(5,9,20,.48),rgba(5,9,20,.58)),var(--prototip-game-art);background-size:cover;background-position:center;background-attachment:fixed}canvas{background-image:var(--prototip-game-art);background-size:cover;background-position:center}</style>';
+            const hiddenAsset = '<img id="prototip-game-art-asset" alt="" aria-hidden="true" src="' + dataUri + '" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px">';
+            let integratedHtml = htmlMatchForArt[1];
+            if (/<\\/head>/i.test(integratedHtml)) integratedHtml = integratedHtml.replace(/<\\/head>/i, assetStyle + "</head>");
+            else integratedHtml = assetStyle + integratedHtml;
+            if (/<body[^>]*>/i.test(integratedHtml)) integratedHtml = integratedHtml.replace(/<body[^>]*>/i, match => match + hiddenAsset);
+            else integratedHtml = hiddenAsset + integratedHtml;
+            content = content.replace(htmlMatchForArt[0], "```html\\n" + integratedHtml + "\\n```");
+            factoryAsset = { status: "generated_and_embedded", model: "@cf/black-forest-labs/flux-2-klein-4b", format: "PNG", placement: "CSS background + embedded image element" };
+          } catch (artError) {
+            console.warn("[PROTOTIP Game Factory] FLUX asset generation unavailable", String(artError?.message || artError).slice(0,180));
+            factoryAsset = { status: "unavailable", reason: "FLUX временно не смог создать графику; игра собрана без дополнительного изображения." };
+          }
+        } else if (htmlMatchForArt) {
+          factoryAsset = { status: "unavailable", reason: "Cloudflare AI binding недоступен." };
+        }
+      }
       let factoryQa = null;
       if (studioMode === "game") {
         const htmlMatch = content.match(/```(?:html)?\s*([\s\S]*?)```/i);
