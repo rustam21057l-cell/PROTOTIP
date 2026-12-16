@@ -149,15 +149,15 @@ function shouldSearchImages(messages) {
   let value=last?.content;
   if(Array.isArray(value))value=value.filter(x=>x?.type==="text").map(x=>x.text||"").join(" ");
   const text=String(value||"").trim();
-  if(!/(?:пришли|скинь|покажи|найди|подбери|отправь|дай)\\b.{0,45}\\b(?:фото|фотки|картинк\\w*|изображен\\w*|снимок\\w*)|\\b(?:фото|фотки|картинк\\w*|изображен\\w*)\\b.{0,45}\\b(?:пришли|скинь|покажи|найди|отправь)/i.test(text))return null;
-  return text.replace(/^(?:пожалуйста[,! ]*)?(?:пришли|скинь|покажи|найди|подбери|отправь|дай)\\s+(?:мне\\s+)?/i,"").replace(/^(?:фото|фотки|картинку|изображение)\\s+(?:с|про|о)\\s+/i,"").slice(0,180);
+  if(!/(?:пришли|скинь|покажи|найди|подбери|отправь|дай)\b.{0,45}\b(?:фото|фотки|картинк\w*|изображен\w*|снимок\w*)|\b(?:фото|фотки|картинк\w*|изображен\w*)\b.{0,45}\b(?:пришли|скинь|покажи|найди|отправь)/i.test(text))return null;
+  return text.replace(/^(?:пожалуйста[,! ]*)?(?:пришли|скинь|покажи|найди|подбери|отправь|дай)\s+(?:мне\s+)?/i,"").replace(/^(?:фото|фотки|картинку|изображение)\s+(?:с|про|о)\s+/i,"").slice(0,180);
 }
 async function searchCommonsImages(query) {
   const url="https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:query,gsrnamespace:"6",gsrlimit:"4",prop:"imageinfo",iiprop:"url",iiurlwidth:"900",format:"json",origin:"*"}).toString();
   const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search)"},signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new Error("Wikimedia HTTP "+response.status);
   const data=await response.json();
-  return Object.values(data?.query?.pages||{}).map(page=>{const info=page?.imageinfo?.[0];const url=String(info?.url||"");const thumbUrl=String(info?.thumburl||url);if(!/^https:\\/\\//i.test(url)||!/^https:\\/\\//i.test(thumbUrl))return null;return {url,thumbUrl,title:String(page.title||"Фото").replace(/^File:/,"").slice(0,120),source:"Wikimedia Commons"};}).filter(Boolean).slice(0,4);
+  return Object.values(data?.query?.pages||{}).map(page=>{const info=page?.imageinfo?.[0];const url=String(info?.url||"");const thumbUrl=String(info?.thumburl||url);if(!/^https:\/\//i.test(url)||!/^https:\/\//i.test(thumbUrl))return null;return {url,thumbUrl,title:String(page.title||"Фото").replace(/^File:/,"").slice(0,120),source:"Wikimedia Commons"};}).filter(Boolean).slice(0,4);
 }
 
 async function searchInternet(query,includeDomains) {
