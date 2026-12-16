@@ -1,6 +1,7 @@
 package com.rustam.prototip
 
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.graphics.Color
@@ -8,6 +9,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.view.Gravity
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.inputmethod.InputConnection
 import android.widget.Button
@@ -173,7 +176,7 @@ class SkyKeyboardService : InputMethodService() {
                 val format = AudioFormat.Builder().setSampleRate(sampleRate)
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()
-                val track = AudioTrack(attrs, format, bytes.size, AudioTrack.MODE_STATIC, AudioTrack.AUDIO_SESSION_ID_GENERATE)
+                val track = AudioTrack(attrs, format, bytes.size, AudioTrack.MODE_STATIC, AudioManager.AUDIO_SESSION_ID_GENERATE)
                 track.write(bytes, 0, bytes.size)
                 track.play()
                 Thread.sleep(durationMs.toLong() + 25)
@@ -207,7 +210,7 @@ class SkyKeyboardService : InputMethodService() {
                     if (!prefs.contains("chirp_level") && json.has("defaultChirpLevel")) {
                         chirpLevel = json.optInt("defaultChirpLevel", 2).coerceIn(0, 2)
                     }
-                    runOnUiThread {
+                    Handler(Looper.getMainLooper()).post {
                         if (window?.window?.decorView != null) setInputView(onCreateInputView())
                     }
                 }
