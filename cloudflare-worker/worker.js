@@ -159,11 +159,39 @@ function shouldSearchImages(messages) {
   return (query||text).slice(0,180);
 }
 async function searchCommonsImages(query) {
-  const url="https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:query,gsrnamespace:"6",gsrlimit:"4",prop:"imageinfo",iiprop:"url",iiurlwidth:"900",format:"json",origin:"*"}).toString();
-  const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search)"},signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw new Error("Wikimedia HTTP "+response.status);
-  const data=await response.json();
-  return Object.values(data?.query?.pages||{}).map(page=>{const info=page?.imageinfo?.[0];const url=String(info?.url||"");const thumbUrl=String(info?.thumburl||url);if(!/^https:\/\//i.test(url)||!/^https:\/\//i.test(thumbUrl))return null;return {url,thumbUrl,title:String(page.title||"Фото").replace(/^File:/,"").slice(0,120),source:"Wikimedia Commons"};}).filter(Boolean).slice(0,4);
+  const clean=String(query||"").trim().slice(0,160);
+  const variants=[...new Set([clean,clean.replace(/-/g," "),clean.replace(/\\bRolls Royce\\b/i,"Rolls-Royce")])].filter(Boolean);
+  const headers={"Accept":"application/json","User-Agent":"PROTOTIP/1.0 (image search; contact: support@prototip.app)"};
+  const collected=[];
+  for(const term of variants){
+    const url="https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:term,gsrnamespace:"6",gsrlimit:"8",prop:"imageinfo",iiprop:"url",iiurlwidth:"1000",format:"json",origin:"*"}).toString();
+    const response=await fetch(url,{headers,signal:AbortSignal.timeout(12000)});
+    if(!response.ok)continue;
+    const data=await response.json();
+    for(const page of Object.values(data?.query?.pages||{})){
+      const info=page?.imageinfo?.[0];const original=String(info?.url||"");const thumb=String(info?.thumburl||original);
+      if(!/^https:\\/\\//i.test(original)||!/^https:\\/\\//i.test(thumb))continue;
+      if(!/\\.(jpe?g|png|webp)(?:[?#]|$)/i.test(thumb))continue;
+      if(collected.some(x=>x.url===original))continue;
+      collected.push({url:original,thumbUrl:thumb,title:String(page.title||"Фото").replace(/^File:/,"").slice(0,120),source:"Wikimedia Commons"});
+      if(collected.length>=4)return collected;
+    }
+  }
+  // Wikipedia article thumbnails are a second independent source when Commons search has no matching files.
+  if(collected.length<4){
+    const url="https://en.wikipedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:clean,gsrlimit:"8",prop:"pageimages",piprop:"thumbnail",pithumbsize:"1000",format:"json",origin:"*"}).toString();
+    const response=await fetch(url,{headers,signal:AbortSignal.timeout(10000)});
+    if(response.ok){
+      const data=await response.json();
+      for(const page of Object.values(data?.query?.pages||{})){
+        const thumb=String(page?.thumbnail?.source||"");
+        if(!/^https:\\/\\//i.test(thumb)||collected.some(x=>x.thumbUrl===thumb))continue;
+        collected.push({url:thumb,thumbUrl:thumb,title:String(page.title||"Фото").slice(0,120),source:"Wikipedia"});
+        if(collected.length>=4)break;
+      }
+    }
+  }
+  return collected.slice(0,4);
 }
 
 async function searchInternet(query,includeDomains) {
@@ -589,10 +617,16 @@ export default {
       let webSearchUsed=false;
       let webSources=[];
       let webImages=[];
+      let webImageError="";
       const searchPlan=studioMode==="chat"?shouldSearchInternet(messages):null;
       const imageQuery=studioMode==="chat"?shouldSearchImages(messages):null;
-      if(imageQuery){try{webImages=await searchCommonsImages(imageQuery)}catch(imageError){console.warn("[PROTOTIP] image search unavailable",String(imageError?.message||imageError).slice(0,160));}}
-      if(webImages.length){messages.unshift({role:"system",content:"Ты нашёл фотографии для пользователя. Фотографии будут показаны прямо под ответом. Не говори, что не умеешь отправлять или показывать фото. Кратко представь найденные изображения и укажи, что подписи содержат источник."});}
+      if(imageQuery){
+        try{webImages=await searchCommonsImages(imageQuery);if(!webImages.length)webImageError="Источники изображений не вернули подходящих фотографий";}
+        catch(imageError){webImageError=String(imageError?.message||imageError).slice(0,180);console.warn("[PROTOTIP] image search unavailable",webImageError);}
+        messages.unshift({role:"system",content:webImages.length
+          ?"Для запроса пользователя найдены реальные изображения из интернета. Они будут показаны под ответом. Кратко представь фотографии. Не утверждай, что изображения не можешь показывать."
+          :"Пользователь просит прислать фотографию. Поиск изображений был выполнен, но источник не вернул подходящих файлов. Не говори про отсутствие фото в базе данных или невозможность показывать изображения. Честно сообщи, что поиск сейчас не вернул фотографий."});
+      }
       if(searchPlan){
         try{
           const webResults=await searchInternet(searchPlan.query,searchPlan.includeDomains);
@@ -714,6 +748,7 @@ export default {
         provider: providerUsed,
         webSearchUsed,
         webImages,
+        webImageError,
         userQuota,
         quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP Cloudflare Workers AI only; external provider usage is not included"}
       }), {headers});
