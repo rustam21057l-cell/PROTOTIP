@@ -712,7 +712,7 @@ async function syncCloud(){if(!sb||!cloudUser)return;setAccountStatus("Загр�
 function closeOnboard(markSeen){const modal=$("onboard");if(modal)modal.classList.remove("show");if(markSeen){try{localStorage.setItem("pt_welcome_seen","1")}catch(e){}}}
 function showOnboard(){const modal=$("onboard");if(modal)modal.classList.add("show")}
 async function fetchApi(url,options={},retries=1){let lastError;for(let attempt=0;attempt<=retries;attempt++){try{return await fetch(url,options)}catch(error){lastError=error;if(attempt<retries)await new Promise(resolve=>setTimeout(resolve,450*(attempt+1)))}}throw lastError||new TypeError("Network request failed")}
-async function getAuthHeaders(){return {"Content-Type":"application/json"}}
+async function getAuthHeaders(){const headers={"Content-Type":"application/json"};try{const guestId=localStorage.getItem("pt_guest_id")||crypto.randomUUID().replace(/-/g,"");localStorage.setItem("pt_guest_id",guestId);headers["X-Prototip-Guest-ID"]=guestId;if(sb){const {data}=await sb.auth.getSession();const token=data?.session?.access_token;if(token)headers.Authorization="Bearer "+token}}catch(e){}return headers}
 async function updateAccountUI(){if(!sb){$("accountBtn").textContent="Вход недоступен";$("accountBtn").disabled=true;$("accountTopBtn").textContent="Вход недоступен";$("accountTopBtn").disabled=true;setAccountStatus("Авторизация недоступна. Проверь подключение сервиса входа.");return}const {data,error}=await sb.auth.getSession();if(error){setAccountStatus("Не удалось проверить сессию: "+error.message);return}cloudUser=data.session?.user||null;if(cloudUser){closeOnboard(true);const name=cloudUser.user_metadata?.display_name||cloudUser.user_metadata?.username||cloudUser.user_metadata?.full_name||cloudUser.user_metadata?.name||cloudUser.email||cloudUser.app_metadata?.provider||"Аккаунт";$("accountBtn").textContent="Выйти ("+name+")";$("accountTopBtn").textContent="Выйти";setAccountStatus("Подключаю облачную историю…");await syncCloud()}else{$("accountBtn").textContent="Войти / создать аккаунт";$("accountTopBtn").textContent="Войти";setAccountStatus("Войди, чтобы отправлять сообщения и синхронизировать историю")}}
 let authMode="login",authCaptchaToken="",authWidgetId=null;
 function openAuth(){authMode="login";$("authUsername").value="";$("authPassword").value="";$("authError").textContent="";$("authModal").classList.add("show");setAuthMode("login");renderAuthCaptcha();$("authUsername").focus()}
@@ -848,7 +848,7 @@ async function send(){
    let last={role:"user",content:text};
    if(file){if(file.type.startsWith("image/")){const data=await compressImage(file);chat.messages[chat.messages.length-2].imageData=data;persist();last.content=[{type:"text",text:text},{type:"image_url",image_url:{url:data}}]}else if(file.size<=120000){last.content=text+"\n\nСодержимое файла "+file.name+":\n"+await file.text()}else{last.content=text+"\nФайл слишком большой для обработки."}}
    messages.push(last);
-   const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({messages,mode,studioMode:gameMode?"game":"chat"})});
+   const res=await fetchApi(API,{method:"POST",headers:await getAuthHeaders(),signal:activeController.signal,body:JSON.stringify({messages,mode,studioMode:gameMode?"game":"chat",chatId:current().id})});
    const data=await res.json();if(data.quota)renderQuota(data.quota);if(data.userQuota){chat.messages[chat.messages.length-1].userQuota=data.userQuota;renderQuota({userQuota:data.userQuota});}if(!res.ok)throw new Error(data.detail||data.error||"HTTP "+res.status);
    const answer=data.choices?.[0]?.message?.content||"Не удалось получить ответ.";chat.messages[chat.messages.length-1]={role:"assistant",content:answer,webImages:Array.isArray(data.webImages)?data.webImages.slice(0,4):[]};persist();render();
   }
@@ -1284,6 +1284,25 @@ body{background:radial-gradient(ellipse 60% 38% at 80% -10%,rgba(182,154,239,.12
 .web-image-item img{border-color:var(--line);background:var(--panel2)}
 @media(max-width:720px){.sidebar{backdrop-filter:none;-webkit-backdrop-filter:none}.top:after{font-size:9px;padding:5px 7px}.message{animation:none}}
 @media(max-width:390px){.top:after{display:none}}
+
+
+/* PROTOTIP Signature: quiet luxury, clean hierarchy, low-motion mobile UI */
+:root{--bg:#101113;--panel:#17191c;--panel2:#202226;--text:#f1eee8;--muted:#a6a29a;--line:rgba(221,210,188,.12);--accent:#c6ad80;--accent2:#d8c49d;--glow:transparent}
+body{background:#101113!important;color:var(--text)!important}
+.sidebar,.top,.composer{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.sidebar{background:#151719!important;border-right:1px solid var(--line)!important;box-shadow:none!important}
+.top{background:#101113!important;border-bottom:1px solid var(--line)!important}
+.top:after{background:transparent!important;color:var(--accent)!important;border:1px solid var(--line)!important;letter-spacing:.16em!important}
+.logo,.welcome .biglogo,.avatar,.onboard-logo{background:#26231d!important;color:var(--accent2)!important;box-shadow:none!important;border:1px solid rgba(198,173,128,.28)!important}
+.new,.suggestions button{background:#1a1c1f!important;border:1px solid var(--line)!important;box-shadow:none!important}
+.new:hover,.suggestions button:hover{background:#222428!important;transform:none!important;box-shadow:none!important}
+.chatitem.active{background:#24221e!important;border-color:rgba(198,173,128,.25)!important}
+.bubble{box-shadow:none!important;border-color:var(--line)!important}
+.composer{background:#191b1e!important;border:1px solid var(--line)!important;box-shadow:none!important}
+.composer:focus-within{border-color:rgba(198,173,128,.5)!important;box-shadow:0 0 0 2px rgba(198,173,128,.07)!important}
+.send{background:#b99e70!important;color:#171511!important;box-shadow:none!important}
+button,.chatitem,.message,.bubble{transition:background-color .12s ease,border-color .12s ease!important}
+@media(max-width:720px){.message{animation:none!important}.sidebar{box-shadow:none!important}}
 
 </style>
 </body></html>
