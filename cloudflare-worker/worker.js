@@ -1074,7 +1074,7 @@ export default {
         webImages,
         webImageError,
         userQuota,
-        gameFactory: studioMode === "game" ? {pipeline:"specialist-planning-qa-v2",agents:factoryAgents,codeBuilder:providerUsed,qa:factoryQa} : undefined,
+        gameFactory: studioMode === "game" ? {pipeline:"specialist-planning-qa-v2",agents:factoryAgents,codeBuilder:providerUsed,asset:factoryAsset,qa:factoryQa} : undefined,
         quota: {metered,callNeurons:metered?callNeurons:null,trackedNeurons:Number(daily?.neurons||0),requests:Number(daily?.requests||0),allocation:10000,remainingEstimate:metered?Math.max(0,10000-Number(daily?.neurons||0)):null,scope:"PROTOTIP Cloudflare Workers AI only; external provider usage is not included"}
       }), {headers});
     } catch (e) {
