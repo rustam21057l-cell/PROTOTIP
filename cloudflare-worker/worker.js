@@ -805,9 +805,9 @@ export default {
         gameRequest = String(gameRequest || "").trim().slice(0, 2600);
         const specialistJobs = [
           {name:"SambaNova Game Designer", key:env.SAMBANOVA_API_KEY, url:"https://api.sambanova.ai/v1/chat/completions", model:"GLM-5.3",
-           instruction:"Ты ведущий геймдизайнер. Составь практичный дизайн-бриф для первой версии игры: жанр, игровой цикл, цель игрока, управление на телефоне и ПК, прогресс, визуальный стиль, звуковая атмосфера и 3 главные механики. Не пиши код."},
+           instruction:"Ты ведущий геймдизайнер премиальных инди-игр. Составь конкретный дизайн-бриф: фантазия игрока, игровой цикл, ясная цель, три отличительные механики, кривая сложности, награды, настроение и звук. Опиши цельную арт-дирекцию: палитра, формы, материалы, освещение, композиция, стиль персонажей и окружения. Избегай клише и типовых аркадных шаблонов. Бриф должен быть реализуем в одном автономном HTML-файле. Не пиши код."},
           {name:"Groq Technical Architect", key:env.GROQ_API_KEY, url:"https://api.groq.com/openai/v1/chat/completions", model:"openai/gpt-oss-20b",
-           instruction:"Ты технический архитектор HTML5-игр. Подготовь краткий технический план: Canvas/DOM, игровой цикл, управление touch+keyboard, адаптивность, сохранение прогресса при возможности, производительность на Android. Не пиши код."}
+           instruction:"Ты ведущий технический архитектор мобильных инди-игр. Подготовь точный план: состояния игры, Canvas с HiDPI, игровой цикл, сенсорные зоны, клавиатура, адаптация к портретному экрану, коллизии, рекорд, звук Web Audio, пауза/рестарт и оптимизация Android. Перечисли риски багов и способы их избежать. Не пиши код."}
         ];
         const specialistResults = await Promise.allSettled(specialistJobs.map(async agent => {
           if (!agent.key) throw new Error("provider key unavailable");
