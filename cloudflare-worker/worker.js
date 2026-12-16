@@ -206,7 +206,7 @@ export default {
         await env.USAGE_DB.prepare("CREATE TABLE IF NOT EXISTS user_action_limits(user_id TEXT NOT NULL,day TEXT NOT NULL,action TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day,action))").run();
         const userRows=await env.USAGE_DB.prepare("SELECT action,requests FROM user_action_limits WHERE user_id=? AND day=?").bind(quotaIdentity,userDay).all();
         const usage=Object.fromEntries((userRows.results||[]).map(row=>[row.action,Number(row.requests||0)]));
-        const limits={chat:100,"search-song":50,"generate-image":5,"generate-video":2};
+        const limits={chat:100,"search-song":50,"generate-image":10,"generate-video":2};
         userQuota={limit:100,used:usage.chat||0,remaining:Math.max(0,100-(usage.chat||0)),day:userDay};
         userQuotaBreakdown=Object.entries(limits).map(([action,limit])=>({action,limit,used:usage[action]||0,remaining:Math.max(0,limit-(usage[action]||0))}));
         return new Response(JSON.stringify({ok:true,day,allocation:10000,trackedNeurons:used,requests,metered,remainingEstimate:null,scope:"PROTOTIP tracked usage only; this is not the full Cloudflare account quota",userQuota,userQuotaBreakdown}), {headers});
@@ -233,7 +233,7 @@ export default {
       const input = await request.json();
       const userDay=new Date().toISOString().slice(0,10);
       const quotaAction=["search-song","generate-image","generate-video"].includes(input.action)?input.action:"chat";
-      const quotaLimit={"chat":100,"search-song":50,"generate-image":5,"generate-video":2}[quotaAction];
+      const quotaLimit={"chat":100,"search-song":50,"generate-image":10,"generate-video":2}[quotaAction];
       let userQuota=null;
       try{
         await env.USAGE_DB.prepare("CREATE TABLE IF NOT EXISTS user_action_limits(user_id TEXT NOT NULL,day TEXT NOT NULL,action TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day,action))").run();
@@ -457,7 +457,7 @@ export default {
           content = content.filter(p => p && (p.type === "text" || p.type === "image_url")).map(p => {
             if (p.type === "text") return {type:"text", text:String(p.text || "").slice(0,2200)};
             const url = p.image_url?.url || "";
-            if (!url.startsWith("data:image/") || url.length > 6500000) return null;
+            if (!url.startsWith("data:image/") || url.length > 4200000) return null;
             return {type:"image_url", image_url:{url}};
           }).filter(Boolean);
         } else {
@@ -517,8 +517,19 @@ export default {
           }
         }
       } catch (cloudflareError) {
-        // Image analysis stays on Workers AI; the external text fallbacks are not assumed to support every image payload.
-        if (hasImages) throw cloudflareError;
+        // Image analysis stays on vision-capable Workers AI models. Retry once with a second multimodal model.
+        if (hasImages) {
+          try {
+            result = await env.AI.run("@cf/deepseek-ai/deepseek-v4.1-flash-1017", options);
+            const visionContent = result?.response ?? result?.result?.response ?? result?.choices?.[0]?.message?.content ?? result?.result?.choices?.[0]?.message?.content;
+            if (typeof visionContent !== "string" || !visionContent.trim()) throw new Error("Резервная модель не вернула текст");
+            providerUsed = "Cloudflare DeepSeek Vision";
+          } catch (visionFallbackError) {
+            const combined = new Error("Не удалось обработать фото основной и резервной моделями: " + String(visionFallbackError?.message || visionFallbackError).slice(0,220));
+            combined.code = "VISION_MODELS_UNAVAILABLE";
+            throw combined;
+          }
+        } else {
         const providers = [
           {name:"SambaNova", key:env.SAMBANOVA_API_KEY, url:"https://api.sambanova.ai/v1/chat/completions", model:"GLM-5.3", extra:{}},
           {name:"Groq", key:env.GROQ_API_KEY, url:"https://api.groq.com/openai/v1/chat/completions", model:"openai/gpt-oss-20b", extra:{}}
@@ -566,6 +577,7 @@ export default {
           unavailable.providerFailures = failures;
           throw unavailable;
         }
+        }
       }
       const rawNeurons = result?.usage?.neurons ?? result?.result?.usage?.neurons ?? result?.neurons;
       const callNeurons = Number(rawNeurons);
@@ -576,7 +588,8 @@ export default {
       let content = result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result?.choices?.[0]?.message?.content ?? result?.result?.response ?? "";
       if (Array.isArray(content)) content = content.map(x => typeof x === "string" ? x : (x?.text || "")).join("\n");
       if (typeof content !== "string" || !content.trim()) {
-        return new Response(JSON.stringify({error:"Empty model response",model,detail:"Model returned no readable text",keys:Object.keys(result||{})}), {status:502,headers});
+        await releaseQuota();
+        return new Response(JSON.stringify({error:"Не удалось получить ответ от модели. Попробуй отправить фото ещё раз.",code:"EMPTY_MODEL_RESPONSE",model,detail:"Model returned no readable text"}), {status:502,headers});
       }
       if(webSearchUsed&&webSources.length)content=content.trim()+"\\n\\nИсточники:\\n"+webSources.map(source=>"- ["+source.title+"]("+source.url+")").join("\\n");
       return new Response(JSON.stringify({
