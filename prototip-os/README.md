@@ -30,10 +30,11 @@ This is a planning and validation scaffold, not a ROM build. A real ROM build re
 
 ## Repository layout
 
-- `docs/DEVICE.md` — device facts and verification checklist
+- `docs/DEVICE.md` and `docs/DEVICE_VERIFICATION.md` — reported device facts and read-only verification checklist
 - `docs/ROADMAP.md` — staged development plan
 - `docs/APP_COMPATIBILITY_AND_MIGRATION.md` — Google Play, app compatibility, backup, and migration requirements
 - `device/target.json` — machine-readable target metadata
+- `docs/ROM_BUILD_READINESS.md` — evidence gates before a ROM build
 - `.github/workflows/prototip-os-validate.yml` — safe metadata validation (not a ROM build)
 
 ## Safety
