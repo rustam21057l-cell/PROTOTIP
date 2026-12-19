@@ -85,3 +85,10 @@ A historical LineageOS 21 tree, [redmi-fire-devs/android_device_xiaomi_fire](htt
 Important blockers remain: the current crDroid tree uses a generic model string; the kernel is prebuilt and its exact release string has not been independently verified; its firmware list says Redmi Note 12S `OS2.0.212.0.VHZMIXM`, not the owner's Redmi 12 `VMXRUXM`; the official install documentation and source-tree firmware fingerprint do not line up cleanly; exact panel and board ID remain unknown. The GKI source candidate `lvd3767/android_kernel_xiaomi_fire_gki6.6-tigerkitty` at commit `641da2c8095e5308e4c81167a0218b6b6f91285e` reports Linux `6.6.143`, not the owner's `6.6.58`, and is not proven to generate the crDroid prebuilt.
 
 The search has therefore found a substantial Android 16 fire/heat-family candidate source stack, but it has not proven that its firmware and kernel package match this exact handset. Keep ROM builds and flashable artifacts blocked until those mismatches are resolved. No unlock, flash, wipe or downgrade is part of this research.
+
+
+## Regional product/codename clarification
+
+The reported `OS2.0.205.0.VMXRUXM` firmware is catalogued as Redmi 12 `fire_ru_global` (Russia, Android 15). Xiaomi's user guide identifies model `23053RN02Y` and lists NFC. A historical LineageOS device tree explicitly used `PRODUCT_MODEL := 23053RN02Y` with `PRODUCT_DEVICE := fire`. This indicates that the fire product tree has been configured for the NFC model Y; the product/codename distinction is more nuanced than treating every `fire` tree as non-NFC only. The exact live `ro.product.device` and board identity still need confirmation.
+
+The newer crDroid source candidate remains blocked by its firmware list referencing Redmi Note 12S `OS2.0.212.0.VHZMIXM`, rather than the owner's Redmi 12 Russia `OS2.0.205.0.VMXRUXM`. No source-level evidence yet proves that this cross-device firmware set is correct for this exact phone.
