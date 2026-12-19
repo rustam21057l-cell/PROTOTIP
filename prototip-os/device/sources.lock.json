@@ -8,14 +8,14 @@
     "reported_firmware": "2.0.205.0.VMXRUXM"
   },
   "build_enabled": false,
-  "block_reason": "Model-Y heat mapping is now present in the crDroid source, and the reported 6.6.58 kernel family aligns with Redmi 12 Android 15 GKI records; however, the candidate prebuilt kernel release/ABI and Redmi 12 Russia vs Redmi 12 Global vs Redmi Note 12S firmware provenance are unresolved, and live board/panel identifiers are missing.",
+  "block_reason": "Exact model and Russia stock build are corroborated, and the stock 6.6.58 kernel config is available; however the candidate kernel binary ABI/DTB match, firmware blob provenance, live partition map, verified restore route, physical board/panel identity, and redistribution licensing are not all established.",
   "sources": [],
   "required_before_enable": [
-    "live product/device/board/panel identifiers verified on the exact handset",
-    "candidate prebuilt kernel release, config, DTB/DTBO and module ABI verified against the handset firmware",
-    "firmware provenance conflict resolved for Redmi 12 model 23053RN02Y and VMXRUXM",
-    "complete device tree and matching vendor tree pinned to immutable commits",
-    "partition map and independently verified stock restore route documented",
-    "all source licenses and redistribution terms reviewed"
+    "read-only live product/device/board/panel identifiers from the exact handset",
+    "candidate prebuilt kernel binary release, KMI, module ABI, DTB and DTBO verified against the handset firmware",
+    "candidate vendor firmware blobs proven compatible with OS2.0.205.0.VMXRUXM, or replaced with correctly sourced blobs",
+    "exact live GPT/by-name and dynamic-partition metadata",
+    "stock package integrity and exact model applicability independently checked, with a documented non-destructive recovery assessment",
+    "complete license and redistribution review for device tree, kernel payload, vendor blobs and all dependencies"
   ]
 }
