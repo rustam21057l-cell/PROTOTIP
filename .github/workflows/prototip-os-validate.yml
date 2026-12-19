@@ -1,0 +1,30 @@
+name: PROTOTIP OS foundation validation
+
+on:
+  push:
+    paths:
+      - "prototip-os/**"
+      - ".github/workflows/prototip-os-validate.yml"
+  pull_request:
+    paths:
+      - "prototip-os/**"
+      - ".github/workflows/prototip-os-validate.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate target metadata
+        run: |
+          python -m json.tool prototip-os/device/target.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("prototip-os/device/target.json").read_text())
+          assert data["project"] == "PROTOTIP OS"
+          assert data["status"] == "foundation"
+          assert data["flashable_artifacts_available"] is False
+          print("PROTOTIP OS foundation metadata: OK")
+          PY
