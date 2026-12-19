@@ -32,7 +32,7 @@ class PrototipHomeActivity : Activity() {
     private val screenBackground = Color.rgb(16, 19, 22)
     private val panel = Color.rgb(29, 36, 39)
     private val accent = Color.rgb(200, 241, 105)
-    private val foreground = Color.rgb(239, 245, 239)
+    private val foregroundColor = Color.rgb(239, 245, 239)
     private val muted = Color.rgb(155, 169, 164)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,7 +62,7 @@ class PrototipHomeActivity : Activity() {
             format12Hour = "HH:mm"
             format24Hour = "HH:mm"
             textSize = 42f
-            setTextColor(foreground)
+            setTextColor(foregroundColor)
             setPadding(0, dp(8), 0, 0)
         })
         root.addView(TextClock(this).apply {
@@ -85,7 +85,7 @@ class PrototipHomeActivity : Activity() {
         search = EditText(this).apply {
             hint = "Найти приложение"
             textSize = 15f
-            singleLine = true
+            setSingleLine(true)
             setTextColor(foreground)
             setHintTextColor(muted)
             setPadding(dp(14), dp(10), dp(14), dp(10))
