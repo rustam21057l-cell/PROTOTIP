@@ -34,6 +34,9 @@ class PrototipControlActivity : Activity() {
         root.addView(TextView(this).apply {
             text = "PROTOTIP CONTROL"; textSize = 25f; setTextColor(0xFFC8F169.toInt())
         })
+        root.addView(makeButton("Список приложений для переноса") {
+            startActivity(Intent(this, AppInventoryActivity::class.java))
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         root.addView(TextView(this).apply {
             text = "Пиши или говори. Команды обрабатываются на устройстве."
             textSize = 14f; setTextColor(0xFFB8C4BE.toInt()); setPadding(0, 8, 0, 20)
