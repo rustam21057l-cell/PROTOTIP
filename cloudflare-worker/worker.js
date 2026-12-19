@@ -862,8 +862,24 @@ export default {
       let providerUsed = intelligenceRoute === "fast" ? "Cloudflare Llama fast route" : "Cloudflare Qwen";
 
       try {
-        if (!env.AI || typeof env.AI.run !== "function") throw new Error("Cloudflare AI binding unavailable");
-        result = await env.AI.run(model, options);
+        if (intelligenceRoute === "deep" && env.SAMBANOVA_API_KEY && !hasImages) {
+          const upstream = await fetch("https://api.sambanova.ai/v1/chat/completions", {
+            method:"POST",
+            headers:{"Authorization":"Bearer "+env.SAMBANOVA_API_KEY,"Content-Type":"application/json","Accept":"application/json"},
+            body:JSON.stringify({model:"GLM-5.3",messages,max_tokens:options.max_tokens,temperature:0.25,top_p:0.9}),
+            signal:AbortSignal.timeout(60000)
+          });
+          const raw = await upstream.text();
+          let data = {};
+          try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error("SambaNova returned invalid JSON"); }
+          if (!upstream.ok) throw new Error("SambaNova "+upstream.status+": "+String(data?.error?.message||data?.message||"provider error").slice(0,160));
+          if (typeof data?.choices?.[0]?.message?.content !== "string" || !data.choices[0].message.content.trim()) throw new Error("SambaNova returned an empty response");
+          result = data;
+          providerUsed = "SambaNova GLM-5.3 deep route";
+        } else {
+          if (!env.AI || typeof env.AI.run !== "function") throw new Error("Cloudflare AI binding unavailable");
+          result = await env.AI.run(model, options);
+        }
         if (toolDefinitions.length && Array.isArray(result?.tool_calls) && result.tool_calls.length) {
           const toolCalls=result.tool_calls.slice(0,3);
           messages.push({role:"assistant",content:JSON.stringify(toolCalls)});
