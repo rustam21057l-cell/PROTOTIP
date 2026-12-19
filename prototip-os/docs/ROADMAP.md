@@ -19,8 +19,12 @@
 - [x] Define the native assistant action envelope, allowlist and confirmation rules.
 - [x] Define signed APK update metadata and artifact-integrity verification.
 - [x] Add CI checks for the source lock, prototypes, verifier syntax and no-ROM-artifact claim.
-- [ ] Connect the pinned assistant chat to a configured AI backend.
-- [ ] Implement and test app launch, volume and media-session actions end-to-end.
+- [x] Add an optional native Android home launcher with searchable launchable-app grid.
+- [x] Add a native assistant/battery home-screen widget with real chat and control shortcuts.
+- [ ] Build and inspect the APK containing the new launcher and widget.
+- [ ] Install and runtime-test launcher selection and widget behavior on the Redmi.
+- [ ] Connect the pinned assistant chat to a configured AI backend action bridge.
+- [ ] Implement and test app launch, volume and media-session actions end-to-end from chat.
 - [ ] Add a permission dashboard and action history.
 - [ ] Export the boot concept to Android-compatible frames after target display details are verified.
 - [ ] Configure production update endpoint, signing key and key-rotation process.
@@ -58,7 +62,7 @@
 
 ## Current release truth
 
-The repository contains an Android companion-app foundation, a refreshed visual launcher prototype, a boot-animation browser concept, assistant action-contract documentation, and an update-integrity verifier. The new CI workflow validates these non-ROM assets. A debug APK has been built previously, but it has not been confirmed installed or runtime-tested on the owner's phone. **There is no flashable PROTOTIP OS ROM and no production OTA service.**
+The repository contains an Android companion-app foundation, an optional native Android home launcher, a native assistant/battery widget, a refreshed visual launcher prototype, a boot-animation browser concept, assistant action-contract documentation, and an update-integrity verifier. The new native launcher and widget are committed but still require a successful build and on-device testing. A previous debug APK was built, but it does not contain these latest changes. **There is no flashable PROTOTIP OS ROM and no production OTA service.**
 
 ## Data and updates
 
