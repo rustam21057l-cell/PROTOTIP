@@ -96,3 +96,15 @@ Direct inspection of the current crDroid BoardConfig shows an mt6768 arm64 A/B d
 The tree has NFC init/config and framework packages, but no live test of the handset's NFC controller. Panel variant config files exist for S98029AA1 and S98029BA1; the physical handset's installed panel cannot be identified from public source files. The BoardConfig partition map is a build definition, not proof of the phone's actual partition layout.
 
 **Gate remains closed.** Do not generate a flashable ROM using this candidate until exact physical panel/board, firmware provenance, kernel KMI and live partition map are verified.
+
+
+## New hard blockers from binary and BoardConfig audit
+
+- Candidate kernel package binary release/KMI/vermagic/module ABI have not been decoded and matched to the stock `6.6.58-android15-8-g33c1ba9ffede-4k` report.
+- Physical ODM panel/board variant is not known; source includes `S98029AA1` and `S98029BA1` profiles.
+- Candidate firmware manifest names Redmi Note 12S `OS2.0.212.0.VHZMIXM`, while the product variant comments cite Redmi 12 Global `OS2.0.209.0.VMXMIXM` and the target handset reports Redmi 12 Russia `OS2.0.205.0.VMXRUXM`.
+- BoardConfig AVB uses Android's test key. This is not a production-signed release.
+- A/B and dynamic-partition declarations require comparison with the handset's actual partition metadata before any packaging.
+- Public corroboration of exact model/build/kernel is a user report only, not a maintainer-certified ROM compatibility test.
+
+Build remains blocked; no flashable artifact is approved or generated.
