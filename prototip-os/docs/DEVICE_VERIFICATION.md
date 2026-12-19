@@ -5,7 +5,7 @@ This checklist gathers the minimum device facts needed before selecting an Andro
 ## Target reported by the owner
 
 - Model: `23053RN02Y`
-- Product variant: Redmi 12 NFC / `heat` (provisional until checked on-device)
+- Product variant: Redmi 12 4G NFC / `heat` (public model mapping; live confirmation pending)
 - SoC: MediaTek Helio G88
 - Current software: Android 15 / HyperOS `2.0.205.0.VMXRUXM`
 - Kernel reported by public device records: `6.6.58-android15-8-g33c1ba9ffede-4k`
@@ -43,18 +43,20 @@ Do not share IMEI, serial number, phone number, account identifiers, Wi-Fi detai
 
 ## Current source findings
 
-- Model mapping lists `23053RN02Y` as the Redmi 12 Global NFC variant associated with `heat`; this supports the provisional target but does not replace checking live properties.
-- The public Xiaomi kernel source index currently exposes `fire-t-oss` for Android 13, not a confirmed source drop matching the reported Android 15 / kernel 6.6.58 build.
-- The MoonLightKernel `heat/fire` repository is a candidate kernel project, not a complete ROM/device tree/vendor package. Its license and exact compatibility must be resolved before reuse.
-- A public `fire` device tree is not evidence of a compatible `heat` build. Do not mix targets based only on the shared Redmi 12 marketing name.
+- Public model mapping associates `23053RN02Y` with the Redmi 12 NFC variant `heat`; community device discussions distinguish it from non-NFC `fire` models.
+- A complete fire-labelled LineageOS 23.2 source stack is now pinned in `ROM_SOURCE_CANDIDATES.md`. Its product makefile still names `fire` and `23053RN02A`, so it is not yet approved for this heat model.
+- The fire tree contains NFC-related vendor properties, but that alone does not establish correct NFC, radio and product configuration for this phone.
+- The candidate kernel projects report Linux `4.19.325`; the owner's reported Android 15 firmware uses `6.6.58`. The sources are not a direct kernel match.
+- Community sources list multiple panel revisions. The exact panel in this phone has not been observed.
 
 ## Exit criteria before any ROM build
 
 1. Live identifiers confirm the exact product and variant.
-2. Kernel source and configuration match the running kernel ABI/version or a documented compatible base.
-3. Device tree and vendor blobs explicitly support this exact variant and panel revision.
-4. Partition layout and firmware baseline are documented.
-5. A verified stock restore package and recovery route exist.
-6. User data is backed up independently.
+2. The exact panel revision is known and supported by the selected tree/kernel.
+3. Kernel source and configuration match the chosen firmware/base ABI or a documented compatible base.
+4. Device tree and vendor blobs explicitly support this exact variant.
+5. Partition layout and firmware baseline are documented.
+6. A verified stock restore package and recovery route exist.
+7. User data is backed up independently.
 
 Until all criteria are met, keep work in source/documentation and non-destructive prototypes. No flashing or bootloader unlocking.
