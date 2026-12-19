@@ -69,17 +69,34 @@
     }
   ],
   "unresolved_gates": [
-    "read-only live product/device/board/panel identifiers from the exact handset",
-    "binary candidate kernel release, KMI, config, DTB/DTBO selection and module ABI verification",
-    "authoritative firmware provenance and compatibility for OS2.0.205.0.VMXRUXM",
+    "live product/device/board/panel identifiers from the exact handset",
+    "candidate prebuilt kernel binary release, KMI, module ABI, DTB and DTBO verified against handset firmware",
+    "candidate vendor firmware blobs proven compatible with OS2.0.205.0.VMXRUXM or replaced with correctly sourced blobs",
     "exact live GPT/by-name and dynamic-partition metadata",
-    "verified stock restore package and recovery route",
-    "license and redistribution review for every selected source/blob"
+    "stock package integrity and exact model applicability independently checked, with a documented recovery assessment",
+    "complete license and redistribution review for all source and binary components"
   ],
   "policy": {
     "build_enabled": false,
     "sources_lock_must_remain_empty": true,
     "flashable_artifacts_available": false,
     "destructive_device_actions_performed": false
+  },
+  "stock_firmware_evidence": {
+    "package_codename": "fire_ru_global",
+    "version": "OS2.0.205.0.VMXRUXM",
+    "android": "15",
+    "kernel_release": "6.6.58-android15-8-g33c1ba9ffede-4k",
+    "kernel_config_url": "https://xmfirmwareupdater.com/kernel-configs/91434738ca4b4aae81d0666cd2f46de9340519863e79962d1888d2b08b3e0ccb.txt",
+    "recovery_package_md5": "aa007f016d85914d3935c41501cd501c",
+    "fastboot_package_md5": "421eed5cda976b7b447c03b2826e28ed",
+    "caveat": "Public package record only; neither package was downloaded, integrity-tested, extracted, or validated against the physical unit."
+  },
+  "naming_note": "heat identifies the NFC model/variant in device-tree properties; the Russia stock firmware is catalogued as fire_ru_global and its fingerprint contains fire. Do not treat either name as the handset's live product property until read-only on-device confirmation.",
+  "license_audit": {
+    "device_tree": "Apache-2.0 SPDX identifiers found in current and historical device-tree source files",
+    "prebuilt_kernel_package": "No applicable redistribution license established from available repository metadata",
+    "vendor_blobs": "Proprietary vendor payload; redistribution permission not established",
+    "result": "incomplete; no redistribution or repackaging approval"
   }
 }
