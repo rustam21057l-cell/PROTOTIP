@@ -57,3 +57,26 @@ No maintainer documentation found in this audit proves that these three firmware
 - Flashable image generated: no.
 
 Do not turn this candidate into a flashable package or use its kernel/DTB/DTBO on the phone until the missing checks are completed.
+
+
+## Follow-up audit: current crDroid 16.0 candidate (2026-12-19)
+
+Re-read the live public source files through the GitHub connector:
+- Device tree: `crdroidandroid/android_device_xiaomi_fire`, branch `16.0`.
+- Kernel package dependency: `crdroidandroid/android_device_xiaomi_fire-kernel`, branch `16.0`.
+- BoardConfig selects `TARGET_FORCE_PREBUILT_KERNEL := true`, `TARGET_PREBUILT_KERNEL`, `TARGET_PREBUILT_DTB`, and `BOARD_PREBUILT_DTBOIMAGE`. `TARGET_KERNEL_SOURCE` points to `kernel-headers`; this is not a full kernel source tree.
+- BoardConfig target platform is `mt6768`; boot header v3; page size 4096; vendor_boot partition size declaration 67,108,864 bytes.
+- Declared A/B OTA partition set includes boot, dtbo, system, odm_dlkm, system_dlkm, system_ext, product, vendor, vendor_boot, vendor_dlkm, vbmeta, vbmeta_system, vbmeta_vendor.
+- Declared super size: 9,130,336,256 bytes. Declared dynamic group size: 9,126,141,952 bytes. These are build constants, not measured handset partition capacities.
+- The source fstab expects logical slot-selected system/system_ext/product/vendor and DLKM partitions, plus physical by-name partitions including boot, vendor_boot, vbmeta, dtbo, modem and multiple MediaTek firmware partitions. This is the candidate ROM's mount configuration, not proof the user's live GPT matches it.
+- The candidate uses test AVB keys from the Android source tree. This is not a production signing configuration and does not establish compatibility with the handset's current verified-boot chain.
+
+## Kernel/firmware comparison
+
+The owner screenshot confirms Android 15 build `AP3A.240905.015.A2` and Russia firmware `OS2.0.205.0.VMXRUXM`. The candidate `proprietary-firmware.txt` explicitly labels its seven low-level firmware blobs as Redmi Note 12S `OS2.0.212.0.VHZMIXM`. The device-tree variant property comments separately cite Redmi 12 Global `OS2.0.209.0.VMXMIXM`. These provenance labels conflict with the owner's Russia package. They may reflect shared MediaTek platform blobs, but no authoritative compatibility declaration or checksum match was found. Treat the candidate low-level firmware set as **unverified and blocking**.
+
+The kernel image, DTB, DTBO and module payloads are binary artifacts. The repository text interface supplies blob hashes and sizes but not a decoded `uname -r`, KMI, vermagic, kernel config, or module ABI report. Thus the reported handset kernel family `6.6.58-android15-8-g33c1ba9ffede-4k` cannot be declared matched to this candidate. No kernel boot test or NFC/radio peripheral validation exists for this exact handset.
+
+## Conclusion
+
+Candidate is structurally useful for source analysis, but not yet safe to build into a device image for this handset. Do not mix the candidate's Note 12S-labelled firmware, test AVB keys, or declared partition sizes into a release image without maintainer-confirmed provenance and device-side read-only evidence.
