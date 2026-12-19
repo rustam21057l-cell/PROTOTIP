@@ -133,3 +133,31 @@ The crDroid kernel repository is a prebuilt payload repository, not a source tre
 Official crDroid metadata lists Redmi 12 4G Android 16 version 12.12, build date 2026-09-29, and currently marks it outdated/no longer supported. Its install guide requires Android 14 firmware and a first-install format-data step. Do not treat it as a safe drop-in update for the owner's Android 15 Russia firmware; it does not meet the user's data-retention preference.
 
 **Updated conclusion:** model-level source mapping is evidenced; exact firmware/kernel/panel/board compatibility is not. Keep heat_build_approved=false, build_enabled=false, and flashable_artifacts_available=false. A full ROM build and image inspection remain gated until the firmware provenance and exact device identifiers are resolved. No destructive phone operation is authorized.
+
+
+## Additional public-device and build-config evidence (2026-12-19)
+
+### Exact stock build/kernel corroboration
+A public device report for model `23053RN02Y` / codename `heat` records Android 15 build `AP3A.240905.015.A2`, HyperOS `2.0.205.0.VMXRUXM`, and kernel `6.6.58-android15-8-g33c1ba9ffede-4k`. The report is explicitly labeled **User Reported**, not maintainer verified. It corroborates the user's stated software identity but does not reveal the physical panel/board variant or certify any custom ROM compatibility. Source: https://github.com/fynks/awesome-temporary-root/issues/27
+
+### Build configuration risks found
+The candidate crDroid BoardConfig declares:
+- A/B OTA partitions including boot, dtbo, system, vendor_boot, vendor_dlkm, vbmeta and related partitions.
+- Dynamic partition group size of 9,126,146,? bytes (the literal configured values must be compared with the handset's actual super partition metadata before any image is packaged).
+- Boot header v3, 4 KB kernel pages, vendor_boot, and a 64 MiB vendor_boot size.
+- AVB enabled with the repository's Android test key at `external/avb/test/data/testkey_rsa4096.pem` and rollback index values set to 1.
+- The target OTA assert device is `fire`.
+
+These are build-tree declarations, not proof that the owner's live partition table, rollback indexes, AVB state, or boot chain match. Test-key AVB configuration is not a production signing arrangement and must not be presented as a ready-to-install release.
+
+### Firmware source remains a hard blocker
+The candidate `proprietary-firmware.txt` labels its seven low-level firmware blobs as Redmi Note 12S `OS2.0.212.0.VHZMIXM`. The tree's ODM properties cite Redmi 12 Global `OS2.0.209.0.VMXMIXM`; the owner's stock firmware is Redmi 12 Russia `OS2.0.205.0.VMXRUXM`. No primary maintainer evidence located in this audit establishes that these firmware packages are interchangeable.
+
+### Updated decision
+- Exact model and software build corroborated by an independent **user report**: yes, with that evidence limitation.
+- Physical panel / board variant: still unknown.
+- Candidate kernel KMI family: Android 15 6.6 is consistent with the stock kernel's reported family, but candidate binary's exact release, KMI symbol list, vermagic and module ABI are not decoded/verified.
+- Partition/AVB compatibility: not verified; test signing key is present in candidate config.
+- Firmware compatibility: unresolved.
+- Full ROM build and image validation: not performed.
+- Build/flash approval: no.
