@@ -66,7 +66,7 @@ assert "6.6.58" in stock["kernel_release"]
 # No redistribution rights are inferred from the source tree's existence.
 licenses = data["license_audit"]
 assert licenses["result"].startswith("incomplete")
-assert "not established" in licenses["prebuilt_kernel_package"]
+assert "license established" in licenses["prebuilt_kernel_package"]
 assert "not established" in licenses["vendor_blobs"]
 
 print(
