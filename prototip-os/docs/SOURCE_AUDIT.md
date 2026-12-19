@@ -92,3 +92,16 @@ The search has therefore found a substantial Android 16 fire/heat-family candida
 The reported `OS2.0.205.0.VMXRUXM` firmware is catalogued as Redmi 12 `fire_ru_global` (Russia, Android 15). Xiaomi's user guide identifies model `23053RN02Y` and lists NFC. A historical LineageOS device tree explicitly used `PRODUCT_MODEL := 23053RN02Y` with `PRODUCT_DEVICE := fire`. This indicates that the fire product tree has been configured for the NFC model Y; the product/codename distinction is more nuanced than treating every `fire` tree as non-NFC only. The exact live `ro.product.device` and board identity still need confirmation.
 
 The newer crDroid source candidate remains blocked by its firmware list referencing Redmi Note 12S `OS2.0.212.0.VHZMIXM`, rather than the owner's Redmi 12 Russia `OS2.0.205.0.VMXRUXM`. No source-level evidence yet proves that this cross-device firmware set is correct for this exact phone.
+
+
+## Official install instructions expose a hard firmware and data-retention blocker
+
+The official [crDroid install page for Redmi 12 4G (fire)](https://crdroid.net/fire/12/install) lists latest Android 14 firmware for Redmi 12 / POCO M6 Pro 4G (fire) as a prerequisite. It also requires an unlocked bootloader and, for first install, a factory reset / format-data operation. The owner's reported system is Android 15 / HyperOS 2.0.205.0.VMXRUXM. This is not a compatible, ready-to-follow install path, and it cannot satisfy the wish to retain installed apps/data.
+
+Direct inspection of the current crDroid 16.0 source files confirms:
+- proprietary-firmware.txt labels the firmware blobs as coming from Redmi Note 12S OS2.0.212.0.VHZMIXM (missi-user).
+- lineage_fire.mk sets PRODUCT_DEVICE := fire, PRODUCT_MODEL := Redmi 12 4G, and a fire_global product/fingerprint based on OS2.0.209.0.VMXMIXM.
+
+These are three different firmware references: the owner's Redmi 12 Russia VMXRUXM, the device tree's Redmi Note 12S VHZMIXM blobs, and the product makefile's Redmi 12 global VMXMIXM fingerprint. They may reflect maintainer-specific blob sourcing, but no evidence currently proves they are interchangeable for the owner's exact handset. Treat this as a blocking provenance/compatibility question, not a harmless naming difference.
+
+No ROM build is approved. Do not unlock, downgrade, format data, flash or use the crDroid install procedure on the owner's phone based on this candidate. A clean install's format-data step also means existing apps/data cannot be guaranteed to survive.
