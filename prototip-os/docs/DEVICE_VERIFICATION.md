@@ -91,3 +91,17 @@ No computer-side source review can replace the missing live device identifiers. 
 ## Exact physical panel remains unknown
 
 The public source has separate variant configuration filenames S98029AA1 and S98029BA1, but neither proves which panel is installed in the owner's specific handset. The source BoardConfig's A/B, dynamic partition and vendor_boot declarations are build configuration only; live partition layout must not be assumed from them. The crDroid kernel is a prebuilt payload with a headers-only source path in BoardConfig, so its exact binary release/KMI still needs independent verification.
+
+
+## Owner screenshot verification (2026-12-19)
+
+The owner supplied a screenshot from Settings → Detailed information and specifications. The screenshot directly confirms the following visible values:
+- Model: `23053RN02Y`
+- Processor label: `MediaTek Helio G88`, eight cores, up to 2.00 GHz
+- RAM shown by Settings: `8.0 + 4.0 GB` (the additional 4 GB is virtual memory, not physical RAM)
+- HyperOS build: `OS2.0.205.0.VMXRUXM`
+- Android: 15, build `AP3A.240905.015.A2`
+- Android security update: `2026-09-01`
+- Baseband string visible: `MOLY...` (the screenshot's stylized font makes the complete string unsuitable for transcription)
+
+This upgrades the model, SoC label, OS build and Android version from owner-reported to screenshot-confirmed. The screenshot does not show the live product codename, board revision, panel identifier, kernel release, partition map or boot-chain state. Do not infer those values from this screen. The build gate remains closed.
