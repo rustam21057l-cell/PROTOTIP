@@ -50,3 +50,34 @@ A substantial, pinned `fire` source stack and a separate kernel project with an 
 Keep `prototip-os/device/sources.lock.json` empty and `build_enabled=false`. Do not create a ROM image by combining these repositories until the exact heat product mapping, panel, firmware baseline, kernel ABI, partitions and recovery/restore path are independently verified.
 
 Status: `candidate_sources_pinned`; `heat_build_approved=false`; `flashable_artifacts_available=false`.
+
+
+## Stronger candidate: crDroid 12.12 / Android 16 GKI stack
+
+A newer, more complete source set has been found in the crDroid organization. The official crDroid device page lists Redmi 12 4G (`fire`), crDroid 12.12 / Android 16, build date 2026-09-29. The corresponding source revisions are pinned:
+
+| Layer | Repository / branch | Commit | Findings |
+|---|---|---|---|
+| Device tree | [crdroidandroid/android_device_xiaomi_fire](https://github.com/crdroidandroid/android_device_xiaomi_fire/tree/16.0) / `16.0` | `fdd64c409913fe0bc8541b79e89e46f011a9d7a5` | Android 16 product tree; generic model name Redmi 12 4G; fingerprint references Android 15 / HyperOS `OS2.0.209.0.VMXMIXM`. |
+| Kernel package | [crdroidandroid/android_device_xiaomi_fire-kernel](https://github.com/crdroidandroid/android_device_xiaomi_fire-kernel/tree/16.0) / `16.0` | `3ec6fc84a30c343821b7db3051e1cb51a8153b60` | Matching prebuilt kernel, DTB, DTBO, system_dlkm, vendor_dlkm and vendor_ramdisk modules. It is a prebuilt package, not kernel source. |
+| Vendor blobs | [crdroidandroid/proprietary_vendor_xiaomi_fire](https://github.com/crdroidandroid/proprietary_vendor_xiaomi_fire/tree/16.0-gki) / `16.0-gki` | `7ccb402fd5c0dd947fc07cc2f93e333b21dbbd2c` | Matching GKI vendor tree; BoardConfigVendor and fire-vendor.mk present. |
+| Device dependencies | `crdroid.dependencies` in device tree | Included above | Declares MediaTek vendor sepolicy, MediaTek hardware, Xiaomi hardware, the fire-kernel package and the vendor tree. |
+
+NFC support is represented in several independent files in this candidate stack: the device makefile installs `init.vnd_fire.nfc.rc` and NFC packages; the vendor tree includes NXP NFC configuration files; the kernel package lists `nfc.ko`, `nxp_i2c.ko` and `p73.ko`. The kernel package's vendor ramdisk module list also includes panel drivers for the known M19A 0a/0b/0c/0d revisions. This is stronger evidence for a shared NFC-capable fire/heat family tree than the older source candidate above.
+
+There is also a historical exact-model configuration: [redmi-fire-devs/android_device_xiaomi_fire](https://github.com/redmi-fire-devs/android_device_xiaomi_fire/tree/lineage-21), commit `f3050de18ab6556fbfe20daf345136df914217a7`, explicitly sets `PRODUCT_MODEL := 23053RN02Y` while keeping `PRODUCT_DEVICE := fire`. Its matching vendor tree is [redmi-fire-devs/proprietary_vendor_xiaomi_fire](https://github.com/redmi-fire-devs/proprietary_vendor_xiaomi_fire/tree/lineage-21), commit `bd73a5b83dbbfd287ac26bfebce524020583ce05`. That older LineageOS 21 tree is WIP and dated 2024, so it is evidence that the fire product can target model Y, not a current Android 16 build manifest.
+
+### Remaining mismatches in the newer stack
+
+- The crDroid product makefile uses generic `PRODUCT_MODEL := Redmi 12 4G` and `PRODUCT_DEVICE := fire`, not an explicit `23053RN02Y` model string. The older LineageOS 21 product file does explicitly name model Y.
+- The crDroid kernel repository contains prebuilt binary images and modules; its exact kernel release string has not been independently read from the binary. Do not label it as the owner's `6.6.58` kernel without verification.
+- The crDroid device tree's `proprietary-firmware.txt` labels its firmware blobs as sourced from Redmi Note 12S `OS2.0.212.0.VHZMIXM`, not the owner's Redmi 12 `VMXRUXM` package. This is a material mismatch that needs maintainer confirmation.
+- The official crDroid install page describes a firmware prerequisite that does not line up cleanly with the Android 15 / HyperOS 2 fingerprint in the source tree. Treat the firmware baseline as unresolved.
+- The user's exact panel revision, live board ID, boot layout and restore image remain unverified.
+- A separate GKI source candidate, [lvd3767/android_kernel_xiaomi_fire_gki6.6-tigerkitty](https://github.com/lvd3767/android_kernel_xiaomi_fire_gki6.6-tigerkitty), is pinned at `641da2c8095e5308e4c81167a0218b6b6f91285e` and its Makefile reports Linux `6.6.143`. It is not proven to be the source of the crDroid prebuilt package or ABI-matched to the owner's `6.6.58` build.
+
+### Updated decision
+
+The project now has a much stronger Android 16 fire/heat-family ROM source candidate: device tree, dependency manifest, GKI kernel/DTB/DTBO/module package, vendor blobs, NFC configuration and multiple panel modules. Historical source explicitly targets model `23053RN02Y`. This is enough to plan a controlled source-based build experiment after the firmware and panel questions are resolved, but it is **not** enough to approve a flashable ROM for the owner's phone today.
+
+Keep `sources.lock.json` empty and `build_enabled=false` until the exact panel and board identity are known and the firmware/kernel package is confirmed for model `23053RN02Y` on the owner's regional HyperOS build.
