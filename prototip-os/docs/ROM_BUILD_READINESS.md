@@ -67,3 +67,10 @@ Direct inspection of the crDroid 16.0 source files adds a separate provenance mi
 These are not the owner's Redmi 12 Russia VMXRUXM firmware. They may reflect maintainer-specific blob sourcing, but no evidence currently proves the firmware is interchangeable for this exact handset.
 
 **Updated gate:** do not follow the crDroid install instructions on this phone, do not downgrade firmware, and do not unlock/format/flash. Build remains disabled until a firmware baseline explicitly compatible with model 23053RN02Y and the live panel/board identifiers is established.
+
+
+## Exact model-Y variant evidence found
+
+The pinned crDroid device tree is not merely generic fire-only metadata: its ODM and vendor variant property files explicitly map board `heat`, product `heat_global`, and model `23053RN02Y`. Their comments cite Redmi 12 stock OS2.0.209.0.VMXMIXM. This closes the **source-level model mapping** question for at least those listed variants, but not the live handset's exact board/panel identity or the firmware compatibility gate.
+
+The firmware provenance question remains open because `proprietary-firmware.txt` labels several blobs as Redmi Note 12S OS2.0.212.0.VHZMIXM, while the variant properties cite Redmi 12 OS2.0.209.0.VMXMIXM and the owner reports OS2.0.205.0.VMXRUXM. Keep build disabled until the maintainer's intended firmware baseline is established.
