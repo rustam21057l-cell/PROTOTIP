@@ -88,3 +88,16 @@ The signed update design applies only to ordinary companion APK releases and web
 - [ ] Only then approve a source lock and a non-release cloud ROM build.
 
 This update does not mark a ROM build complete. The model-Y mapping is now source-confirmed, but the firmware and prebuilt-kernel match remain unproven. No flashable image is approved.
+
+
+## Kernel-package audit update (2026-12-19)
+
+- [x] Inspect pinned crDroid BoardConfig kernel selection and boot/partition declarations.
+- [x] Record exact kernel/DTB/DTBO blob sizes and immutable blob identifiers.
+- [x] Inspect the two ODM model-Y variant profiles and vendor board property.
+- [x] Confirm that the kernel source path is headers-only and the device tree consumes a prebuilt kernel package.
+- [ ] Extract the binary kernel release, KMI, vermagic and module ABI in a controlled environment.
+- [ ] Match the physical handset's panel/board profile.
+- [ ] Resolve the Redmi 12 Russia vs Global vs Redmi Note 12S firmware provenance.
+
+The audit is recorded in [KERNEL_PACKAGE_AUDIT.md](KERNEL_PACKAGE_AUDIT.md). It does not approve a ROM build or create a flashable artifact.
