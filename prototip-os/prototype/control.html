@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101316"><title>PROTOTIP CONTROL</title>
+<style>
+:root{color-scheme:dark;--bg:#101316;--panel:#1a2023;--line:#303a3d;--text:#f2f5ef;--muted:#9ba9a5;--lime:#c8f169;--cyan:#78d9cb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0%,#263d35,transparent 35%),#0c1011;color:var(--text);font:15px/1.45 system-ui,Arial;min-height:100vh;padding:22px}.wrap{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;color:var(--lime);font-size:12px;letter-spacing:2px;font-weight:800}.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:8px 12px;letter-spacing:0}.hero{margin:48px 0 25px}.hero h1{font-size:clamp(34px,8vw,56px);line-height:1;margin:0;letter-spacing:-2px}.hero p,.muted{color:var(--muted)}.hero p{max-width:540px}.voice{background:linear-gradient(110deg,var(--lime),var(--cyan));color:#15201b;border-radius:22px;padding:20px;display:flex;gap:15px;align-items:center}.orb{width:52px;height:52px;border:1.5px solid #26382c;border-radius:17px;display:grid;place-items:center;font-size:25px;flex-shrink:0}.voice strong{display:block}.voice small{color:#30463a}.voice button{margin-left:auto;border:0;border-radius:14px;padding:12px 16px;background:#17231b;color:#d9f59b;font-weight:700;cursor:pointer}.section{margin:28px 0 12px;font-size:12px;letter-spacing:1.5px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{background:linear-gradient(145deg,#20292a,#171e20);border:1px solid var(--line);border-radius:18px;padding:17px;color:var(--text);text-align:left;cursor:pointer;min-height:112px}.tile .ico{font-size:22px;color:var(--lime)}.tile b{display:block;margin:9px 0 3px}.tile small{color:var(--muted)}.tile.active{border-color:var(--lime);background:#26332a}.guard{margin-top:24px;padding:18px;border:1px solid #526044;border-radius:18px;background:#c8f1690b}.guard b{color:var(--lime)}.notice{font-size:12px;color:var(--muted);margin-top:18px}.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;background:var(--lime);color:#15201b;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:700;transition:.2s;max-width:90%;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}@media(max-width:480px){body{padding:18px}.voice{align-items:flex-start;flex-wrap:wrap}.voice button{margin-left:67px}.grid{gap:9px}.tile{padding:14px}}
+</style></head><body><main class="wrap">
+<div class="top"><span>PROTOTIP SYSTEMS</span><a class="back" href="./index.html">← Домой</a></div>
+<header class="hero"><h1>CONTROL<span style="color:var(--lime)">.</span></h1><p>Один центр для управления телефоном. Команды голосом или касанием, с понятными разрешениями и подтверждением важных действий.</p></header>
+<section class="voice"><div class="orb">✳</div><div><strong>PROTOTIP Assistant</strong><small>Голосовое управление · будущая интеграция</small></div><button onclick="notify('Голосовой движок пока не подключён')">🎙 Запустить</button></section>
+<div class="section">БЫСТРЫЕ ДЕЙСТВИЯ · ДЕМО</div><section class="grid">
+<button class="tile" onclick="toggle(this)"><span class="ico">☼</span><b>Яркость</b><small>Управление экраном</small></button>
+<button class="tile" onclick="toggle(this)"><span class="ico">◖</span><b>Громкость</b><small>Звук и режимы</small></button>
+<button class="tile" onclick="toggle(this)"><span class="ico">⌁</span><b>Bluetooth</b><small>Подключения устройств</small></button>
+<button class="tile" onclick="toggle(this)"><span class="ico">◉</span><b>Wi-Fi</b><small>Сеть и подключения</small></button>
+<button class="tile" onclick="notify('Здесь появится запуск установленных приложений')"><span class="ico">▦</span><b>Приложения</b><small>Открытие приложений</small></button>
+<button class="tile" onclick="notify('Файлы будут доступны через системный выбор Android')"><span class="ico">▱</span><b>Файлы</b><small>Без скрытого доступа</small></button>
+<button class="tile" onclick="notify('Музыка: управление через Android MediaSession')"><span class="ico">♫</span><b>Музыка</b><small>Пауза, запуск, треки</small></button>
+<button class="tile" onclick="notify('Сначала пользователь выдаёт нужные разрешения Android')"><span class="ico">⚙</span><b>Разрешения</b><small>Настройка доступа</small></button>
+</section>
+<section class="guard"><b>⌑ Защита пользователя</b><p>Удаление файлов, отправка сообщений, платежи и другие чувствительные действия требуют отдельного подтверждения. Пользователь в любой момент может отключить доступ.</p></section>
+<p class="notice">CONCEPT 0.1 · Это интерактивный веб-макет. Переключатели здесь меняют только внешний вид и не управляют настоящим телефоном. Реальные действия появятся после разработки Android-компонента и выдачи разрешений.</p>
+<div id="toast" class="toast"></div></main>
+<script>
+let timer;function notify(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('show'),2300)}
+function toggle(el){el.classList.toggle('active');notify('Демо: реальное состояние телефона не изменено')}
+</script></body></html>
