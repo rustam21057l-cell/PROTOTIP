@@ -60,3 +60,20 @@ Do not share IMEI, serial number, phone number, account identifiers, Wi-Fi detai
 7. User data is backed up independently.
 
 Until all criteria are met, keep work in source/documentation and non-destructive prototypes. No flashing or bootloader unlocking.
+
+
+## Updated exact-variant source evidence (2026-12-19)
+
+The pinned crDroid Android 16 device tree now has been checked at file level. Its ODM and vendor variant property files explicitly identify:
+- product/device: `heat_global` / `heat`
+- model: `23053RN02Y`
+- board: `heat`
+- source comment: Redmi 12 stock OS2.0.209.0.VMXMIXM
+
+This confirms that the fire-named source tree includes a configuration for the exact Redmi 12 NFC model number. It does not confirm that the owner's live handset has the same board/panel variant. The exact panel revision still requires read-only hardware identification.
+
+The crDroid firmware package remains unresolved: its firmware list labels several blobs as Redmi Note 12S OS2.0.212.0.VHZMIXM, while the model-Y variant properties cite Redmi 12 OS2.0.209.0.VMXMIXM and the owner reports OS2.0.205.0.VMXRUXM. No flashing or firmware downgrade is approved.
+
+## If no computer is available
+
+Do not install random diagnostic APKs or change developer/bootloader settings just to collect this information. The ordinary About phone screen can confirm the model and HyperOS build, but it may not expose the exact panel and board identifiers. If those values are not already visible through trusted built-in diagnostics, leave them marked unknown until a safe read-only method is available. The project can continue source review without them, but the ROM build gate stays closed.
