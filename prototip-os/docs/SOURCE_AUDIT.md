@@ -24,7 +24,8 @@ Treat this as a candidate kernel source only. Before relying on it, maintainers/
 - The available Xiaomi open-source index includes an older `fire-t-oss` kernel source release, not a verified matching source drop for the owner's current Android 15 / 6.6.58 build.
 
 References:
-- Kernel project: https://github.com/1VicTim1/MoonLightKernel_xiaomi_heat_fire
+- Kernel project (separate fire/heat kernel targets; kernel only): https://github.com/1VicTim1/MoonLightKernel_xiaomi_heat_fire
+- crDroid device tree found for `fire` only (not the NFC `heat` target): https://github.com/crdroidandroid/android_device_xiaomi_fire
 - Model mapping: https://github.com/KHwang9883/MobileModels/blob/master/brands/xiaomi_en.md
 - ROM database (informational only): https://romdb.tel/device/xiaomi/heat
 - Xiaomi kernel-source issue: https://github.com/MiCode/Xiaomi_Kernel_OpenSource/issues/40903
