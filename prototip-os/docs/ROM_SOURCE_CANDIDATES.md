@@ -81,3 +81,10 @@ There is also a historical exact-model configuration: [redmi-fire-devs/android_d
 The project now has a much stronger Android 16 fire/heat-family ROM source candidate: device tree, dependency manifest, GKI kernel/DTB/DTBO/module package, vendor blobs, NFC configuration and multiple panel modules. Historical source explicitly targets model `23053RN02Y`. This is enough to plan a controlled source-based build experiment after the firmware and panel questions are resolved, but it is **not** enough to approve a flashable ROM for the owner's phone today.
 
 Keep `sources.lock.json` empty and `build_enabled=false` until the exact panel and board identity are known and the firmware/kernel package is confirmed for model `23053RN02Y` on the owner's regional HyperOS build.
+
+
+## Regional identity clarification
+
+The owner's reported firmware `OS2.0.205.0.VMXRUXM` is catalogued as Redmi 12 `fire_ru_global` (Russia, Android 15). The exact model `23053RN02Y` is the NFC model in Xiaomi's own user guide. Historical device source also explicitly sets `PRODUCT_MODEL := 23053RN02Y` while using `PRODUCT_DEVICE := fire`. Therefore the source/product naming is not a simple one-to-one `heat` versus `fire` split: the same `fire` product family has been configured for the NFC model Y. Keep the live codename unverified until the phone's own product properties are read.
+
+This supports using the current crDroid `fire` tree as the strongest source candidate, but it does not close the firmware gate: the candidate source's firmware list names Redmi Note 12S `OS2.0.212.0.VHZMIXM`, not Redmi 12 Russia `OS2.0.205.0.VMXRUXM`.
