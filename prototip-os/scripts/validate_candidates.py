@@ -60,7 +60,7 @@ assert stock["package_codename"] == "fire_ru_global"
 assert stock["version"].endswith(target["hyperos_build_reported"])
 assert re.fullmatch(r"[0-9a-f]{32}", stock["recovery_package_md5"])
 assert re.fullmatch(r"[0-9a-f]{32}", stock["fastboot_package_md5"])
-assert "not downloaded" in stock["caveat"].lower()
+assert "neither package was downloaded" in stock["caveat"].lower()
 assert "6.6.58" in stock["kernel_release"]
 
 # No redistribution rights are inferred from the source tree's existence.
