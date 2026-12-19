@@ -86,7 +86,7 @@ class PrototipHomeActivity : Activity() {
             hint = "Найти приложение"
             textSize = 15f
             setSingleLine(true)
-            setTextColor(foreground)
+            setTextColor(foregroundColor)
             setHintTextColor(muted)
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = rounded(panel, 16)
@@ -151,7 +151,7 @@ class PrototipHomeActivity : Activity() {
             tile.addView(TextView(this).apply {
                 text = info.loadLabel(packageManager)
                 textSize = 11f
-                setTextColor(foreground)
+                setTextColor(foregroundColor)
                 gravity = Gravity.CENTER
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
