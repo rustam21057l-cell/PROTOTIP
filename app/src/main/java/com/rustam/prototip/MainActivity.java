@@ -149,6 +149,13 @@ public class MainActivity extends Activity {
         top.addView(themeButton);
         themeButton.setOnClickListener(v -> chooseTheme());
 
+        TextView controlButton = label("⌖",23,0xffc8f169,true);
+        controlButton.setGravity(Gravity.CENTER);
+        controlButton.setPadding(dp(9),dp(8),dp(9),dp(8));
+        controlButton.setContentDescription("PROTOTIP CONTROL: управление голосом и текстом");
+        top.addView(controlButton);
+        controlButton.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, PrototipControlActivity.class)));
+
         TextView newChat = label("+ Новый чат",14,Color.WHITE,true);
         newChat.setGravity(Gravity.CENTER);
         newChat.setPadding(dp(14),dp(11),dp(14),dp(11));
