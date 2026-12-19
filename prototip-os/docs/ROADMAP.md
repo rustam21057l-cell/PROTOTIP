@@ -21,10 +21,12 @@
 - [x] Add CI checks for the source lock, prototypes, verifier syntax and no-ROM-artifact claim.
 - [x] Add an optional native Android home launcher with searchable launchable-app grid.
 - [x] Add a native assistant/battery home-screen widget with real chat and control shortcuts.
-- [ ] Build and inspect the APK containing the new launcher and widget.
+- [x] Add a safe, deterministic chat command bridge for opening apps and local screens.
+- [x] Write a safe install and on-device test guide.
+- [ ] Build and inspect the APK containing the new launcher, widget and chat command bridge.
 - [ ] Install and runtime-test launcher selection and widget behavior on the Redmi.
-- [ ] Connect the pinned assistant chat to a configured AI backend action bridge.
-- [ ] Implement and test app launch, volume and media-session actions end-to-end from chat.
+- [ ] Connect the pinned assistant chat to a general AI backend tool-call bridge.
+- [ ] Implement and test volume and media-session actions end-to-end from chat.
 - [ ] Add a permission dashboard and action history.
 - [ ] Export the boot concept to Android-compatible frames after target display details are verified.
 - [ ] Configure production update endpoint, signing key and key-rotation process.
