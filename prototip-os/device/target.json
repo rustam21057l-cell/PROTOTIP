@@ -1,0 +1,13 @@
+{
+  "project": "PROTOTIP OS",
+  "status": "foundation",
+  "device_marketing_name": "Xiaomi Redmi 12 4G",
+  "codename_provisional": "fire",
+  "android_version_reported": "15",
+  "hyperos_version_reported": "2.0.205.0",
+  "region_suffix_reported": "RUXM",
+  "storage_gb_reported": 256,
+  "exact_model_number": null,
+  "device_codename_verified": false,
+  "flashable_artifacts_available": false
+}
