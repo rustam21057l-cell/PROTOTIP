@@ -2,45 +2,48 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#10131d"><title>PROTOTIP OS — Concept</title>
+<meta name="theme-color" content="#101316"><title>PROTOTIP OS — Concept 0.2</title>
 <style>
-:root{color-scheme:dark;--bg:#0d1018;--panel:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--muted:#a8afc2;--accent:#a9a4ff}
-*{box-sizing:border-box}body{margin:0;background:#090b11;color:#f5f6ff;font:15px/1.4 Inter,system-ui,Arial;min-height:100vh;display:grid;place-items:center;padding:18px}
-.phone{width:min(100%,390px);height:min(820px,94vh);min-height:650px;border:1px solid #34394a;border-radius:38px;padding:12px;background:linear-gradient(145deg,#191e2d,#0c0f17 60%);box-shadow:0 28px 90px #000b;position:relative;overflow:hidden}
-.screen{height:100%;border-radius:28px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 18% 18%,#514a8c 0,transparent 42%),radial-gradient(ellipse at 90% 60%,#254f68 0,transparent 40%),linear-gradient(155deg,#171b2c,#101522 65%,#121b27);padding:16px;display:flex;flex-direction:column}
-.status{display:flex;justify-content:space-between;font-size:12px;color:#e5e7f5;padding:2px 5px;cursor:pointer}.status span:last-child{letter-spacing:2px}
-.header{margin-top:42px}.date{color:#c3c6d8;font-size:13px}.clock{font-size:52px;font-weight:650;letter-spacing:-3px;line-height:1.1}.greeting{font-size:14px;color:#c5c9da;margin-top:8px}
-.search{margin-top:25px;border:1px solid var(--line);background:#ffffff12;border-radius:18px;padding:13px 15px;color:#c5c9da;display:flex;gap:10px;align-items:center}
-.section{display:flex;justify-content:space-between;align-items:center;margin:25px 2px 12px;font-weight:600}.section small{color:var(--muted);font-weight:400}
-.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px}.app{border:0;background:none;color:white;text-align:center;font:inherit;cursor:pointer;padding:0}.app .ico{width:53px;height:53px;border-radius:18px;margin:0 auto 7px;display:grid;place-items:center;background:linear-gradient(145deg,#ffffff30,#ffffff0c);border:1px solid #ffffff20;font-size:23px;box-shadow:inset 0 1px #ffffff20}.app small{font-size:11px;color:#e3e5f1}
-.widget{margin-top:auto;border:1px solid var(--line);background:#ffffff12;border-radius:22px;padding:15px;display:flex;align-items:center;gap:13px}.orb{width:45px;height:45px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#b4b1ff 22%,#6560b7 58%,#24294b);box-shadow:0 0 25px #9a95ff66}.widget b{display:block}.widget small{color:#c2c7d8}
-.dock{display:flex;justify-content:space-around;margin-top:15px;padding:10px 8px 4px;background:#ffffff0b;border:1px solid #ffffff10;border-radius:22px}.dock button{border:0;background:none;color:white;font-size:22px;padding:6px;cursor:pointer}
-.nav{height:20px;display:grid;place-items:center;margin-top:8px}.pill{width:105px;height:4px;border-radius:9px;background:#ffffff9a}
-.panel{position:absolute;inset:0;background:linear-gradient(160deg,#171c2dF5,#0d111bf7);backdrop-filter:blur(25px);padding:22px 18px;transform:translateY(-105%);transition:.28s;z-index:5}.panel.open{transform:translateY(0)}.panel h2{margin:22px 0 8px;font-size:25px}.panel p{color:var(--muted);font-size:13px}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}.tile{background:#ffffff13;border:1px solid var(--line);border-radius:18px;padding:16px}.tile strong{display:block;margin-top:8px}.close{float:right;border:0;border-radius:50%;width:35px;height:35px;background:#ffffff18;color:white;font-size:18px}
-.toast{position:absolute;bottom:80px;left:22px;right:22px;background:#292e43;border:1px solid var(--line);padding:13px;border-radius:15px;text-align:center;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}
-@media(max-height:700px){.header{margin-top:20px}.clock{font-size:43px}.section{margin-top:16px}.apps{gap:12px 8px}.app .ico{width:46px;height:46px}}
+:root{color-scheme:dark;--bg:#101316;--panel:#1a2023;--panel2:#222a2d;--line:#303a3d;--text:#f2f5ef;--muted:#9ba9a5;--lime:#c8f169;--cyan:#78d9cb}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080b0c;color:var(--text);font:15px/1.4 Inter,system-ui,Arial;display:grid;place-items:center;padding:18px}
+.device{width:min(100%,400px);height:min(850px,95vh);min-height:650px;padding:10px;border:1px solid #465052;border-radius:38px;background:linear-gradient(145deg,#2b3334,#111617 45%,#30393a);box-shadow:0 30px 90px #000c;position:relative}
+.screen{height:100%;border-radius:29px;overflow:hidden;position:relative;padding:17px 17px 12px;background:radial-gradient(ellipse at 85% 12%,#344b45 0,transparent 35%),radial-gradient(ellipse at 5% 85%,#283e3b 0,transparent 35%),linear-gradient(150deg,#141b1c,#101516 65%,#18201f);display:flex;flex-direction:column}
+.status{height:24px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#dce5df;cursor:pointer;padding:0 3px}
+.brand{display:flex;align-items:center;gap:8px;margin-top:24px;font-size:12px;font-weight:800;letter-spacing:2.5px;color:var(--lime)}.mark{width:24px;height:24px;border:1.5px solid var(--lime);border-radius:8px;display:grid;place-items:center;font-size:13px;letter-spacing:0}
+.time{font-size:62px;letter-spacing:-4px;line-height:1;font-weight:650;margin-top:18px}.date{color:#b0beb8;font-size:13px;margin-top:7px}.weather{position:absolute;right:18px;top:104px;background:#ffffff0b;border:1px solid #ffffff14;border-radius:16px;padding:10px 12px;font-size:12px;color:#cbd6d0}
+.greeting{margin-top:24px;font-size:20px;font-weight:600;letter-spacing:-.5px}.sub{color:var(--muted);font-size:12px;margin-top:4px}
+.search{display:flex;align-items:center;gap:10px;margin-top:19px;border:1px solid #ffffff18;background:#ffffff0b;border-radius:15px;padding:13px 14px;color:#aab8b2}.search b{margin-left:auto;color:var(--lime);font-size:11px;letter-spacing:1px}
+.section{display:flex;justify-content:space-between;align-items:center;margin:23px 1px 12px;font-size:13px;font-weight:700;letter-spacing:.4px}.section small{font-weight:500;color:var(--muted);letter-spacing:0}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:17px 8px}.app{border:0;background:none;color:var(--text);font:inherit;text-align:center;padding:0;cursor:pointer}.ico{height:52px;width:52px;margin:0 auto 7px;border-radius:17px;background:linear-gradient(145deg,#34413d,#202a28);border:1px solid #53615b;display:grid;place-items:center;font-size:21px;color:var(--lime);box-shadow:inset 0 1px #ffffff18}.app:nth-child(3n) .ico{color:var(--cyan)}.app small{font-size:10px;color:#d0d9d3}
+.ai{margin-top:auto;border-radius:19px;padding:14px;background:linear-gradient(110deg,#c8f169 0%,#a7d87c 60%,#78d9cb 100%);color:#15201b;display:flex;align-items:center;gap:12px;box-shadow:0 8px 30px #a5db7040;cursor:pointer}.aiIcon{height:38px;width:38px;border:1.5px solid #26382c;border-radius:13px;display:grid;place-items:center;font-size:20px}.ai strong{display:block;font-size:13px}.ai small{font-size:11px;color:#30463a}.ai .arrow{margin-left:auto;font-size:21px}
+.dock{display:flex;justify-content:space-around;margin-top:13px;padding:9px 5px;background:#ffffff0b;border:1px solid #ffffff12;border-radius:18px}.dock button{border:0;background:none;color:#edf4ed;font-size:21px;padding:4px 12px;cursor:pointer}.gesture{height:4px;width:95px;border-radius:9px;background:#dce5dfb0;margin:13px auto 1px}
+.overlay{position:absolute;inset:0;z-index:4;padding:22px 18px;background:rgba(13,19,19,.97);backdrop-filter:blur(20px);transform:translateY(-105%);transition:transform .28s ease}.overlay.open{transform:none}.close{float:right;border:1px solid #ffffff22;background:#ffffff10;color:white;border-radius:50%;height:34px;width:34px;font-size:20px}.overlay h2{margin:28px 0 5px;font-size:25px}.overlay p{color:var(--muted);font-size:12px}.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:25px}.tile{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:16px}.tile span{color:var(--lime);font-size:19px}.tile b{display:block;margin-top:10px;font-size:13px}.tile small{color:var(--muted);font-size:11px}.toast{position:absolute;z-index:7;bottom:72px;left:20px;right:20px;background:#d4f17f;color:#172019;border-radius:13px;padding:12px;text-align:center;font-size:12px;font-weight:650;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}
+@media(max-height:700px){.brand{margin-top:12px}.time{font-size:52px}.greeting{margin-top:14px}.section{margin-top:15px}.apps{gap:10px 6px}.ico{width:45px;height:45px}}
 </style></head>
-<body><main class="phone"><div class="screen">
-<div class="status" id="status"><span>21:57 · Пятница</span><span>VPN　4G　▮▮　▰</span></div>
-<div class="header"><div class="date">ПЯТНИЦА, 19 ДЕКАБРЯ</div><div class="clock" id="clock">21:57</div><div class="greeting">Добрый вечер. Всё под контролем.</div></div>
-<div class="search" onclick="notify('Поиск PROTOTIP пока в разработке')"><span>⌕</span> Поиск по телефону и в интернете</div>
-<div class="section">Приложения <small>Все приложения　⌄</small></div>
+<body><main class="device"><section class="screen">
+<div class="status" id="status"><span id="statusTime">21:57</span><span>◈　4G　▮▮　▰</span></div>
+<div class="brand"><span class="mark">P</span> PROTOTIP SYSTEMS</div>
+<div class="time" id="clock">21:57</div><div class="date" id="date">Пятница, 19 декабря</div>
+<div class="weather">◒　12°<br><span style="color:#9ba9a5">Погода</span></div>
+<div class="greeting">Твой день. Твои правила.</div><div class="sub">Система готова к работе</div>
+<div class="search" onclick="toast('Поиск PROTOTIP появится в следующей версии')">⌕ <span>Найти что угодно</span><b>SEARCH</b></div>
+<div class="section">ТВОИ ПРИЛОЖЕНИЯ <small>Все　↗</small></div>
 <div class="apps">
-<button class="app" onclick="notify('PROTOTIP AI · скоро')"><span class="ico">✦</span><small>PROTOTIP AI</small></button>
-<button class="app" onclick="notify('Сообщения · демо')"><span class="ico">▤</span><small>Сообщения</small></button>
-<button class="app" onclick="notify('Камера · демо')"><span class="ico">◎</span><small>Камера</small></button>
-<button class="app" onclick="notify('Галерея · демо')"><span class="ico">▧</span><small>Галерея</small></button>
-<button class="app" onclick="notify('Музыка · демо')"><span class="ico">♫</span><small>Музыка</small></button>
-<button class="app" onclick="notify('Файлы · демо')"><span class="ico">▱</span><small>Файлы</small></button>
-<button class="app" onclick="notify('Настройки · демо')"><span class="ico">⚙</span><small>Настройки</small></button>
-<button class="app" onclick="notify('Обновления · демо')"><span class="ico">↻</span><small>Обновления</small></button>
+<button class="app" onclick="toast('PROTOTIP AI · скоро')"><span class="ico">✳</span><small>PROTOTIP</small></button>
+<button class="app" onclick="toast('Сообщения · макет')"><span class="ico">▤</span><small>Сообщения</small></button>
+<button class="app" onclick="toast('Камера · макет')"><span class="ico">◎</span><small>Камера</small></button>
+<button class="app" onclick="toast('Галерея · макет')"><span class="ico">▧</span><small>Галерея</small></button>
+<button class="app" onclick="toast('Музыка · макет')"><span class="ico">♫</span><small>Музыка</small></button>
+<button class="app" onclick="toast('Файлы · макет')"><span class="ico">▱</span><small>Файлы</small></button>
+<button class="app" onclick="openPanel()"><span class="ico">⌘</span><small>Настройки</small></button>
+<button class="app" onclick="toast('Центр обновлений · макет')"><span class="ico">↻</span><small>Обновления</small></button>
 </div>
-<div class="widget"><div class="orb"></div><div><b>PROTOTIP Intelligence</b><small>Твой помощник всегда рядом</small></div></div>
-<div class="dock"><button onclick="notify('Телефон · демо')">☎</button><button onclick="notify('Браузер · демо')">◎</button><button onclick="notify('Камера · демо')">▣</button><button onclick="notify('Настройки · демо')">⚙</button></div><div class="nav"><div class="pill"></div></div>
-<div class="panel" id="panel"><button class="close" onclick="togglePanel()">×</button><h2>Быстрые настройки</h2><p>Концепт панели PROTOTIP OS</p><div class="tiles"><div class="tile">◉<strong>Интернет</strong><small>Подключено</small></div><div class="tile">⌁<strong>Bluetooth</strong><small>Выключен</small></div><div class="tile">☾<strong>Не беспокоить</strong><small>Выключено</small></div><div class="tile">▰<strong>Батарея</strong><small>Энергосбережение</small></div></div><h2 style="margin-top:35px">PROTOTIP OS</h2><p>Версия концепта 0.1 · Это интерактивный макет, не системная прошивка.</p></div>
-<div class="toast" id="toast"></div></div></main>
+<div class="ai" onclick="toast('Виджет PROTOTIP AI · подключение будет позже')"><div class="aiIcon">✳</div><div><strong>PROTOTIP INTELLIGENCE</strong><small>Идеи превращаются в действия</small></div><span class="arrow">↗</span></div>
+<div class="dock"><button onclick="toast('Телефон · макет')">⌕</button><button onclick="toast('Браузер · макет')">◎</button><button onclick="toast('Камера · макет')">▣</button><button onclick="openPanel()">⌘</button></div><div class="gesture"></div>
+<div class="overlay" id="panel"><button class="close" onclick="closePanel()">×</button><h2>Центр управления</h2><p>Быстрые настройки PROTOTIP OS · демонстрационный экран</p><div class="quick"><div class="tile"><span>◉</span><b>Интернет</b><small>Подключено</small></div><div class="tile"><span>⌁</span><b>Bluetooth</b><small>Выключен</small></div><div class="tile"><span>☾</span><b>Фокус</b><small>Выключен</small></div><div class="tile"><span>▰</span><b>Батарея</b><small>Обычный режим</small></div></div><h2 style="margin-top:35px">PROTOTIP OS 0.2</h2><p>Собственный визуальный язык: графит, лаймовый акцент, бирюзовые детали. Пока это веб-концепт, а не системная прошивка.</p></div>
+<div class="toast" id="toast"></div></section></main>
 <script>
-const panel=document.getElementById('panel');function togglePanel(){panel.classList.toggle('open')}document.getElementById('status').addEventListener('click',togglePanel);
-let timer;function notify(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>el.classList.remove('show'),1900)}
-function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}tick();setInterval(tick,30000);
+const panel=document.getElementById('panel');function openPanel(){panel.classList.add('open')}function closePanel(){panel.classList.remove('open')}document.getElementById('status').addEventListener('click',openPanel);
+let toastTimer;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1900)}
+function updateClock(){const d=new Date();const t=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});document.getElementById('clock').textContent=t;document.getElementById('statusTime').textContent=t;document.getElementById('date').textContent=d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})}updateClock();setInterval(updateClock,30000);
 </script></body></html>
