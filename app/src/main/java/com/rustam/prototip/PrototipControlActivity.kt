@@ -6,22 +6,26 @@ import android.content.pm.PackageManager
 import android.content.Intent
 import android.media.AudioManager
 import android.os.Bundle
+import android.net.Uri
+import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 
-/** Native PROTOTIP CONTROL foundation. Text and speech share one command parser. */
+/** Native PROTOTIP CONTROL: user-approved Android actions. */
 class PrototipControlActivity : Activity() {
     private lateinit var input: EditText
     private lateinit var log: TextView
     private lateinit var audio: AudioManager
+    private lateinit var brightness: SeekBar
+    private var waitingForBrightnessPermission = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,10 +40,31 @@ class PrototipControlActivity : Activity() {
         })
         root.addView(makeButton("Список приложений для переноса") {
             startActivity(Intent(this, AppInventoryActivity::class.java))
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+        root.addView(makeButton("Изменить обои") { openWallpaperPicker() },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+        root.addView(TextView(this).apply {
+            text = "Яркость экрана"; textSize = 14f; setTextColor(0xFFE0E8E2.toInt())
+        })
+        brightness = SeekBar(this).apply {
+            max = 255
+            progress = readBrightness()
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
+                    if (fromUser) applyBrightness(value)
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+        }
+        root.addView(brightness, LinearLayout.LayoutParams(-1, -2))
+        root.addView(TextView(this).apply {
+            text = "Для изменения яркости Android попросит отдельное разрешение. Обои выбираются в системном окне."
+            textSize = 12f; setTextColor(0xFF9BA9A5.toInt()); setPadding(0, 0, 0, 12)
+        })
         root.addView(TextView(this).apply {
             text = "Пиши или говори. Команды обрабатываются на устройстве."
-            textSize = 14f; setTextColor(0xFFB8C4BE.toInt()); setPadding(0, 8, 0, 20)
+            textSize = 14f; setTextColor(0xFFB8C4BE.toInt()); setPadding(0, 8, 0, 12)
         })
         input = EditText(this).apply {
             hint = "Например: открой YouTube"; textSize = 16f; setSingleLine(true)
@@ -52,11 +77,11 @@ class PrototipControlActivity : Activity() {
         row.addView(makeButton("🎙 Сказать") { startVoiceInput() }, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 8 })
         root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
         log = TextView(this).apply {
-            text = "Готов к работе. Доступны запуск приложений и регулировка громкости."
+            text = "Готов. Доступны обои, яркость, запуск приложений и громкость."
             textSize = 14f; setTextColor(0xFFE0E8E2.toInt()); setPadding(0, 22, 0, 12)
         }
         val help = TextView(this).apply {
-            text = "Примеры:\n• открой YouTube\n• открой настройки\n• громкость выше\n• громкость ниже\n\nВажные действия не выполняются без отдельного подтверждения."
+            text = "Примеры:\\n• открой YouTube\\n• открой настройки\\n• громкость выше\\n• громкость ниже\\n• обои\\n• яркость 120"
             textSize = 13f; setTextColor(0xFF9BA9A5.toInt()); setPadding(0, 12, 0, 0)
         }
         root.addView(ScrollView(this).apply {
@@ -67,8 +92,48 @@ class PrototipControlActivity : Activity() {
         setContentView(root)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::brightness.isInitialized) brightness.progress = readBrightness()
+        if (waitingForBrightnessPermission && Settings.System.canWrite(this)) {
+            waitingForBrightnessPermission = false
+            report("Разрешение получено. Теперь можно менять яркость ползунком.")
+        }
+    }
+
     private fun makeButton(label: String, action: () -> Unit) =
         Button(this).apply { text = label; setOnClickListener { action() } }
+
+    private fun openWallpaperPicker() {
+        try {
+            startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
+            report("Открыл системный выбор обоев. Подтверди установку в Android.")
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+            report("Системный выбор обоев недоступен. Открыл настройки экрана.")
+        }
+    }
+
+    private fun readBrightness(): Int = try {
+        Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128).coerceIn(0, 255)
+    } catch (_: Exception) { 128 }
+
+    private fun applyBrightness(value: Int) {
+        if (!Settings.System.canWrite(this)) {
+            waitingForBrightnessPermission = true
+            report("Нужно разрешить PROTOTIP изменять системные настройки. После этого вернись сюда.")
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                    Uri.parse("package:$packageName")))
+            } catch (_: Exception) {
+                startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+            }
+            return
+        }
+        val safeValue = value.coerceIn(10, 255)
+        val saved = Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, safeValue)
+        report(if (saved) "Яркость установлена: $safeValue из 255." else "Android не разрешил изменить яркость.")
+    }
 
     private fun runTypedCommand() {
         val command = input.text.toString().trim()
@@ -114,6 +179,15 @@ class PrototipControlActivity : Activity() {
     private fun executeCommand(raw: String) {
         val command = raw.lowercase(Locale("ru", "RU")).trim()
         when {
+            command.contains("обои") || command.contains("обо") -> openWallpaperPicker()
+            command.contains("яркость") -> {
+                val number = Regex("\\d+").find(command)?.value?.toIntOrNull()
+                if (number != null) {
+                    val value = if (number <= 100) (number * 255 / 100) else number
+                    brightness.progress = value.coerceIn(0, 255)
+                    applyBrightness(brightness.progress)
+                } else report("Используй «яркость 50» (проценты) или ползунок.")
+            }
             command.contains("громкость") && (command.contains("выше") || command.contains("увелич")) -> {
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
                 report("Громкость увеличена.")
@@ -127,9 +201,9 @@ class PrototipControlActivity : Activity() {
                 if (name.isBlank()) report("Укажи название приложения.") else launchApp(name)
             }
             command.contains("настройки") -> {
-                startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)); report("Открываю настройки Android.")
+                startActivity(Intent(Settings.ACTION_SETTINGS)); report("Открываю настройки Android.")
             }
-            else -> report("Пока не знаю эту команду. Поддерживаются запуск приложений, настройки и громкость.")
+            else -> report("Команды: обои, яркость 50, открой YouTube, громкость выше или ниже.")
         }
     }
 
