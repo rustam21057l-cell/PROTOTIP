@@ -12,18 +12,24 @@
 - [ ] Install and test the APK on the exact Redmi 12 NFC device.
 - [ ] Verify live model, product, vendor device, fingerprint, kernel and partition identifiers.
 
-## Phase 1 — finish the companion and desktop prototype
+## Phase 1 — companion and desktop foundation
 
-- [ ] Validate app inventory and CSV export on-device.
-- [ ] Validate brightness permission flow and wallpaper picker on-device.
+- [x] Refresh the PROTOTIP launcher concept to desktop version 0.3.
+- [x] Create a browser preview for the boot identity animation.
+- [x] Define the native assistant action envelope, allowlist and confirmation rules.
+- [x] Define signed APK update metadata and artifact-integrity verification.
+- [x] Add CI checks for the source lock, prototypes, verifier syntax and no-ROM-artifact claim.
 - [ ] Connect the pinned assistant chat to a configured AI backend.
-- [ ] Implement and test app launch, volume and media-session actions.
+- [ ] Implement and test app launch, volume and media-session actions end-to-end.
 - [ ] Add a permission dashboard and action history.
-- [ ] Create PROTOTIP launcher, settings and boot-animation visual assets.
-- [ ] Define signed app/update metadata and a rollback strategy for app updates.
+- [ ] Export the boot concept to Android-compatible frames after target display details are verified.
+- [ ] Configure production update endpoint, signing key and key-rotation process.
 
 ## Phase 2 — exact device support research
 
+- [x] Search for exact `android_device_xiaomi_heat` and `android_vendor_xiaomi_heat` repositories.
+- [x] Identify a candidate kernel repository with a declared `heat` build target.
+- [x] Record why the available `fire` device tree is not accepted as proof for `heat`.
 - [ ] Confirm the live codename is `heat` for model `23053RN02Y`.
 - [ ] Identify the exact display panel revision and required drivers.
 - [ ] Find a complete device tree explicitly supporting this exact variant.
@@ -34,6 +40,8 @@
 
 ## Phase 3 — reproducible ROM build
 
+- [x] Add a fail-closed source-lock template and cloud-build preparation plan.
+- [ ] Enable the ROM build only after all Phase 2 evidence is complete.
 - [ ] Select an Android base only after Phase 2 evidence is complete.
 - [ ] Create a reproducible Linux/cloud build manifest and pinned toolchain.
 - [ ] Build a non-release test image for the exact target.
@@ -50,8 +58,8 @@
 
 ## Current release truth
 
-The repository contains an Android companion-app foundation and prototype UI. A debug APK has been built by CI, but it has not been confirmed installed or runtime-tested on the owner's phone. **There is no flashable PROTOTIP OS ROM.** CI validation and APK builds are not ROM builds.
+The repository contains an Android companion-app foundation, a refreshed visual launcher prototype, a boot-animation browser concept, assistant action-contract documentation, and an update-integrity verifier. The new CI workflow validates these non-ROM assets. A debug APK has been built previously, but it has not been confirmed installed or runtime-tested on the owner's phone. **There is no flashable PROTOTIP OS ROM and no production OTA service.**
 
 ## Data and updates
 
-App/UI updates can be delivered separately from core firmware. Firmware updates are higher risk and may require recovery/reboot. A ROM cannot preserve another app's private data or a ChatGPT conversation by itself. Keep chat history in a backed-up account/backend and back up photos, files and contacts separately.
+The signed update design applies only to ordinary companion APK releases and web assets. It must not be used to deliver firmware, boot, recovery, vendor, modem or partition images. A ROM cannot preserve another app's private data or a ChatGPT conversation by itself. Keep chat history in a backed-up account/backend and back up photos, files and contacts separately.
