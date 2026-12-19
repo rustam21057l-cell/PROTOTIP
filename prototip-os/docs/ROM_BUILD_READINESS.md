@@ -1,34 +1,40 @@
 # ROM build readiness matrix
 
-This is an evidence ledger, not a claim that the device is supported. A row is complete only when a source, revision, exact target match, and validation evidence are recorded.
+This is an evidence ledger, not a claim that the device is supported. A row is complete only when a source, immutable revision, exact target match, and validation evidence are recorded.
 
 | Requirement | Current status | Evidence required to close |
 |---|---|---|
 | Exact model | Reported: `23053RN02Y` | Read-only live property output from the phone |
-| Device codename | Provisional: `heat` | Live `ro.product.device`, `ro.build.product`, vendor device properties |
+| Device codename | Public mapping suggests NFC variant `heat` | Live `ro.product.device`, `ro.build.product`, vendor device properties |
 | SoC | Reported: MediaTek Helio G88 | Live hardware properties and matching device configuration |
-| Display panel | Unknown | Exact panel identifier and matching panel driver/config |
-| Android base | Reported Android 15 / HyperOS 2.0.205.0.VMXRUXM | Exact compatible ROM base and firmware requirements |
-| Kernel | Reported 6.6.58 Android 15 | Matching source revision, config, toolchain, ABI and boot image format |
-| Device tree | Not verified | Complete maintained tree explicitly supporting this heat variant |
-| Vendor blobs | Not verified | Matching proprietary files and documented extraction/source method |
+| Display panel | Unknown; candidate kernel trees contain several 0a/0b/0c/0d drivers | Exact panel identifier from this handset and matching driver/config |
+| Android base | Reported Android 15 / HyperOS `2.0.205.0.VMXRUXM` | Exact compatible ROM base and firmware requirements |
+| Kernel | Reported 6.6.58 Android 15; found candidate sources report 4.19.325 | Decide on a documented compatible kernel/firmware base; do not assume 4.19 and 6.6 are interchangeable |
+| Device tree | Complete fire-labelled LineageOS 23.2 tree pinned at `73abdb0f4aa1603f2907e215199fb72a0c7e0e00`; product makefile targets fire / `23053RN02A` | Explicit heat product mapping and validation for NFC model `23053RN02Y` |
+| Vendor blobs | Matching fire-labelled vendor tree pinned at `70a3d97fac86a3696269808514f5d727798f7aa3`; NFC-related properties are present | Confirm all NFC, radio, camera, sensor and board-specific blobs for heat |
+| Kernel source | fire kernel tree pinned at `9937de9f6e23641ffaae60b57fcaf7f5b610b202`; MoonLightKernel heat/fire project pinned at `8f7daa2c82e226a8c426da17cdcf1cf40660a87f` | Resolve license, exact target, config, toolchain, ABI and matching firmware |
+| Firmware baseline | Candidate device tree references older Android 14 / MIUI firmware components | Confirm a compatible baseline and exact required firmware package |
 | Partition map | Not verified | Read-only partition inventory and matching image/slot layout |
-| Recovery path | Not verified | Official stock package, exact restore procedure and independently checked files |
+| Recovery path | Not verified | Verified stock package, recovery route and independently checked restore files |
 | GMS / Play | Not verified | Supported licensing/certification route for the chosen base |
-| Build pipeline | Not created for ROM | Pinned manifest, toolchain, reproducible build instructions and CI artifact checks |
+| Build pipeline | Foundation CI exists; ROM build pipeline not created | Pinned manifest, toolchain, reproducible build instructions and ROM artifact checks |
 
 ## Current decision
 
-**ROM build is blocked.** The current repository does not yet have enough verified inputs to produce a safe, device-specific image. Do not substitute files from the non-NFC `fire` variant, infer panel compatibility, or treat a ROM database listing as proof of support.
+**ROM build remains blocked.** A useful fire-labelled Android 16 source stack and a separate heat/fire kernel project have been found and pinned, but they do not establish an exact, compatible source set for the owner's NFC model and current HyperOS 2 / Android 15 / kernel 6.6.58 setup.
 
-## Work that can happen without the phone
+The candidate device tree's product makefile hardcodes `fire` and model `23053RN02A`. Although the tree includes NFC-related properties, that is not sufficient proof that the full product configuration supports `heat` / `23053RN02Y`. The candidate kernel sources report Linux `4.19.325`, unlike the reported running kernel `6.6.58`.
 
-- Audit candidate kernel repositories for target names, branches, licenses, build scripts and declared kernel versions.
-- Search for complete `heat` device trees and vendor repositories.
-- Compare candidate source manifests and firmware prerequisites.
-- Prepare a pinned build manifest only after a coherent source set is identified.
-- Keep all work in a cloud/desktop build environment; do not unlock, flash, wipe or alter phone partitions.
+Do not create a flashable image from an unverified mixture of sources, and do not unlock, flash, wipe or downgrade the phone as part of this research.
+
+## Work that can continue without the phone
+
+- Compare pinned device/vendor/kernel sources and their licenses.
+- Audit NFC, radio, camera, sensor, display and firmware configuration in the common tree.
+- Search for explicit heat product definitions and maintainer-confirmed support.
+- Prepare the ROM manifest and build environment only after the exact target and firmware base are established.
+- Keep the work in source/documentation and non-destructive cloud builds.
 
 ## Evidence needed from the owner later
 
-Use the read-only commands in `DEVICE_VERIFICATION.md`. Share only model/product/device/build/kernel values and redact serials, IMEI, account identifiers and other unique data. No bootloader unlock or destructive command is needed for this first verification.
+Use the read-only commands in `DEVICE_VERIFICATION.md`. Only model/product/device/build/kernel/panel identifiers are needed; redact serials, IMEI, account identifiers and other unique data. No bootloader unlock or destructive command is needed for this first verification.
