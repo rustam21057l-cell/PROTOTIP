@@ -16,6 +16,16 @@ This is a test guide for the Android companion APK. It is not a custom ROM and d
 
 The chat command bridge only launches an app or an Android/PROTOTIP screen. It does not execute arbitrary commands, send messages, delete files, or change security settings.
 
+## Latest verified build
+
+- GitHub Actions run: `50531441864`
+- Source commit: `2a1e2dd559e606fa1f056ef14b569be910936a43`
+- Debug artifact: `PROTOTIP-debug-apk`
+- Artifact ZIP was downloaded; it contains `app-debug.apk` (51,513,160 bytes).
+- APK SHA-256: `85ba308af694d42ce312dc9ee14a0431af73249ccacb779186e6942509840ff6`
+- Build result: success.
+- Device installation/runtime result: not yet tested.
+
 ## Safe installation and testing
 
 1. Download the debug APK from the successful GitHub Actions build artifact for the latest branch commit.
