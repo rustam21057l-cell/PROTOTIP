@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "status": "research_only_not_build_approved",
+  "target": {
+    "model": "23053RN02Y",
+    "marketing_name": "Xiaomi Redmi 12 4G NFC",
+    "provisional_codename": "heat",
+    "reported_firmware": "OS2.0.205.0.VMXRUXM",
+    "reported_kernel": "6.6.58-android15-8-g33c1ba9ffede-4k"
+  },
+  "candidates": [
+    {
+      "role": "android16_device_tree",
+      "repository": "crdroidandroid/android_device_xiaomi_fire",
+      "ref": "16.0",
+      "commit": "fdd64c409913fe0bc8541b79e89e46f011a9d7a5",
+      "target_evidence": "ODM/vendor variant properties map heat, heat_global, 23053RN02Y",
+      "limitations": [
+        "candidate tree is fire-labelled",
+        "physical panel/board variant not confirmed",
+        "firmware provenance conflict unresolved"
+      ]
+    },
+    {
+      "role": "prebuilt_kernel_dtbo_modules",
+      "repository": "crdroidandroid/android_device_xiaomi_fire-kernel",
+      "ref": "16.0",
+      "commit": "3ec6fc84a30c343821b7db3051e1cb51a8153b60",
+      "target_evidence": "Pinned kernel, DTB, DTBO and module payloads consumed by candidate BoardConfig",
+      "limitations": [
+        "binary release/KMI/vermagic/module ABI not extracted",
+        "physical board/panel match not proven",
+        "prebuilt payload is not a reproducible kernel source tree"
+      ]
+    },
+    {
+      "role": "vendor_blobs",
+      "repository": "crdroidandroid/proprietary_vendor_xiaomi_fire",
+      "ref": "16.0-gki",
+      "commit": "7ccb402fd5c0dd947fc07cc2f93e333b21dbbd2c",
+      "target_evidence": "Pinned vendor tree for candidate fire-family Android 16 stack",
+      "limitations": [
+        "proprietary firmware manifest labels Redmi Note 12S OS2.0.212.0.VHZMIXM",
+        "variant properties cite Redmi 12 Global OS2.0.209.0.VMXMIXM",
+        "owner reports Redmi 12 Russia OS2.0.205.0.VMXRUXM"
+      ]
+    },
+    {
+      "role": "historical_model_y_device_tree",
+      "repository": "redmi-fire-devs/android_device_xiaomi_fire",
+      "ref": "lineage-21",
+      "commit": "f3050de18ab6556fbfe20daf345136df914217a7",
+      "target_evidence": "Historical product makefile explicitly sets model 23053RN02Y and product device fire",
+      "limitations": [
+        "Android 14-era historical WIP source",
+        "not a current build candidate"
+      ]
+    },
+    {
+      "role": "historical_model_y_vendor",
+      "repository": "redmi-fire-devs/proprietary_vendor_xiaomi_fire",
+      "ref": "lineage-21",
+      "commit": "bd73a5b83dbbfd287ac26bfebce524020583ce05",
+      "target_evidence": "Historical vendor repository paired with model-Y lineage-21 device tree",
+      "limitations": [
+        "historical source only",
+        "not validated against current Android 15 firmware"
+      ]
+    }
+  ],
+  "unresolved_gates": [
+    "read-only live product/device/board/panel identifiers from the exact handset",
+    "binary candidate kernel release, KMI, config, DTB/DTBO selection and module ABI verification",
+    "authoritative firmware provenance and compatibility for OS2.0.205.0.VMXRUXM",
+    "exact live GPT/by-name and dynamic-partition metadata",
+    "verified stock restore package and recovery route",
+    "license and redistribution review for every selected source/blob"
+  ],
+  "policy": {
+    "build_enabled": false,
+    "sources_lock_must_remain_empty": true,
+    "flashable_artifacts_available": false,
+    "destructive_device_actions_performed": false
+  }
+}
