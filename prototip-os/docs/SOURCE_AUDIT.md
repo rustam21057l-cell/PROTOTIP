@@ -105,3 +105,18 @@ Direct inspection of the current crDroid 16.0 source files confirms:
 These are three different firmware references: the owner's Redmi 12 Russia VMXRUXM, the device tree's Redmi Note 12S VHZMIXM blobs, and the product makefile's Redmi 12 global VMXMIXM fingerprint. They may reflect maintainer-specific blob sourcing, but no evidence currently proves they are interchangeable for the owner's exact handset. Treat this as a blocking provenance/compatibility question, not a harmless naming difference.
 
 No ROM build is approved. Do not unlock, downgrade, format data, flash or use the crDroid install procedure on the owner's phone based on this candidate. A clean install's format-data step also means existing apps/data cannot be guaranteed to survive.
+
+
+## Exact NFC model mapping found in the pinned crDroid source
+
+A targeted source search found variant property files present even at the pinned crDroid device-tree commit `fdd64c409913fe0bc8541b79e89e46f011a9d7a5`:
+
+- `configs/props/variants/odm/build_S98029AA1.prop`
+- `configs/props/variants/odm/build_S98029BA1.prop`
+- `configs/props/variants/vendor/build_S98029BA1.prop`
+
+These files explicitly set `ro.product.odm.device=heat`, `ro.product.odm.name=heat_global`, and `ro.product.odm.model=23053RN02Y`. The vendor variant additionally sets `ro.product.vendor.device=heat`, `ro.product.vendor.model=23053RN02Y`, and `ro.product.board=heat`. Their comments identify the source board identity as Redmi 12 stock OS2.0.209.0.VMXMIXM.
+
+This is strong source-level evidence that the crDroid fire tree includes exact Redmi 12 NFC / heat / model-Y variant properties. It corrects the earlier assumption that the current tree had no explicit model-Y mapping. It does **not** prove that this individual phone has one of these board variants or that the whole ROM/firmware combination is safe. The phone's live properties and panel revision remain unverified.
+
+The crDroid firmware provenance issue remains open: the tree's firmware list labels several low-level blobs as Redmi Note 12S OS2.0.212.0.VHZMIXM, while its variant property files are explicitly derived from Redmi 12 stock OS2.0.209.0.VMXMIXM and the owner's reported firmware is Redmi 12 Russia OS2.0.205.0.VMXRUXM. The maintainer's intended compatibility relationship is not documented in the inspected files. Do not treat this as resolved without confirmation.
