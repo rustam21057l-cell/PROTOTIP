@@ -22,11 +22,15 @@ import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 
 /** Optional native home screen. The user chooses it in Android's Home app settings. */
 class PrototipHomeActivity : Activity() {
     private lateinit var appGrid: GridLayout
     private lateinit var search: EditText
+    private lateinit var remoteStatus: TextView
     private var launchableApps: List<ResolveInfo> = emptyList()
 
     private val screenBackground = Color.rgb(16, 19, 22)
@@ -39,6 +43,7 @@ class PrototipHomeActivity : Activity() {
         super.onCreate(savedInstanceState)
         buildShell()
         loadApps()
+        refreshRemoteConfig()
     }
 
     override fun onResume() {
@@ -58,6 +63,13 @@ class PrototipHomeActivity : Activity() {
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setTextColor(accent)
         })
+        remoteStatus = TextView(this).apply {
+            text = "PROTOTIP готов"
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(0, dp(4), 0, dp(10))
+        }
+        root.addView(remoteStatus)
         root.addView(TextClock(this).apply {
             format12Hour = "HH:mm"
             format24Hour = "HH:mm"
@@ -74,13 +86,16 @@ class PrototipHomeActivity : Activity() {
         })
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(actionButton("Помощник") {
-            startActivity(Intent(this, MainActivity::class.java))
+        actions.addView(actionButton("ИИ онлайн") {
+            startActivity(Intent(this, RemoteActivity::class.java))
         }, LinearLayout.LayoutParams(0, dp(46), 1f))
-        actions.addView(actionButton("Управление") {
-            startActivity(Intent(this, PrototipControlActivity::class.java))
+        actions.addView(actionButton("ИИ офлайн") {
+            startActivity(Intent(this, LocalAiActivity::class.java))
         }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(8) })
         root.addView(actions)
+        root.addView(actionButton("Управление телефоном") {
+            startActivity(Intent(this, PrototipControlActivity::class.java))
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(8) })
 
         search = EditText(this).apply {
             hint = "Найти приложение"
@@ -117,6 +132,36 @@ class PrototipHomeActivity : Activity() {
         setContentView(root)
     }
 
+    private fun refreshRemoteConfig() {
+        remoteStatus.text = "Проверяю удалённые обновления…"
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://raw.githubusercontent.com/rustam21057l-cell/PROTOTIP/prototip-os-foundation/launcher-config.json").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 4000
+                    readTimeout = 4000
+                    requestMethod = "GET"
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IllegalStateException("Remote config unavailable")
+                val payload = connection.inputStream.bufferedReader().use { it.readText() }
+                val config = JSONObject(payload)
+                val version = config.optString("version", "1")
+                val announcement = config.optString("announcement", "").take(180)
+                runOnUiThread {
+                    if (!isFinishing && ::remoteStatus.isInitialized) {
+                        remoteStatus.text = if (announcement.isBlank()) "Интерфейс актуален · v$version" else "$announcement · v$version"
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    if (!isFinishing && ::remoteStatus.isInitialized) remoteStatus.text = "Офлайн · основные функции доступны"
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
     @Suppress("DEPRECATION")
     private fun loadApps() {
         val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
