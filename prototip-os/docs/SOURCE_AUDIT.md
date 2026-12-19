@@ -4,53 +4,68 @@ Research snapshot: 2026-12-19. This document distinguishes public repository evi
 
 ## Target reported by owner
 - Model: `23053RN02Y` (Redmi 12 4G NFC)
-- Provisional codename: `heat` (supported by public model/codename references, but not yet read from the phone's live properties)
+- Provisional codename: `heat` (public model mapping supports this; live phone properties have not been checked)
 - Reported platform: MediaTek Helio G88 / MT6769H family
 - Reported software: Android 15, HyperOS `2.0.205.0.VMXRUXM`
-- Reported kernel: 6.6.58
+- Reported kernel: `6.6.58-android15-8-g33c1ba9ffede-4k`
 
-## Candidate kernel
+## Important variant distinction
 
-[MoonLightKernel_xiaomi_heat_fire](https://github.com/1VicTim1/MoonLightKernel_xiaomi_heat_fire) documents a MediaTek arm64 kernel build and separate `fire` and `heat` targets. Its README says it packages a kernel in an AnyKernel3 archive. This is a kernel project, not a complete ROM, device tree, vendor tree, or recovery package.
+Public model mappings and community device discussions distinguish:
+- `heat`: Redmi 12 4G NFC, model `23053RN02Y`
+- `fire`: Redmi 12 4G non-NFC variants, including `23053RN02A`, `23053RN02I`, and `23053RN02L`
 
-Open questions before this kernel can be considered for any future ROM build:
-- exact commit/tag and source license;
-- whether its `heat` target matches the exact current Android 15 / 6.6.58 kernel ABI and firmware;
-- exact panel revision and corresponding driver/configuration;
-- required modules, DTBO, vendor_boot and firmware dependencies;
-- reproducible build and maintainer validation for model 23053RN02Y.
+The exact codename must still be confirmed from the owner's live device properties. A shared product family name is not enough to prove that a ROM product, NFC stack, panel driver or firmware is compatible.
 
-No kernel archive is approved for installation.
+## Newly found pinned source candidates
 
-## Device tree, vendor, and ROM search
+A coherent public **fire-labelled** LineageOS 23.2 source stack now exists:
 
-- Searches for the exact public repository names `android_device_xiaomi_heat` and `android_vendor_xiaomi_heat` did not identify a complete matching source pair.
-- The public [crDroid Redmi 12 device tree](https://github.com/crdroidandroid/android_device_xiaomi_fire) and the [TeamWin Redmi 12 recovery tree](https://github.com/TeamWin/android_device_xiaomi_fire) explicitly identify themselves as `fire`. They are not accepted as proof of support for this NFC `heat` target.
-- Public ROM indexes list an unofficial LineageOS 22.1 build for Redmi 12 and say that `fire/heat` are sometimes used interchangeably. This is a community listing, not a source manifest or proof that this exact handset, panel, firmware, and partition layout are supported.
-- Community posts mention at least two panel identifiers for some Redmi 12 builds: `dsi_panel_m19a_36_02_0a_dsc_vdo` and `dsi_panel_m19a_42_03_0b_dsc_vdo`. These are leads for later read-only verification only; neither identifier has been observed on the owner's phone.
-- A matching vendor repository and a coherent, immutable dependency manifest for this exact target have not been identified.
+- Device tree: [mt6768-dev/android_device_xiaomi_fire](https://github.com/mt6768-dev/android_device_xiaomi_fire/tree/lineage-23.2), commit `73abdb0f4aa1603f2907e215199fb72a0c7e0e00`.
+- Kernel: [mt6768-dev/android_kernel_xiaomi_fire](https://github.com/mt6768-dev/android_kernel_xiaomi_fire/tree/lineage-23.2), commit `9937de9f6e23641ffaae60b57fcaf7f5b610b202`.
+- Vendor blobs: [mt6768-dev/proprietary_vendor_xiaomi_fire](https://github.com/mt6768-dev/proprietary_vendor_xiaomi_fire/tree/lineage-23.2), commit `70a3d97fac86a3696269808514f5d727798f7aa3`.
 
-## Kernel-source mismatch warning
+The device tree's `lineage.dependencies` declares MediaTek vendor sepolicy, MediaTek hardware, Xiaomi hardware and the kernel. The vendor repository has the matching generated build files. The device tree also includes proprietary-file extraction metadata and a firmware list.
 
-A [Xiaomi kernel-source issue #40903](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/issues/40903) reports a Redmi 12 heat/fire Android 15 build using kernel 6.6.58 while the corresponding source was not available in the Xiaomi source index at the time of the report. This is a public issue report, not independent proof of the exact source state for the owner's build.
+However, this stack is not a verified heat target:
+- `lineage_fire.mk` sets `PRODUCT_DEVICE := fire` and `PRODUCT_MODEL := 23053RN02A`.
+- The tree's `vendor.prop` contains `ro.hardware.nfc_nci=pn8xt` and its board configuration declares an HCE-SIM manifest. This is encouraging evidence that NFC-related support exists in the common tree, but it does not prove complete support for the owner's NFC model.
+- The device tree firmware list refers to `fire-user 14 UP1A.231005.007 V816.0.8.0.UMXMIXM`, an older firmware baseline.
+- The pinned kernel tree's Makefile reports Linux `4.19.325`, not the owner's reported `6.6.58`.
 
-The Xiaomi source index lists an older `fire-t-oss` source release. It is not a verified source match for the reported Android 15 kernel.
+A separate [MoonLightKernel_xiaomi_heat_fire](https://github.com/1VicTim1/MoonLightKernel_xiaomi_heat_fire) project explicitly documents both `heat` and `fire` build targets. Its inspected commit is `8f7daa2c82e226a8c426da17cdcf1cf40660a87f`; its Makefile also reports Linux `4.19.325`. The commit touches several panel drivers (0a/0b/0c/0d). Repository metadata reports `Other / NOASSERTION`, and no top-level LICENSE file was found. It is not approved for reuse or redistribution until licensing and exact target compatibility are resolved.
+
+Detailed pins and limitations are recorded in [ROM_SOURCE_CANDIDATES.md](ROM_SOURCE_CANDIDATES.md).
+
+## Current kernel-source gap
+
+[Xiaomi kernel-source issue #40903](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/issues/40903) reports that Redmi 12 heat/fire Android 15 firmware using kernel 6.6.58 did not have a corresponding source drop in Xiaomi's public source index at the time of the report. The Xiaomi source index lists an older `fire-t-oss` source release, not a verified match for the owner's reported kernel.
+
+## Community ROM evidence
+
+- [ROMDB's heat entry](https://romdb.tel/device/xiaomi/heat) lists an unofficial LineageOS 22.1 Android 15 build for heat and describes fire/heat naming as interchangeable. It also notes an older firmware prerequisite. This is a community index, not proof of compatibility for this exact handset.
+- [4PDA's Redmi 12 custom-ROM thread](https://4pda.to/forum/index.php?showtopic=1081071&st=1400) lists Android 16 ROMs and warns that panel revisions matter. Community posts distinguish NFC heat from non-NFC fire.
+- Panel identifiers mentioned in community material include `dsi_panel_m19a_36_02_0a_dsc_vdo`, `dsi_panel_m19a_42_03_0b_dsc_vdo`, and later 0c/0d variants. The owner's exact panel is unknown.
 
 ## Evidence table
 
 | Component | Finding | Decision |
 |---|---|---|
-| Kernel | Candidate project has separate heat target | Research only |
-| Device tree | fire trees and community ROM references exist; exact heat tree not verified | Missing |
-| Vendor blobs | No matching heat vendor tree verified | Missing |
-| Panel | Community references list multiple IDs; owner's panel unknown | Must verify on device |
-| Firmware/partitions | Exact compatibility unknown | Must verify |
-| Complete ROM source set | Not established | Build blocked |
+| Model/codename | Public mapping associates `23053RN02Y` with NFC variant `heat` | Provisional until live verification |
+| Device tree | Complete fire-labelled LineageOS 23.2 tree pinned; product hardcodes fire / `23053RN02A` | Candidate, not heat-approved |
+| Vendor blobs | Matching fire-labelled vendor tree pinned; NFC-related properties present | Candidate, not heat-approved |
+| Kernel | 4.19.325 source stacks found; current reported phone kernel is 6.6.58 | Not a direct match |
+| MoonLight kernel | Explicit heat/fire build targets; 4.19.325; license unresolved | Research only |
+| Panel | Several drivers exist; owner's panel unknown | Must verify |
+| Firmware/partitions | Candidate source uses older firmware baseline; owner's exact layout unknown | Must verify |
+| Complete heat source set | No immutable source set explicitly mapping to this exact heat model and current firmware | Build blocked |
 
 ## Conclusion
 
-A candidate kernel and community ROM references exist, but a complete, compatible and reproducible `heat` ROM source set has not been verified. No flashable image should be built from a mixture of `heat` and `fire` components. Do not unlock, flash, wipe, or downgrade based on this research.
+The search has found substantially more than a standalone kernel: a pinned device tree, kernel tree, vendor tree, dependency list, firmware list, extraction metadata, and a separate heat/fire kernel project. But they do not prove compatibility with the owner's exact NFC model and current HyperOS 2 / 6.6.58 firmware.
 
-Next safe evidence collection is read-only: exact product/device/board/panel/build properties and partition inventory, with serial numbers, IMEI and account identifiers redacted.
+Do not unlock, flash, wipe, downgrade, or mix the fire-labelled sources into a heat build based on this research alone. No flashable image should be built or advertised yet.
 
-Status: `research_in_progress`; `flashable_artifacts_available=false`.
+Remaining evidence is read-only: live product/device/board/panel/build properties, exact partition inventory, and a verified stock restore package. The build remains disabled until those checks and the kernel/firmware compatibility decision are complete.
+
+Status: `candidate_sources_pinned`; `heat_build_approved=false`; `flashable_artifacts_available=false`.
