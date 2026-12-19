@@ -29,7 +29,7 @@ class PrototipHomeActivity : Activity() {
     private lateinit var search: EditText
     private var launchableApps: List<ResolveInfo> = emptyList()
 
-    private val background = Color.rgb(16, 19, 22)
+    private val screenBackground = Color.rgb(16, 19, 22)
     private val panel = Color.rgb(29, 36, 39)
     private val accent = Color.rgb(200, 241, 105)
     private val foreground = Color.rgb(239, 245, 239)
@@ -50,7 +50,7 @@ class PrototipHomeActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(24), dp(20), dp(18))
-            setBackgroundColor(background)
+            setBackgroundColor(screenBackground)
         }
         root.addView(TextView(this).apply {
             text = "PROTOTIP OS"
@@ -117,9 +117,9 @@ class PrototipHomeActivity : Activity() {
         setContentView(root)
     }
 
+    @Suppress("DEPRECATION")
     private fun loadApps() {
         val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        @Suppress("DEPRECATION")
         launchableApps = packageManager.queryIntentActivities(query, 0)
             .filter { it.activityInfo.packageName != packageName }
             .distinctBy { it.activityInfo.packageName }
@@ -192,7 +192,7 @@ class PrototipHomeActivity : Activity() {
         Button(this).apply {
             text = label
             isAllCaps = false
-            setTextColor(background)
+            setTextColor(screenBackground)
             setBackground(rounded(accent, 14))
             setOnClickListener { action() }
         }
