@@ -74,3 +74,16 @@ These are not the owner's Redmi 12 Russia VMXRUXM firmware. They may reflect mai
 The pinned crDroid device tree is not merely generic fire-only metadata: its ODM and vendor variant property files explicitly map board `heat`, product `heat_global`, and model `23053RN02Y`. Their comments cite Redmi 12 stock OS2.0.209.0.VMXMIXM. This closes the **source-level model mapping** question for at least those listed variants, but not the live handset's exact board/panel identity or the firmware compatibility gate.
 
 The firmware provenance question remains open because `proprietary-firmware.txt` labels several blobs as Redmi Note 12S OS2.0.212.0.VHZMIXM, while the variant properties cite Redmi 12 OS2.0.209.0.VMXMIXM and the owner reports OS2.0.205.0.VMXRUXM. Keep build disabled until the maintainer's intended firmware baseline is established.
+
+
+## Compatibility re-check (2026-12-19, current public evidence)
+
+New evidence improves the target mapping but does not clear the ROM build gate:
+
+- The crDroid 16.0 device tree has ODM and vendor variant properties explicitly mapping heat, heat_global, and model 23053RN02Y. The source comments identify Redmi 12 stock OS2.0.209.0.VMXMIXM. This is direct source-level evidence for the NFC model variant.
+- Public firmware catalog data identifies the owner's reported OS2.0.205.0.VMXRUXM as Redmi 12 Russia / fire_ru_global / Android 15. It also reports the Redmi 12 GKI kernel generation as 6.6.58 / android15-6.6 from OS2.0.201.0 onward. This is consistent with the owner's reported kernel family, but does not prove that the crDroid prebuilt kernel package is the same binary or has the same DTB/module ABI.
+- The crDroid kernel repository contains prebuilt kernel, DTB, DTBO and module payloads, not a reproducible kernel source tree. Its kernel binary's exact release string has not been independently extracted in this audit.
+- Firmware provenance remains contradictory: proprietary-firmware.txt labels firmware blobs as Redmi Note 12S OS2.0.212.0.VHZMIXM, while the product fingerprint and model-Y variant properties cite Redmi 12 global OS2.0.209.0.VMXMIXM, and the owner reports Redmi 12 Russia OS2.0.205.0.VMXRUXM.
+- The official crDroid download page lists the Redmi 12 4G Android 16 build dated 2026-09-29 and marks the version outdated/no longer supported. Its official installation guide requires Android 14 firmware and a clean first install with format-data. This is not a validated installation route for the owner's current firmware and cannot preserve existing app data.
+
+**Decision:** target-family/model mapping is now supported by source evidence; exact firmware + kernel-package + board/panel compatibility is still unproven. Do not build or publish a flashable image for the phone yet. Keep build_enabled=false and sources=[]. No unlock, downgrade, format or flash.
