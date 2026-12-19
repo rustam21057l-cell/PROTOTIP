@@ -12,6 +12,10 @@ on:
       - "gradle.properties"
       - ".github/workflows/build.yml"
 
+concurrency:
+  group: prototip-android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
