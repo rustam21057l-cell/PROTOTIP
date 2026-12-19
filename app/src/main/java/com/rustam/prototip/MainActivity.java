@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
 
     static class Chat {
         String title;
+        boolean pinnedAssistant = false;
         ArrayList<JSONObject> history = new ArrayList<>();
         // Последние вложения доступны для уточняющих вопросов в этом чате.
         ArrayList<JSONObject> contextParts = new ArrayList<>();
@@ -240,6 +241,7 @@ public class MainActivity extends Activity {
             for(int i=0;i<saved.length();i++) {
                 JSONObject o=saved.getJSONObject(i);
                 Chat c=new Chat(o.optString("title","Новый чат"));
+                c.pinnedAssistant=o.optBoolean("pinnedAssistant",false);
                 JSONArray a=o.optJSONArray("messages");
                 if(a!=null) for(int j=0;j<a.length();j++) c.history.add(a.getJSONObject(j));
                 chats.add(c);
@@ -255,6 +257,32 @@ public class MainActivity extends Activity {
             chats.add(c);
         }
         if(activeChat<0 || activeChat>=chats.size()) activeChat=0;
+        ensurePinnedAssistantChat();
+    }
+
+    void ensurePinnedAssistantChat() {
+        int found=-1;
+        for(int i=0;i<chats.size();i++) {
+            if(chats.get(i).pinnedAssistant || "Мой помощник".equals(chats.get(i).title)) {
+                found=i;
+                chats.get(i).pinnedAssistant=true;
+                chats.get(i).title="Мой помощник";
+                break;
+            }
+        }
+        if(found<0) {
+            Chat assistant=new Chat("Мой помощник");
+            assistant.pinnedAssistant=true;
+            chats.add(0,assistant);
+            if(chats.size()>1) activeChat++;
+        } else if(found>0) {
+            Chat assistant=chats.remove(found);
+            chats.add(0,assistant);
+            if(activeChat==found) activeChat=0;
+            else if(activeChat<found) activeChat++;
+        }
+        if(activeChat<0 || activeChat>=chats.size()) activeChat=0;
+        saveChats();
     }
 
     void saveChats() {
@@ -263,6 +291,7 @@ public class MainActivity extends Activity {
             for(Chat c:chats) {
                 JSONObject o=new JSONObject();
                 o.put("title",c.title);
+                o.put("pinnedAssistant",c.pinnedAssistant);
                 o.put("messages",new JSONArray(c.history));
                 all.put(o);
             }
@@ -576,7 +605,7 @@ public class MainActivity extends Activity {
         final ArrayList<JSONObject> attachmentParts=new ArrayList<>(chat.contextParts);
         pendingParts.clear(); pendingNames.clear();
         input.setText("");
-        if(chat.history.isEmpty()) {
+        if(chat.history.isEmpty() && !chat.pinnedAssistant) {
             String title=s.length()>24?s.substring(0,24)+"…":s;
             chat.title=title;
             setupSpinner();
