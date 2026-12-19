@@ -54,3 +54,16 @@ This advances source discovery, but does not close the build gate. The current c
 The reported firmware version is catalogued as `fire_ru_global` for Redmi 12 Russia, Android 15. Xiaomi's user guide identifies model `23053RN02Y` as the NFC model, and a historical source tree explicitly configured that model under product device `fire`. This strengthens the case that the fire-family source tree can cover the NFC model. The exact live product/codename still must be read from the phone.
 
 The crDroid candidate's firmware list still names Redmi Note 12S `OS2.0.212.0.VHZMIXM`, not the owner's Redmi 12 Russia `OS2.0.205.0.VMXRUXM`. Until maintainers or matching source metadata confirm this firmware reuse, the firmware/kernel compatibility row remains open and the build gate stays closed.
+
+
+## Official crDroid install/firmware cross-check (2026-12-19)
+
+The official crDroid 12 install page for Redmi 12 4G (fire) explicitly lists latest Android 14 firmware for Redmi 12 / POCO M6 Pro 4G (fire) as a pre-installation requirement. Its first-install procedure requires an unlocked bootloader and a factory reset / format-data step. This does not match the owner's reported Android 15 / HyperOS 2.0.205.0.VMXRUXM environment, and it means retaining installed apps/data cannot be promised for that install path.
+
+Direct inspection of the crDroid 16.0 source files adds a separate provenance mismatch:
+- proprietary-firmware.txt labels its unpinned firmware blobs as Redmi Note 12S OS2.0.212.0.VHZMIXM (missi-user).
+- lineage_fire.mk sets PRODUCT_DEVICE := fire and PRODUCT_MODEL := Redmi 12 4G, while its build fingerprint references Redmi 12 fire_global OS2.0.209.0.VMXMIXM.
+
+These are not the owner's Redmi 12 Russia VMXRUXM firmware. They may reflect maintainer-specific blob sourcing, but no evidence currently proves the firmware is interchangeable for this exact handset.
+
+**Updated gate:** do not follow the crDroid install instructions on this phone, do not downgrade firmware, and do not unlock/format/flash. Build remains disabled until a firmware baseline explicitly compatible with model 23053RN02Y and the live panel/board identifiers is established.
