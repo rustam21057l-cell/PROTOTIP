@@ -101,3 +101,15 @@ This update does not mark a ROM build complete. The model-Y mapping is now sourc
 - [ ] Resolve the Redmi 12 Russia vs Global vs Redmi Note 12S firmware provenance.
 
 The audit is recorded in [KERNEL_PACKAGE_AUDIT.md](KERNEL_PACKAGE_AUDIT.md). It does not approve a ROM build or create a flashable artifact.
+
+
+## Candidate inventory and CI hardening (2026-12-19)
+
+- [x] Record immutable research-only pins for the current Android 16 device tree, prebuilt kernel package, vendor blobs, and historical model-Y sources in `device/candidate_sources.json`.
+- [x] Keep research candidates separate from the approved source lock; `device/sources.lock.json` remains empty and `build_enabled=false`.
+- [x] Add `scripts/validate_candidates.py` to validate immutable commit IDs, target identity, and the closed build gate.
+- [x] Extend the foundation workflow to run candidate-inventory and foundation-gate validators as separate steps.
+- [ ] Obtain live board/panel and partition identifiers from the handset through a safe read-only method.
+- [ ] Decode and verify the candidate kernel binary/module ABI and resolve firmware provenance before considering any ROM build.
+
+This is CI and source-inventory hardening only. It is not a ROM build, and no flashable artifact is produced.
