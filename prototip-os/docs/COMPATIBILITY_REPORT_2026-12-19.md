@@ -104,3 +104,10 @@ The candidate `proprietary-firmware.txt` labels its seven low-level firmware blo
 - Firmware compatibility: unresolved.
 - Full ROM build and image validation: not performed.
 - Build/flash approval: no.
+
+
+## Owner screenshot evidence (2026-12-19)
+
+A Settings screenshot supplied by the owner confirms the handset's displayed model `23053RN02Y`, MediaTek Helio G88, Android 15 / `AP3A.240905.015.A2`, HyperOS `OS2.0.205.0.VMXRUXM`, and Android security update `2026-09-01`. Settings displays `8.0 + 4.0 GB`; the extra 4 GB is virtual memory, not additional physical RAM.
+
+This is direct handset-screen evidence for the displayed identity/software values. It does not expose the live product codename, physical board/panel variant, running kernel release, partition layout, or AVB/bootloader state. Accordingly, the source-level model mapping is strengthened, but exact hardware/firmware/kernel compatibility remains unresolved and no ROM image has been built.
