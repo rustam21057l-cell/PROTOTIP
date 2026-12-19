@@ -87,3 +87,12 @@ New evidence improves the target mapping but does not clear the ROM build gate:
 - The official crDroid download page lists the Redmi 12 4G Android 16 build dated 2026-09-29 and marks the version outdated/no longer supported. Its official installation guide requires Android 14 firmware and a clean first install with format-data. This is not a validated installation route for the owner's current firmware and cannot preserve existing app data.
 
 **Decision:** target-family/model mapping is now supported by source evidence; exact firmware + kernel-package + board/panel compatibility is still unproven. Do not build or publish a flashable image for the phone yet. Keep build_enabled=false and sources=[]. No unlock, downgrade, format or flash.
+
+
+## BoardConfig and kernel payload audit (2026-12-19)
+
+Direct inspection of the current crDroid BoardConfig shows an mt6768 arm64 A/B dynamic-partition target with boot header v3 and vendor_boot. It explicitly forces a prebuilt kernel, DTB and DTBO from a separate kernel payload repository; TARGET_KERNEL_SOURCE points to kernel-headers rather than a full kernel source tree. The kernel payload contains a 14.8 MB kernel file and 33.5 MB DTB image, plus system_dlkm/vendor_dlkm/vendor_ramdisk modules. Exact kernel release/KMI and binary DTB panel compatibility were not extracted, so the reported 6.6.58 version-family similarity is not enough to approve it.
+
+The tree has NFC init/config and framework packages, but no live test of the handset's NFC controller. Panel variant config files exist for S98029AA1 and S98029BA1; the physical handset's installed panel cannot be identified from public source files. The BoardConfig partition map is a build definition, not proof of the phone's actual partition layout.
+
+**Gate remains closed.** Do not generate a flashable ROM using this candidate until exact physical panel/board, firmware provenance, kernel KMI and live partition map are verified.
