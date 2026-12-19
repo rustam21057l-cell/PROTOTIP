@@ -37,12 +37,13 @@
 
 - [x] Search for exact `android_device_xiaomi_heat` and `android_vendor_xiaomi_heat` repositories.
 - [x] Identify a candidate kernel repository with a declared `heat` build target.
-- [x] Record why the available `fire` device tree is not accepted as proof for `heat`.
+- [x] Pin a complete fire-labelled device/kernel/vendor source stack for comparison.
+- [x] Record product-model, kernel-version, firmware and license mismatches that block direct use for heat.
 - [ ] Confirm the live codename is `heat` for model `23053RN02Y`.
 - [ ] Identify the exact display panel revision and required drivers.
-- [ ] Find a complete device tree explicitly supporting this exact variant.
+- [ ] Verify explicit heat product support, including NFC and radio configuration.
 - [ ] Verify kernel source, config, toolchain and ABI compatibility with the chosen Android base.
-- [ ] Identify matching vendor blobs and firmware baseline.
+- [ ] Confirm matching vendor blobs and firmware baseline for the NFC variant.
 - [ ] Document partition layout, boot/recovery arrangement and verified stock restore package.
 - [ ] Complete the evidence matrix in `docs/ROM_BUILD_READINESS.md`.
 
