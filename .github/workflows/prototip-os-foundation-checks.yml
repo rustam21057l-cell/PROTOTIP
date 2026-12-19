@@ -1,0 +1,55 @@
+name: PROTOTIP OS foundation checks
+
+on:
+  push:
+    branches: [prototip-os-foundation]
+    paths:
+      - "prototip-os/**"
+      - ".github/workflows/prototip-os-foundation-checks.yml"
+  pull_request:
+    paths:
+      - "prototip-os/**"
+      - ".github/workflows/prototip-os-foundation-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source lock is fail-closed
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("prototip-os/device/sources.lock.json")
+          data = json.loads(p.read_text())
+          assert data["build_enabled"] is False
+          assert data["sources"] == []
+          assert data["device"]["codename"] == "heat"
+          print("ROM source lock correctly blocks an unverified build.")
+          PY
+      - name: Compile update verifier
+        run: python3 -m py_compile prototip-os/scripts/verify_update.py
+      - name: Check HTML prototypes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for p in [Path("prototip-os/prototype/index.html"), Path("prototip-os/bootanimation/preview.html")]:
+              text = p.read_text()
+              assert "<html" in text.lower() and "</html>" in text.lower(), p
+              assert "PROTOTIP" in text
+              print(f"Checked {p}")
+          PY
+      - name: Confirm no flashable ROM is advertised
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          target = json.loads(Path("prototip-os/device/target.json").read_text())
+          assert target["flashable_artifacts_available"] is False
+          print("No ROM artifact is advertised.")
+          PY
