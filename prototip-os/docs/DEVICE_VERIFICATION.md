@@ -77,3 +77,12 @@ The crDroid firmware package remains unresolved: its firmware list labels severa
 ## If no computer is available
 
 Do not install random diagnostic APKs or change developer/bootloader settings just to collect this information. The ordinary About phone screen can confirm the model and HyperOS build, but it may not expose the exact panel and board identifiers. If those values are not already visible through trusted built-in diagnostics, leave them marked unknown until a safe read-only method is available. The project can continue source review without them, but the ROM build gate stays closed.
+
+
+## Compatibility update (2026-12-19)
+
+The crDroid 16.0 source contains exact model-Y variant properties for heat / heat_global / 23053RN02Y, with source comments pointing to Redmi 12 stock OS2.0.209.0.VMXMIXM. The reported OS2.0.205.0.VMXRUXM is catalogued as Redmi 12 Russia Android 15. Public firmware records associate Redmi 12 Android 15 GKI with kernel 6.6.58 / android15-6.6, consistent with the reported kernel family.
+
+This does not close the compatibility check. The crDroid prebuilt kernel's exact release string is not independently verified, and its firmware list cites Redmi Note 12S OS2.0.212.0.VHZMIXM, while its product fingerprint cites Redmi 12 global OS2.0.209.0.VMXMIXM. The exact panel/board identity of this physical handset is still unknown. The official crDroid install guide also asks for Android 14 firmware and a format-data clean install, so it is not an approved path for the current phone or for preserving installed apps.
+
+No computer-side source review can replace the missing live device identifiers. The project remains read-only and build-disabled until the exact firmware/kernel/panel match is proven.
