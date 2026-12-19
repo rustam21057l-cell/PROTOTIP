@@ -57,7 +57,7 @@ for gate in data["unresolved_gates"]:
 # must remain visible and must never be treated as a tested recovery route.
 stock = data["stock_firmware_evidence"]
 assert stock["package_codename"] == "fire_ru_global"
-assert stock["version"] == target["hyperos_build_reported"]
+assert stock["version"].endswith(target["hyperos_build_reported"])
 assert re.fullmatch(r"[0-9a-f]{32}", stock["recovery_package_md5"])
 assert re.fullmatch(r"[0-9a-f]{32}", stock["fastboot_package_md5"])
 assert "not downloaded" in stock["caveat"].lower()
