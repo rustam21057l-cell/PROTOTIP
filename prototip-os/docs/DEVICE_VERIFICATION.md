@@ -86,3 +86,8 @@ The crDroid 16.0 source contains exact model-Y variant properties for heat / hea
 This does not close the compatibility check. The crDroid prebuilt kernel's exact release string is not independently verified, and its firmware list cites Redmi Note 12S OS2.0.212.0.VHZMIXM, while its product fingerprint cites Redmi 12 global OS2.0.209.0.VMXMIXM. The exact panel/board identity of this physical handset is still unknown. The official crDroid install guide also asks for Android 14 firmware and a format-data clean install, so it is not an approved path for the current phone or for preserving installed apps.
 
 No computer-side source review can replace the missing live device identifiers. The project remains read-only and build-disabled until the exact firmware/kernel/panel match is proven.
+
+
+## Exact physical panel remains unknown
+
+The public source has separate variant configuration filenames S98029AA1 and S98029BA1, but neither proves which panel is installed in the owner's specific handset. The source BoardConfig's A/B, dynamic partition and vendor_boot declarations are build configuration only; live partition layout must not be assumed from them. The crDroid kernel is a prebuilt payload with a headers-only source path in BoardConfig, so its exact binary release/KMI still needs independent verification.
