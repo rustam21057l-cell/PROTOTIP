@@ -111,3 +111,22 @@ The candidate `proprietary-firmware.txt` labels its seven low-level firmware blo
 A Settings screenshot supplied by the owner confirms the handset's displayed model `23053RN02Y`, MediaTek Helio G88, Android 15 / `AP3A.240905.015.A2`, HyperOS `OS2.0.205.0.VMXRUXM`, and Android security update `2026-09-01`. Settings displays `8.0 + 4.0 GB`; the extra 4 GB is virtual memory, not additional physical RAM.
 
 This is direct handset-screen evidence for the displayed identity/software values. It does not expose the live product codename, physical board/panel variant, running kernel release, partition layout, or AVB/bootloader state. Accordingly, the source-level model mapping is strengthened, but exact hardware/firmware/kernel compatibility remains unresolved and no ROM image has been built.
+
+
+## Follow-up findings: kernel, firmware and partitions (2026-12-19)
+
+### Kernel and firmware (item 2)
+- Current crDroid 16.0 BoardConfig for `fire` explicitly forces prebuilt kernel, DTB and DTBO payloads. Its `TARGET_KERNEL_SOURCE` is only a kernel-headers path, not full kernel source.
+- The candidate firmware manifest labels the low-level `gz`, `lk`, `md1img`, `scp`, `spmfw`, `sspm`, and `tee` blobs as Redmi Note 12S `OS2.0.212.0.VHZMIXM`.
+- Its ODM variant property comments identify Redmi 12 Global `OS2.0.209.0.VMXMIXM`, while the owner screenshot confirms Redmi 12 Russia `OS2.0.205.0.VMXRUXM` and Android 15 build `AP3A.240905.015.A2`.
+- These sources do not prove the candidate's firmware blobs are interchangeable with the user's regional build. Binary kernel release, KMI, vermagic, DTB board selection and module ABI are also not verified. **Status: BLOCKED.**
+
+### Partition layout (item 3)
+- Candidate BoardConfig declares A/B OTA and logical dynamic partitions, with super size 9,130,336,256 bytes and dynamic group size 9,126,141,952 bytes; it also declares vendor_boot size 67,108,864 bytes.
+- Candidate fstab expects slot-selected logical system/system_ext/product/vendor and DLKM partitions, plus named physical boot, vendor_boot, vbmeta, dtbo and MediaTek firmware partitions.
+- These values describe what the candidate ROM build expects. They do not prove the live phone has the same GPT, slot state, partition sizes, logical-partition metadata or boot-chain configuration. The Settings screenshot cannot expose those facts.
+- No exact stock scatter/GPT dump or authoritative partition map for this handset and this precise Russia build was verified in this pass. **Status: BLOCKED.**
+
+### Decision
+
+Items 2 and 3 have been researched and documented, but neither is closed. No ROM image, flash package or installation procedure should be produced from these assumptions. The safe next step is obtaining read-only device-side evidence through a controlled diagnostic process; no unlocking, wiping, flashing, downgrade or boot-chain changes are part of this audit.
