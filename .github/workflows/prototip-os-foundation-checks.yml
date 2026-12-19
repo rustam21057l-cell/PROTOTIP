@@ -20,20 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate source lock is fail-closed
-        run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          p = Path("prototip-os/device/sources.lock.json")
-          data = json.loads(p.read_text())
-          assert data["build_enabled"] is False
-          assert data["sources"] == []
-          assert data["device"]["codename"] == "heat"
-          print("ROM source lock correctly blocks an unverified build.")
-          PY
+      - name: Validate fail-closed device and ROM source gate
+        run: python3 prototip-os/scripts/validate_foundation.py
       - name: Compile update verifier
-        run: python3 -m py_compile prototip-os/scripts/verify_update.py
+        run: python3 -m py_compile prototip-os/scripts/verify_update.py prototip-os/scripts/validate_foundation.py
       - name: Check HTML prototypes
         run: |
           python3 - <<'PY'
