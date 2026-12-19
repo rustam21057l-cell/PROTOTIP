@@ -88,3 +88,18 @@ Keep `sources.lock.json` empty and `build_enabled=false` until the exact panel a
 The owner's reported firmware `OS2.0.205.0.VMXRUXM` is catalogued as Redmi 12 `fire_ru_global` (Russia, Android 15). The exact model `23053RN02Y` is the NFC model in Xiaomi's own user guide. Historical device source also explicitly sets `PRODUCT_MODEL := 23053RN02Y` while using `PRODUCT_DEVICE := fire`. Therefore the source/product naming is not a simple one-to-one `heat` versus `fire` split: the same `fire` product family has been configured for the NFC model Y. Keep the live codename unverified until the phone's own product properties are read.
 
 This supports using the current crDroid `fire` tree as the strongest source candidate, but it does not close the firmware gate: the candidate source's firmware list names Redmi Note 12S `OS2.0.212.0.VHZMIXM`, not Redmi 12 Russia `OS2.0.205.0.VMXRUXM`.
+
+
+## Exact model-Y / heat variant properties in the pinned crDroid tree
+
+Further inspection of the pinned device-tree commit `fdd64c409913fe0bc8541b79e89e46f011a9d7a5` found explicit variant property files:
+
+- `configs/props/variants/odm/build_S98029AA1.prop`
+- `configs/props/variants/odm/build_S98029BA1.prop`
+- `configs/props/variants/vendor/build_S98029BA1.prop`
+
+The ODM files identify `heat_global`, device `heat`, and model `23053RN02Y`. The vendor file identifies device `heat`, model `23053RN02Y`, and board `heat`. The comments say these identities came from Redmi 12 stock OS2.0.209.0.VMXMIXM.
+
+This is direct source evidence for the exact NFC model variant within the otherwise fire-named crDroid tree. It materially strengthens the candidate and supersedes the earlier statement that the current source had no explicit model-Y mapping. It is still not live verification of the owner's board variant, panel, or complete firmware compatibility.
+
+Firmware remains unresolved: the same tree's proprietary firmware list labels low-level blobs as Redmi Note 12S OS2.0.212.0.VHZMIXM, while these variant files cite Redmi 12 stock OS2.0.209.0.VMXMIXM. The owner reports Redmi 12 Russia OS2.0.205.0.VMXRUXM. No inspected maintainer note explains whether the blobs are intentionally shared or whether this regional/version difference is supported.
