@@ -9,6 +9,8 @@
 - [x] Define Google Play, app compatibility, and data migration requirements.
 - [x] Add an app inventory/export flow to the Android companion app.
 - [x] Build a debug APK in GitHub Actions.
+- [x] Write the PROTOTIP OS system architecture specification.
+- [x] Add a fail-closed foundation validator to CI.
 - [ ] Install and test the APK on the exact Redmi 12 NFC device.
 - [ ] Verify live model, product, vendor device, fingerprint, kernel and partition identifiers.
 
@@ -64,7 +66,7 @@
 
 ## Current release truth
 
-The repository contains an Android companion-app foundation, an optional native Android home launcher, a native assistant/battery widget, a refreshed visual launcher prototype, a boot-animation browser concept, assistant action-contract documentation, and an update-integrity verifier. The latest Android source at commit `2a1e2dd559e606fa1f056ef14b569be910936a43` built successfully in GitHub Actions run `50531441864`; its debug APK artifact was downloaded and verified as an Android package. This is a companion APK, not a custom ROM. It has not been installed or runtime-tested on the owner's Redmi 12 NFC. **There is no flashable PROTOTIP OS ROM and no production OTA service.**
+The repository contains an Android companion-app foundation, an optional native Android home launcher, a native assistant/battery widget, a refreshed visual launcher prototype, a boot-animation browser concept, assistant action-contract documentation, an update-integrity verifier, and now a PROTOTIP OS architecture specification plus a fail-closed foundation validator. The latest Android source at commit `2a1e2dd559e606fa1f056ef14b569be910936a43` built successfully in GitHub Actions run `50531441864`; its debug APK artifact was downloaded and verified as an Android package. This is a companion APK, not a custom ROM. It has not been installed or runtime-tested on the owner's Redmi 12 NFC. **There is no flashable PROTOTIP OS ROM and no production OTA service.**
 
 ## Data and updates
 
