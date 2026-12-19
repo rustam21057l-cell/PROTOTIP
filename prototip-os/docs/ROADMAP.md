@@ -7,8 +7,12 @@
 - [x] Add safety and verification requirements
 - [ ] Verify exact model number and device identifiers
 - [ ] Research compatible Android source base and device support
+- [x] Define Google Play, app compatibility, and data migration requirements
 
 ## Phase 1 — desktop/cloud prototype
+
+- Design an app migration checklist and inventory flow before any device modification
+- Investigate GMS compatibility for the exact target; do not bundle unverified Google packages
 
 - Create PROTOTIP visual identity, boot animation concept, launcher mockup, and settings design
 - Build and test UI components without modifying the phone
