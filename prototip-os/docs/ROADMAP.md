@@ -5,9 +5,9 @@
 - [x] Create isolated development branch
 - [x] Record known device and OS details
 - [x] Add safety and verification requirements
-- [ ] Verify exact model number and device identifiers
+- [ ] Verify live model number and device identifiers on the phone (read-only checklist added: `docs/DEVICE_VERIFICATION.md`)
 - [x] Add a read-only launcher-app inventory with user-selected CSV export
-- [ ] Research compatible Android source base and device support
+- [x] Start source audit: confirm `heat` target mapping and identify kernel/device-tree/vendor gaps; full ROM compatibility remains unverified
 - [x] Define Google Play, app compatibility, and data migration requirements
 
 ## Phase 1 — desktop/cloud prototype
