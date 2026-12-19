@@ -8,7 +8,7 @@
     "reported_firmware": "2.0.205.0.VMXRUXM"
   },
   "build_enabled": false,
-  "block_reason": "No complete, verified heat device-tree + vendor + kernel source set.",
+  "block_reason": "Pinned fire/heat-family candidates exist, but exact heat model, firmware, panel and kernel ABI compatibility are not verified.",
   "sources": [],
   "required_before_enable": [
     "exact device properties and panel revision verified on device",
