@@ -27,4 +27,6 @@ jobs:
           assert data["status"] == "foundation"
           assert data["flashable_artifacts_available"] is False
           print("PROTOTIP OS foundation metadata: OK")
+      - name: Validate immutable candidate inventory and closed build gate
+        run: python prototip-os/scripts/validate_candidates.py
           PY
