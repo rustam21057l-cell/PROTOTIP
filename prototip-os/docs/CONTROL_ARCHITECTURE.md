@@ -1,6 +1,6 @@
 # PROTOTIP CONTROL
 
-Status: Android companion-app implementation exists in the repository; device runtime validation is still pending. The HTML page remains a visual prototype.
+Status: Android companion-app implementation exists in the repository; the latest source successfully builds as a debug APK, but device runtime validation is still pending. The HTML page remains a visual prototype.
 
 ## Product behavior
 
@@ -42,8 +42,8 @@ Allow low-risk actions such as opening an app or changing volume without repeate
 
 ## Implementation status and limitations
 
-The native Android companion app includes a CONTROL screen with a wallpaper-picker intent, a brightness slider guarded by Android's write-settings permission, app-launch commands, basic volume commands, and an app-inventory entry point. The assistant chat now handles a small allowlisted set of explicit local commands: open an installed app, open Android settings, open PROTOTIP CONTROL, and open the app inventory. It does not execute arbitrary shell commands or let the AI invent device actions. The project also contains an optional native home activity with a searchable grid of launchable apps and a real home-screen widget with assistant/control shortcuts and a battery reading. The Android manifest registers the home activity as an optional HOME handler; Android's current default launcher is not replaced automatically.
+The native Android companion app includes a CONTROL screen with a wallpaper-picker intent, a brightness slider guarded by Android's write-settings permission, app-launch commands, basic volume commands, and an app-inventory entry point. The assistant chat handles a small allowlisted set of explicit local commands: open an installed app, open Android settings, open PROTOTIP CONTROL, and open the app inventory. It does not execute arbitrary shell commands or let the AI invent device actions. The project also contains an optional native home activity with a searchable grid of launchable apps and a real home-screen widget with assistant/control shortcuts and a battery reading. The Android manifest registers the home activity as an optional HOME handler; Android's current default launcher is not replaced automatically.
 
-The newest launcher/widget source has been committed and a GitHub Actions APK build is running. It has not yet been confirmed built, installed, or verified on the owner's Redmi 12, so runtime compatibility is unconfirmed.
+The latest launcher/widget source at commit `2a1e2dd559e606fa1f056ef14b569be910936a43` built successfully in GitHub Actions run `50531441864`. The debug APK artifact ZIP was downloaded and its contained file was identified as an Android APK. It has not been installed or runtime-tested on the owner's Redmi 12 NFC.
 
-The HTML pages remain visual demos and do not control the phone. The local chat command bridge is deterministic and limited; it is not yet a general AI tool-call bridge. MediaSession integration, robust voice execution of local commands, permission dashboard, action log, and full native ROM integration remain unfinished. The companion APK is not a custom ROM and does not replace HyperOS.
+The HTML pages remain visual demos and do not control the phone. The local chat command bridge is deterministic and limited; it is not yet a general AI tool-call bridge. End-to-end MediaSession integration, robust voice execution of local commands, permission dashboard, action log, and full native ROM integration remain unfinished. The companion APK is not a custom ROM and does not replace HyperOS.
