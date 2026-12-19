@@ -130,3 +130,17 @@ This is direct handset-screen evidence for the displayed identity/software value
 ### Decision
 
 Items 2 and 3 have been researched and documented, but neither is closed. No ROM image, flash package or installation procedure should be produced from these assumptions. The safe next step is obtaining read-only device-side evidence through a controlled diagnostic process; no unlocking, wiping, flashing, downgrade or boot-chain changes are part of this audit.
+
+
+## Six-gate audit consolidation (2026-12-19)
+
+See [SIX_GATE_AUDIT_2026-12-19.md](SIX_GATE_AUDIT_2026-12-19.md) for the full six-item status table.
+
+New findings:
+- The exact Russia stock record identifies `fire_ru_global`, Android 15, kernel `6.6.58-android15-8-g33c1ba9ffede-4k`, and publishes a matching 6.6.58 kernel config. This validates the reported stock kernel family, not the separate crDroid prebuilt kernel binary.
+- The same stock record publishes Recovery MD5 `aa007f016d85914d3935c41501cd501c` and Fastboot MD5 `421eed5cda976b7b447c03b2826e28ed`. These are package references only; the archives were not downloaded or tested, so a working restore route is not claimed.
+- Xiaomi's official Redmi 12 guide identifies model 23053RN02Y and NFC. Repair-part listings show a shared M19A service display across several Redmi 12 models, including Y, but cannot identify the panel fitted to this handset.
+- Device-tree files expose Apache-2.0 SPDX identifiers. The prebuilt kernel package and proprietary vendor blobs do not have redistribution permissions established by this audit.
+- Naming is now recorded explicitly: `heat/heat_global` is present in variant properties, while the Russia stock package is named `fire_ru_global` and its fingerprint contains `fire`. Live product property is still unobserved.
+
+**Final decision unchanged:** the six checks are partially researched, not fully passed. The source lock stays empty, build remains disabled, and no flashable image exists.
