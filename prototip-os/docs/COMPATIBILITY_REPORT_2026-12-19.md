@@ -61,3 +61,18 @@ The current crDroid BoardConfig and device makefiles were inspected directly:
 5. Image inspection: impossible until a ROM image exists. No image, checksum or flashable package has been generated.
 
 The current safe deliverable is the source audit and a fail-closed build gate. No phone was modified.
+
+
+## Additional binary-package audit (2026-12-19)
+
+A direct file-level inspection of the pinned crDroid device tree and kernel package confirms:
+
+- `BoardConfig.mk` forces a prebuilt kernel and selects separate `kernel`, `dtb.img`, and `dtbo.img` payloads. Its `TARGET_KERNEL_SOURCE` points to `kernel-headers`, not a complete Linux kernel source tree.
+- The pinned kernel package commit is `3ec6fc84a30c343821b7db3051e1cb51a8153b60`. GitHub reports the kernel binary blob as 14,809,218 bytes, DTB as 33,460,160 bytes, and DTBO as 106,816 bytes. The text interface exposes blob metadata, not decoded kernel ELF/image metadata; exact `uname -r`, KMI, vermagic and module ABI remain unverified.
+- The package contains system_dlkm, vendor_dlkm and vendor_ramdisk modules. Its 2026-09-28 commit reorders `xm_chg_dfs.ko` in normal and recovery module-load lists.
+- ODM variant files `build_S98029AA1.prop` and `build_S98029BA1.prop` both map `heat`, `heat_global`, and model `23053RN02Y`; the vendor `S98029BA1` profile also sets board `heat`. These are source variants, not proof of which panel/board is installed in the physical phone.
+- The BoardConfig defines A/B OTA, dynamic partitions, boot header v3 and vendor_boot settings. Those are ROM build declarations only; the phone's live partition map remains unknown.
+
+## Build and artifact status
+
+A complete Android ROM build was not started. The candidate source set is not approved because firmware provenance, binary kernel ABI and physical panel/board remain unresolved. The existing GitHub Actions workflow is a lightweight foundation validator, not a full AOSP ROM builder. No flashable image, checksum or install package exists. The safe gate remains closed.
