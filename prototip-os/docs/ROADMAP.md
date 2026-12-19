@@ -74,3 +74,17 @@ The repository contains an Android companion-app foundation, an optional native 
 ## Data and updates
 
 The signed update design applies only to ordinary companion APK releases and web assets. It must not be used to deliver firmware, boot, recovery, vendor, modem or partition images. A ROM cannot preserve another app's private data or a ChatGPT conversation by itself. Keep chat history in a backed-up account/backend and back up photos, files and contacts separately.
+
+
+## Compatibility re-check update (2026-12-19)
+
+- [x] Re-check current crDroid source for explicit Redmi 12 NFC model-Y mapping (heat / heat_global / 23053RN02Y).
+- [x] Cross-check the reported Russia firmware against current public Redmi 12 firmware records.
+- [x] Cross-check the reported 6.6.58 kernel family against Redmi 12 Android 15 GKI records.
+- [x] Re-check official crDroid build status and install prerequisites.
+- [ ] Extract and compare the exact kernel release/config/DTB metadata from the candidate prebuilt package.
+- [ ] Resolve the Redmi 12 Russia vs Redmi 12 Global vs Redmi Note 12S firmware provenance conflict.
+- [ ] Verify the physical phone's live board and panel identifiers.
+- [ ] Only then approve a source lock and a non-release cloud ROM build.
+
+This update does not mark a ROM build complete. The model-Y mapping is now source-confirmed, but the firmware and prebuilt-kernel match remain unproven. No flashable image is approved.
