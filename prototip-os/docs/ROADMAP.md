@@ -38,6 +38,8 @@
 - [x] Search for exact `android_device_xiaomi_heat` and `android_vendor_xiaomi_heat` repositories.
 - [x] Identify a candidate kernel repository with a declared `heat` build target.
 - [x] Pin a complete fire-labelled device/kernel/vendor source stack for comparison.
+- [x] Pin the crDroid Android 16 GKI device tree, prebuilt kernel/modules, vendor blobs, NFC configuration and panel-driver evidence.
+- [x] Find historical product configuration explicitly naming model `23053RN02Y` under the `fire` product.
 - [x] Record product-model, kernel-version, firmware and license mismatches that block direct use for heat.
 - [ ] Confirm the live codename is `heat` for model `23053RN02Y`.
 - [ ] Identify the exact display panel revision and required drivers.
