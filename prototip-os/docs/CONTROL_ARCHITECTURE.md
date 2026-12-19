@@ -1,6 +1,6 @@
 # PROTOTIP CONTROL
 
-Status: concept and interface prototype. No Android device controls are active yet.
+Status: Android companion-app implementation exists in the repository; device runtime validation is still pending. The HTML page remains a visual prototype.
 
 ## Product behavior
 
@@ -40,6 +40,8 @@ Allow low-risk actions such as opening an app or changing volume without repeate
 - Stage C: opt-in integrations for brightness, files, notifications, and supported system settings.
 - Stage D: optional AccessibilityService for carefully scoped UI actions, with explicit enable/disable controls and an action log.
 
-## Current limitations
+## Implementation status and limitations
 
-The current HTML page is a visual interaction demo. Its buttons only change the demo interface or show explanatory messages. They do not control the Redmi 12, request Android permissions, listen to the microphone, or execute commands. No firmware or APK has been built or installed.
+The native Android companion app now includes a CONTROL screen with a wallpaper-picker intent, a brightness slider guarded by Android's write-settings permission, app-launch commands, basic volume commands, and an app-inventory entry point. A debug APK was successfully produced by GitHub Actions for the current app source. These features have **not** yet been installed and verified on the owner's Redmi 12, so runtime compatibility is unconfirmed.
+
+The HTML pages remain visual demos and do not control the phone. The pinned assistant chat exists as a local chat surface but is not yet connected to a phone-action tool bridge. MediaSession integration, robust voice execution, permission dashboard, action log, and real Android home-screen widgets remain unfinished. The companion APK is not a custom ROM and does not replace HyperOS.
