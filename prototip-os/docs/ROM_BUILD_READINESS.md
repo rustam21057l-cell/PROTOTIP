@@ -47,3 +47,10 @@ A substantially more complete candidate is now pinned: crDroid device tree `fdd6
 This advances source discovery, but does not close the build gate. The current crDroid product model is generic; the kernel package is prebuilt and its exact release string is unverified; its firmware manifest names Redmi Note 12S `OS2.0.212.0.VHZMIXM`, not the owner's Redmi 12 `VMXRUXM`; and the exact panel/board ID are unknown. A separate GKI source candidate reports Linux `6.6.143`, not the owner's reported `6.6.58`, and is not proven to match the prebuilt kernel.
 
 **Decision remains: no approved heat ROM build and no flashable artifact.** Keep `sources.lock.json` empty and `build_enabled=false` until the exact model/panel/board identity and firmware/kernel compatibility are confirmed.
+
+
+## Regional identity check
+
+The reported firmware version is catalogued as `fire_ru_global` for Redmi 12 Russia, Android 15. Xiaomi's user guide identifies model `23053RN02Y` as the NFC model, and a historical source tree explicitly configured that model under product device `fire`. This strengthens the case that the fire-family source tree can cover the NFC model. The exact live product/codename still must be read from the phone.
+
+The crDroid candidate's firmware list still names Redmi Note 12S `OS2.0.212.0.VHZMIXM`, not the owner's Redmi 12 Russia `OS2.0.205.0.VMXRUXM`. Until maintainers or matching source metadata confirm this firmware reuse, the firmware/kernel compatibility row remains open and the build gate stays closed.
