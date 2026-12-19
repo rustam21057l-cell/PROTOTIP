@@ -115,3 +115,17 @@ Build remains blocked; no flashable artifact is approved or generated.
 The supplied Settings screenshot directly confirms model `23053RN02Y`, MediaTek Helio G88, Android 15 build `AP3A.240905.015.A2`, HyperOS `OS2.0.205.0.VMXRUXM`, and security update `2026-09-01`. The Settings memory display is `8.0 + 4.0 GB`; the additional 4 GB is virtual memory and must not be counted as physical RAM.
 
 The screenshot does not identify the live product codename, board/panel variant, kernel release, partition map, or boot-chain state. It therefore does not close the kernel, firmware, panel, or partition compatibility gates. No ROM build or phone modification is authorized by this evidence.
+
+
+## Updated evidence gate — kernel/firmware and partition map (2026-12-19)
+
+| Requirement | Updated status | Evidence still needed |
+|---|---|---|
+| Candidate kernel package | Prebuilt kernel/DTB/DTBO set identified in crDroid 16.0; exact release/KMI/module ABI unknown | Maintainer-published binary metadata or safe offline decode and ABI comparison |
+| Kernel vs owner build | Owner confirms Android 15 `AP3A.240905.015.A2`; candidate kernel binary is not decoded | Exact running kernel release plus candidate kernel release, KMI, vermagic and DTB compatibility match |
+| Low-level firmware provenance | Candidate manifest labels blobs as Redmi Note 12S `OS2.0.212.0.VHZMIXM`; ODM variant comments cite Redmi 12 Global `OS2.0.209.0.VMXMIXM`; owner has Russia `OS2.0.205.0.VMXRUXM` | Explicit maintainer confirmation or verified hashes for the exact Redmi 12 NFC Russia baseline |
+| Candidate partition design | A/B + dynamic super; build constants and fstab inspected | Exact live handset GPT/by-name map and logical partition metadata |
+| Super partition | Candidate declares 9,130,336,256 bytes; not handset-measured | Read-only actual capacity and group metadata for this exact unit |
+| Boot/AVB chain | Candidate declares boot header v3, vendor_boot, vbmeta and test AVB keys | Live boot/vendor_boot/vbmeta arrangement and production signing compatibility; test keys are not release keys |
+
+**Gate remains BLOCKED.** The source tree is useful for continued analysis but cannot yet be certified against the user's live phone. No image build or device modification is authorized by this evidence.
