@@ -1,46 +1,54 @@
 # Source audit: Redmi 12 NFC (heat)
 
-Research snapshot: 2026-12-19.
+Research snapshot: 2026-12-19. This document distinguishes public repository evidence from assumptions about the owner's individual handset.
 
-## Confirmed target
+## Target reported by owner
+- Model: `23053RN02Y` (Redmi 12 4G NFC)
+- Provisional codename: `heat` (not yet read from the phone)
+- Reported platform: MediaTek Helio G88 / MT6769H family
+- Reported software: Android 15, HyperOS `2.0.205.0.VMXRUXM`
+- Reported kernel: 6.6.58
 
-The owner's model is `23053RN02Y`, reported as Redmi 12 NFC / codename `heat`. The current reported build is HyperOS `2.0.205.0.VMXRUXM`, Android 15, MediaTek Helio G88.
+## Candidate kernel
 
-## Useful public source found
+[MoonLightKernel_xiaomi_heat_fire](https://github.com/1VicTim1/MoonLightKernel_xiaomi_heat_fire) documents a MediaTek arm64 kernel build and separate `fire` and `heat` targets. Its README says it packages a kernel in an AnyKernel3 archive. This is a kernel project, not a complete ROM, device tree, vendor tree, or recovery package.
 
-### MoonLightKernel (heat/fire)
+Open questions before this kernel can be considered for any future ROM build:
+- exact commit/tag and source license;
+- whether its `heat` target matches the exact current Android 15 / 6.6.58 kernel ABI and firmware;
+- exact panel revision and corresponding driver/configuration;
+- required modules, DTBO, vendor_boot and firmware dependencies;
+- reproducible build and maintainer validation for model 23053RN02Y.
 
-Repository: https://github.com/1VicTim1/MoonLightKernel_xiaomi_heat_fire
+No kernel archive is approved for installation.
 
-The repository describes a MediaTek arm64 kernel tree for Redmi 12 `fire/heat`, with separate build targets for `fire` and `heat`. It is a kernel source project, not a complete Android ROM, device tree, or ready-to-install PROTOTIP OS image.
+## Device tree and vendor search
 
-Treat this as a candidate kernel source only. Before relying on it, maintainers/source revision, license, exact kernel version compatibility, display panel support, and build reproducibility must be reviewed.
+Searches for the exact public repository names `android_device_xiaomi_heat` and `android_vendor_xiaomi_heat` returned no matching repositories in the connected GitHub code search. This is not proof that no private, unindexed, renamed, or newly published source exists.
 
-## ROM/device-tree research
+The public [crDroid Redmi 12 device tree](https://github.com/crdroidandroid/android_device_xiaomi_fire) explicitly identifies itself as codename `fire`. It must not be treated as a verified device tree for the NFC `heat` target. A matching vendor repository and a coherent dependency manifest for this exact target have not been identified.
 
-- A public ROM database lists an unofficial LineageOS 22.1 Android 15 build for Redmi 12 heat/fire, but its description says the codenames are used interchangeably and mentions firmware prerequisites. This is not sufficient proof that a package supports this exact device revision and panel.
-- Community reports describe multiple display panel revisions on Redmi 12 and warn that incorrect panel support can cause serious boot/display problems.
-- A public Xiaomi kernel-source issue reports a mismatch between the shipping Android 15 kernel 6.6.58 and published source availability for a related heat/fire build. Exact matching source availability remains unresolved.
-- The available Xiaomi open-source index includes an older `fire-t-oss` kernel source release, not a verified matching source drop for the owner's current Android 15 / 6.6.58 build.
+## Kernel-source mismatch warning
 
-References:
-- Kernel project (separate fire/heat kernel targets; kernel only): https://github.com/1VicTim1/MoonLightKernel_xiaomi_heat_fire
-- crDroid device tree found for `fire` only (not the NFC `heat` target): https://github.com/crdroidandroid/android_device_xiaomi_fire
-- Model mapping: https://github.com/KHwang9883/MobileModels/blob/master/brands/xiaomi_en.md
-- ROM database (informational only): https://romdb.tel/device/xiaomi/heat
-- Xiaomi kernel-source issue: https://github.com/MiCode/Xiaomi_Kernel_OpenSource/issues/40903
-- Xiaomi kernel source index: https://github.com/MiCode/Xiaomi_Kernel_OpenSource
-- Community device discussion: https://4pda.to/forum/index.php?showtopic=1081071
+A [Xiaomi kernel-source issue](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/issues/40908) reports a Redmi 12 heat/fire Android 15 build using kernel 6.6.58 while the corresponding source was not available in the Xiaomi source index at the time of the report. This is a public issue report, not independent proof of the exact source state for the owner's build.
 
-## Current conclusion
+The Xiaomi source index lists an older `fire-t-oss` source release. It is not a verified source match for the reported Android 15 kernel.
 
-We have located a candidate kernel source, but have **not** verified a complete, maintainable device tree + vendor tree + kernel combination for this exact `heat` model and current firmware.
+## Evidence table
 
-Therefore:
-- No flashable build should be produced yet.
-- Do not unlock the bootloader, downgrade firmware, or flash a ROM/kernel based on these findings.
-- Next engineering work should be non-destructive: inspect the candidate kernel source and its build metadata, identify exact display panel revision and device identifiers, and determine whether a complete Android device configuration exists for `heat`.
+| Component | Finding | Decision |
+|---|---|---|
+| Kernel | Candidate project has separate heat target | Research only |
+| Device tree | No exact heat tree found in this search | Missing |
+| Vendor blobs | No matching heat vendor tree verified | Missing |
+| Panel | Individual panel ID unknown | Must verify on device |
+| Firmware/partitions | Exact compatibility unknown | Must verify |
+| Complete ROM source set | Not established | Build blocked |
 
-## Status
+## Conclusion
 
-`research_in_progress`; `flashable_artifacts_available` remains false.
+A candidate kernel exists, but a complete, compatible and reproducible `heat` ROM source set has not been verified. No flashable image should be built from a mixture of `heat` and `fire` components. Do not unlock, flash, wipe, or downgrade based on this research.
+
+Next safe evidence collection is read-only: exact product/device/board/panel/build properties and partition inventory, with serial numbers, IMEI and account identifiers redacted.
+
+Status: `research_in_progress`; `flashable_artifacts_available=false`.
