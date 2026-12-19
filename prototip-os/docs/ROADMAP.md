@@ -113,3 +113,17 @@ The audit is recorded in [KERNEL_PACKAGE_AUDIT.md](KERNEL_PACKAGE_AUDIT.md). It 
 - [ ] Decode and verify the candidate kernel binary/module ABI and resolve firmware provenance before considering any ROM build.
 
 This is CI and source-inventory hardening only. It is not a ROM build, and no flashable artifact is produced.
+
+
+## Six-gate audit update (2026-12-19)
+
+- [x] Confirm exact stock Russia build record and full reported kernel release; obtain the matching stock 6.6.58 kernel config.
+- [x] Identify the Russia stock recovery/Fastboot package records and published MD5 values as candidate restore references (not yet integrity-tested or validated on this handset).
+- [x] Clarify naming: model/variant properties use heat/heat_global, while the Russia stock package is catalogued as fire_ru_global and its fingerprint contains fire.
+- [x] Audit available license evidence: device-tree files declare Apache-2.0; redistribution permissions for prebuilt kernel payload and proprietary vendor blobs remain unestablished.
+- [x] Publish consolidated six-gate status in SIX_GATE_AUDIT_2026-12-19.md.
+- [ ] Verify live board/panel identifiers and exact live partition metadata from the handset.
+- [ ] Decode candidate kernel binary ABI/DTB/DTBO and establish vendor-firmware equivalence or replace the mismatched blobs.
+- [ ] Complete binary/license review and validate the stock restore package before any ROM build.
+
+The six-gate audit is not a ROM build. Build remains disabled and no flashable artifact exists.
