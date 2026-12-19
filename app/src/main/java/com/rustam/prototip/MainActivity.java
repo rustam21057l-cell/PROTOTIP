@@ -604,7 +604,7 @@ public class MainActivity extends Activity {
                 appendLocalActionResult(chat, "Открыл PROTOTIP CONTROL.");
                 return true;
             }
-            if (command.matches("(покажи|открой) (список )?приложения")) {
+            if (command.matches("(покажи|открой) (список )?приложени(я|й)")) {
                 startActivity(new Intent(this, AppInventoryActivity.class));
                 appendLocalActionResult(chat, "Открыл список приложений.");
                 return true;
