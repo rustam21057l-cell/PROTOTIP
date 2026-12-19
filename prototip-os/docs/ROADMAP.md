@@ -23,7 +23,7 @@
 - [x] Add a native assistant/battery home-screen widget with real chat and control shortcuts.
 - [x] Add a safe, deterministic chat command bridge for opening apps and local screens.
 - [x] Write a safe install and on-device test guide.
-- [ ] Build and inspect the APK containing the new launcher, widget and chat command bridge.
+- [x] Build the latest launcher/widget/command-bridge source successfully in GitHub Actions and verify the APK artifact ZIP is valid.
 - [ ] Install and runtime-test launcher selection and widget behavior on the Redmi.
 - [ ] Connect the pinned assistant chat to a general AI backend tool-call bridge.
 - [ ] Implement and test volume and media-session actions end-to-end from chat.
@@ -64,7 +64,7 @@
 
 ## Current release truth
 
-The repository contains an Android companion-app foundation, an optional native Android home launcher, a native assistant/battery widget, a refreshed visual launcher prototype, a boot-animation browser concept, assistant action-contract documentation, and an update-integrity verifier. The new native launcher and widget are committed but still require a successful build and on-device testing. A previous debug APK was built, but it does not contain these latest changes. **There is no flashable PROTOTIP OS ROM and no production OTA service.**
+The repository contains an Android companion-app foundation, an optional native Android home launcher, a native assistant/battery widget, a refreshed visual launcher prototype, a boot-animation browser concept, assistant action-contract documentation, and an update-integrity verifier. The latest Android source at commit `2a1e2dd559e606fa1f056ef14b569be910936a43` built successfully in GitHub Actions run `50531441864`; its debug APK artifact was downloaded and verified as an Android package. This is a companion APK, not a custom ROM. It has not been installed or runtime-tested on the owner's Redmi 12 NFC. **There is no flashable PROTOTIP OS ROM and no production OTA service.**
 
 ## Data and updates
 
