@@ -42,6 +42,8 @@ Allow low-risk actions such as opening an app or changing volume without repeate
 
 ## Implementation status and limitations
 
-The native Android companion app now includes a CONTROL screen with a wallpaper-picker intent, a brightness slider guarded by Android's write-settings permission, app-launch commands, basic volume commands, and an app-inventory entry point. A debug APK was successfully produced by GitHub Actions for the current app source. These features have **not** yet been installed and verified on the owner's Redmi 12, so runtime compatibility is unconfirmed.
+The native Android companion app includes a CONTROL screen with a wallpaper-picker intent, a brightness slider guarded by Android's write-settings permission, app-launch commands, basic volume commands, and an app-inventory entry point. The project now also contains an optional native home activity with a searchable grid of launchable apps and a real home-screen widget with assistant/control shortcuts and a battery reading. The Android manifest registers the home activity as an optional HOME handler; Android's current default launcher is not replaced automatically.
 
-The HTML pages remain visual demos and do not control the phone. The pinned assistant chat exists as a local chat surface but is not yet connected to a phone-action tool bridge. MediaSession integration, robust voice execution, permission dashboard, action log, and real Android home-screen widgets remain unfinished. The companion APK is not a custom ROM and does not replace HyperOS.
+The newest launcher/widget source has been committed and a GitHub Actions APK build is running. It has not yet been confirmed built, installed, or verified on the owner's Redmi 12, so runtime compatibility is unconfirmed.
+
+The HTML pages remain visual demos and do not control the phone. The pinned assistant chat exists as a local chat surface but is not yet connected to a phone-action tool bridge. MediaSession integration, robust voice execution from chat, permission dashboard, action log, and full native ROM integration remain unfinished. The companion APK is not a custom ROM and does not replace HyperOS.
