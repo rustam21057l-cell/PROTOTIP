@@ -590,6 +590,77 @@ public class MainActivity extends Activity {
         throw new Exception("Не найден текст Word-документа");
     }
 
+    // Explicit local commands: open apps/screens only, never arbitrary shell commands.
+    boolean handleNativeCommand(String raw, Chat chat) {
+        String command = raw.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").trim();
+        try {
+            if (command.matches("открой (приложение )?настройки( телефона)?")) {
+                startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+                appendLocalActionResult(chat, "Открыл настройки Android.");
+                return true;
+            }
+            if (command.matches("открой (экран )?управление( телефоном)?")) {
+                startActivity(new Intent(this, PrototipControlActivity.class));
+                appendLocalActionResult(chat, "Открыл PROTOTIP CONTROL.");
+                return true;
+            }
+            if (command.matches("(покажи|открой) (список )?приложения")) {
+                startActivity(new Intent(this, AppInventoryActivity.class));
+                appendLocalActionResult(chat, "Открыл список приложений.");
+                return true;
+            }
+            if (command.matches("(открой|запусти) (приложение )?.+")) {
+                String query = raw.replaceFirst("(?i)^(открой|запусти)\\s+", "")
+                    .replaceFirst("(?i)^приложение\\s+", "").trim();
+                if (query.isEmpty()) return false;
+                Intent launcherQuery = new Intent(Intent.ACTION_MAIN);
+                launcherQuery.addCategory(Intent.CATEGORY_LAUNCHER);
+                List<android.content.pm.ResolveInfo> matches =
+                    getPackageManager().queryIntentActivities(launcherQuery, 0);
+                android.content.pm.ResolveInfo exact = null;
+                android.content.pm.ResolveInfo partial = null;
+                int partialCount = 0;
+                for (android.content.pm.ResolveInfo item : matches) {
+                    if (item.activityInfo == null || item.activityInfo.packageName.equals(getPackageName())) continue;
+                    String label = item.loadLabel(getPackageManager()).toString();
+                    if (label.equalsIgnoreCase(query)) { exact = item; break; }
+                    if (label.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) {
+                        partial = item;
+                        partialCount++;
+                    }
+                }
+                android.content.pm.ResolveInfo target = exact != null ? exact : (partialCount == 1 ? partial : null);
+                if (target == null) {
+                    appendLocalActionResult(chat, partialCount > 1
+                        ? "Нашёл несколько приложений с таким названием. Уточни название."
+                        : "Не нашёл приложение «" + query + "» среди доступных приложений.");
+                    return true;
+                }
+                Intent launch = new Intent(Intent.ACTION_MAIN);
+                launch.addCategory(Intent.CATEGORY_LAUNCHER);
+                launch.setClassName(target.activityInfo.packageName, target.activityInfo.name);
+                startActivity(launch);
+                appendLocalActionResult(chat, "Открыл приложение «" + target.loadLabel(getPackageManager()) + "».");
+                return true;
+            }
+        } catch (Exception e) {
+            appendLocalActionResult(chat, "Не удалось выполнить команду: " + e.getMessage());
+            return true;
+        }
+        return false;
+    }
+
+    void appendLocalActionResult(Chat chat, String answer) {
+        try {
+            JSONObject result = new JSONObject();
+            result.put("role", "assistant");
+            result.put("content", answer);
+            chat.history.add(result);
+        } catch (Exception ignored) {}
+        saveChats();
+        showChat();
+    }
+
     void sendMessage() {
         String s=input.getText().toString().trim();
         if(s.isEmpty() && pendingParts.isEmpty()) return;
@@ -617,6 +688,7 @@ public class MainActivity extends Activity {
         catch(Exception ignored) {}
         saveChats();
         showChat();
+        if (handleNativeCommand(s, chat)) return;
         bubble("Думаю…",false);
 
         JSONArray requestMessages=new JSONArray();
