@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>PROTOTIP — Messenger</title>
+<style>
+:root{color-scheme:dark;--bg:#090e1b;--panel:rgba(20,28,49,.78);--panel2:rgba(31,42,69,.72);--line:rgba(178,194,255,.13);--text:#f4f6ff;--muted:#9ba8c7;--violet:#8e83ff;--cyan:#69d9ed;--shadow:0 24px 70px #0007}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 18% 0%,#34336a55,transparent 38%),radial-gradient(ellipse at 90% 75%,#1d6b8050,transparent 35%),linear-gradient(145deg,#080d19,#111a31 55%,#090f20);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input{font:inherit}button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.app{min-height:100dvh;display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;padding:18px;max-width:1500px;margin:auto}
+.glass{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:var(--shadow)}
+.sidebar{border-radius:28px;padding:20px;display:flex;flex-direction:column;min-height:calc(100dvh - 36px)}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 2px 22px}.logo{width:44px;height:44px;border-radius:16px;display:grid;place-items:center;font-size:23px;font-weight:900;background:linear-gradient(140deg,#9c8bff,#5a9df6 60%,#62d9d4);box-shadow:0 8px 26px #8278ff55}.brand b{font-size:17px;letter-spacing:.11em}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;margin-top:2px}
+.primary,.soft,.navbtn,.round{border:1px solid var(--line);transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.primary{border:0;border-radius:15px;padding:13px 16px;background:linear-gradient(110deg,#8b7bff,#5a9bf5);font-weight:750;box-shadow:0 8px 25px #7775ff40}.primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px #7775ff60}.primary:active,.soft:active,.navbtn:active,.round:active{transform:scale(.96)}
+.soft{background:var(--panel2);border-radius:14px;padding:11px 14px}.soft:hover,.navbtn:hover{background:#ffffff16;border-color:#aaa4ff66}
+.search{width:100%;margin:14px 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#0b1224a8;color:var(--text);outline:none}.search:focus{border-color:#8e83ff88}
+.section{font-size:11px;color:var(--muted);letter-spacing:.15em;font-weight:800;margin:18px 4px 8px}
+.chatlist{overflow:auto;flex:1}.chatrow{width:100%;display:flex;align-items:center;gap:11px;padding:11px;border:1px solid transparent;border-radius:16px;background:transparent;text-align:left;transition:.18s}.chatrow:hover,.chatrow.active{background:#ffffff0d;border-color:var(--line)}.avatar{width:43px;height:43px;flex:0 0 43px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#5b78ba,#9878d8);font-weight:800}.chatmeta{min-width:0;flex:1}.chatmeta b,.chatmeta small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chatmeta small{color:var(--muted);margin-top:3px;font-size:12px}.time{font-size:10px;color:var(--muted);align-self:flex-start;padding-top:4px}
+.sidebar-foot{display:flex;gap:8px;margin-top:12px}.sidebar-foot .soft{flex:1}
+.main{border-radius:28px;min-height:calc(100dvh - 36px);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.topbar{display:flex;align-items:center;gap:12px;padding:17px 22px;border-bottom:1px solid var(--line);background:#111a2b80}.topinfo{flex:1;min-width:0}.topinfo b{display:block}.topinfo small{color:var(--muted)}.status{width:8px;height:8px;border-radius:50%;display:inline-block;background:#63dfb2;margin-right:6px;box-shadow:0 0 12px #63dfb2}
+.round{width:40px;height:40px;border-radius:14px;background:#ffffff0b;display:grid;place-items:center;font-size:17px}.messages{flex:1;overflow:auto;padding:28px clamp(16px,5vw,70px);display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.welcome{margin:auto;text-align:center;max-width:500px;padding:28px}.welcome-mark{width:74px;height:74px;border-radius:25px;margin:0 auto 18px;display:grid;place-items:center;font-size:34px;background:linear-gradient(140deg,#9c8bff,#5a9df6 60%,#62d9d4);box-shadow:0 12px 35px #8278ff55}.welcome h1{font-size:clamp(25px,4vw,36px);margin:0 0 9px;letter-spacing:-.04em}.welcome p{color:var(--muted);margin:0}
+.msg{max-width:min(76%,620px);padding:12px 15px;border:1px solid var(--line);border-radius:18px 18px 18px 5px;background:#202b45c9;animation:pop .22s ease-out;overflow-wrap:anywhere}.msg.mine{align-self:flex-end;background:linear-gradient(135deg,#635dc0,#4a75ba);border-color:#aaa5ff33;border-radius:18px 18px 5px 18px}.msg .who{font-size:11px;font-weight:800;color:#c4c9ff;margin-bottom:4px}.msg time{display:block;text-align:right;font-size:10px;color:#d4d8ec99;margin-top:5px}
+@keyframes pop{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.composer-wrap{padding:14px 20px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#10182a9c}.composer{display:flex;align-items:center;gap:9px;max-width:850px;margin:auto;padding:8px 9px 8px 16px;border:1px solid var(--line);border-radius:20px;background:#080f20aa;transition:.2s}.composer:focus-within{border-color:#8e83ff99;box-shadow:0 0 0 4px #8e83ff19}.composer input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);padding:8px 0}.composer input::placeholder{color:#8f9ab6}.send{width:43px;height:43px;border-radius:15px;border:0;background:linear-gradient(140deg,#9c8bff,#5a9df6);font-size:19px;box-shadow:0 6px 20px #8278ff44;transition:.18s}.send:hover{transform:translateY(-2px)}
+.bottomnav{display:none;position:fixed;z-index:5;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);gap:6px;padding:7px;border-radius:21px;background:#151d32dd;border:1px solid #ffffff20;backdrop-filter:blur(24px);box-shadow:0 12px 38px #0008}.navbtn{border-radius:15px;padding:10px 13px;background:transparent;color:var(--muted);font-size:12px}.navbtn.active{background:linear-gradient(130deg,#8b7bff55,#5a9bf555);color:white;border-color:#aaa5ff55}
+.overlay{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:18px;background:#050914bb;backdrop-filter:blur(12px)}.overlay.show{display:grid}.modal{width:min(420px,100%);padding:26px;border-radius:26px}.modal h2{margin:0 0 7px}.modal p{color:var(--muted);font-size:13px;margin:0 0 20px}.field{width:100%;padding:13px 14px;margin:6px 0;border-radius:13px;border:1px solid var(--line);background:#0b1224;color:var(--text)}.auth-actions{display:grid;gap:9px;margin-top:12px}.auth-error{color:#ff9da8;font-size:12px;min-height:18px;margin-top:8px}.hidden{display:none!important}.feed-panel{margin:auto;text-align:center;color:var(--muted)}.toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,15px);opacity:0;pointer-events:none;background:#202b45;border:1px solid var(--line);padding:11px 16px;border-radius:13px;transition:.2s;z-index:40}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:820px){.app{display:block;padding:0}.sidebar{display:none}.main{min-height:100dvh;border:0;border-radius:0}.topbar{padding:14px 16px}.messages{padding:20px 14px 105px}.composer-wrap{padding:10px 10px 90px}.bottomnav{display:flex}.msg{max-width:88%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar glass">
+ <div class="brand"><div class="logo">✦</div><div><b>PROTOTIP</b><small>MESSENGER</small></div></div>
+ <button class="primary" id="newChat">＋ Новый чат</button>
+ <input class="search" id="search" placeholder="Поиск чатов">
+ <div class="section">СООБЩЕНИЯ</div>
+ <div class="chatlist" id="chatlist">
+  <button class="chatrow active"><div class="avatar">🌌</div><div class="chatmeta"><b>Общий чат</b><small>Начни общение здесь</small></div><span class="time">сейчас</span></button>
+ </div>
+ <div class="sidebar-foot"><button class="soft" id="profileBtn">◉ Профиль</button><button class="soft" id="settingsBtn">⚙</button></div>
+</aside>
+<main class="main glass">
+ <header class="topbar"><div class="avatar">🌌</div><div class="topinfo"><b id="roomTitle">Общий чат</b><small><span class="status"></span><span id="connection">Подключение к Firebase…</span></small></div><button class="round" id="invite" title="Пригласить">＋</button><button class="round" id="more" title="Ещё">•••</button></header>
+ <section class="messages" id="messages"><div class="welcome" id="welcome"><div class="welcome-mark">✦</div><h1>Твоя связь с миром</h1><p>Общайся, делись идеями и оставайся на связи. Всё в одном месте.</p></div></section>
+ <div class="composer-wrap"><form class="composer" id="messageForm"><button class="round" type="button" id="emoji" title="Эмодзи">☺</button><input id="messageInput" maxlength="2000" autocomplete="off" placeholder="Написать сообщение…" aria-label="Сообщение"><button class="send" type="submit" aria-label="Отправить">➤</button></form></div>
+</main>
+</div>
+<nav class="bottomnav"><button class="navbtn active" data-tab="chats">◉ Чаты</button><button class="navbtn" data-tab="feed">▤ Лента</button><button class="navbtn" data-tab="contacts">♧ Контакты</button><button class="navbtn" data-tab="profile">☺ Профиль</button></nav>
+<div class="overlay show" id="authOverlay"><div class="modal glass"><div class="welcome-mark">✦</div><h2>Добро пожаловать</h2><p>Войди в PROTOTIP, чтобы переписываться и синхронизировать сообщения.</p><input class="field" id="email" type="email" placeholder="Электронная почта"><input class="field" id="password" type="password" placeholder="Пароль"><div class="auth-actions"><button class="primary" id="signIn">Войти</button><button class="soft" id="signUp">Создать аккаунт</button><button class="soft" id="googleSignIn">G　Продолжить с Google</button></div><div class="auth-error" id="authError"></div><small style="color:var(--muted)">Нужен включённый Firebase Authentication и Firestore.</small></div></div>
+<div class="overlay" id="profileOverlay"><div class="modal glass"><h2>Профиль</h2><p id="profileInfo">Пользователь PROTOTIP</p><button class="soft" id="signOut">Выйти из аккаунта</button> <button class="soft" id="closeProfile">Закрыть</button></div></div>
+<div class="toast" id="toast"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// Вставь сюда Web App config из Firebase Console → Project settings → Your apps.
+// Это публичная конфигурация клиента, не вставляй сюда приватные service-account ключи.
+const firebaseConfig = {
+  apiKey: "YOUR_FIREBASE_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId: "YOUR_FIREBASE_APP_ID"
+};
+const $=id=>document.getElementById(id);
+let auth,db,currentUser,stopMessages=null;
+const configured=Object.values(firebaseConfig).every(v=>v&&!String(v).startsWith("YOUR_"));
+function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2400)}
+function showAuthError(e){$("authError").textContent=e?.message||"Не удалось выполнить вход."}
+if(configured){
+ const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
+ $("connection").textContent="Firebase подключён";
+ onAuthStateChanged(auth,user=>{
+  currentUser=user;
+  $("authOverlay").classList.toggle("show",!user);
+  $("profileInfo").textContent=user?.email||user?.displayName||"Пользователь PROTOTIP";
+  if(user)subscribeMessages();else if(stopMessages){stopMessages();stopMessages=null}
+ });
+}else{
+ $("connection").textContent="Нужна конфигурация Firebase";
+ $("authError").textContent="Сначала добавь firebaseConfig из своей консоли Firebase.";
+}
+$("signIn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){showAuthError(e)}};
+$("signUp").onclick=async()=>{try{await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){showAuthError(e)}};
+$("googleSignIn").onclick=async()=>{try{const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(e){if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(e.code))await signInWithRedirect(auth,p);else throw e}}catch(e){showAuthError(e)}};
+$("signOut").onclick=async()=>{try{await signOut(auth);$("profileOverlay").classList.remove("show")}catch(e){toast(e.message)}};
+$("profileBtn").onclick=()=>$("profileOverlay").classList.add("show");
+$("closeProfile").onclick=()=>$("profileOverlay").classList.remove("show");
+$("settingsBtn").onclick=()=>toast("Настройки появятся в следующем обновлении");
+$("invite").onclick=()=>{navigator.clipboard?.writeText(location.href).then(()=>toast("Ссылка скопирована")).catch(()=>toast(location.href))};
+$("more").onclick=()=>toast("PROTOTIP Messenger");
+$("newChat").onclick=()=>toast("Личные чаты подключим следующим этапом");
+$("emoji").onclick=()=>{$("messageInput").value+=" 😊";$("messageInput").focus()};
+function subscribeMessages(){
+ if(stopMessages)stopMessages();
+ const q=query(collection(db,"messages"),orderBy("createdAt","asc"),limit(150));
+ stopMessages=onSnapshot(q,snap=>{
+  const box=$("messages");box.innerHTML="";
+  if(snap.empty){box.append($("welcome"));return}
+  snap.forEach(doc=>{
+   const m=doc.data(),el=document.createElement("article");
+   el.className="msg"+(m.uid===currentUser.uid?" mine":"");
+   const who=document.createElement("div");who.className="who";who.textContent=m.name||"Участник";
+   const body=document.createElement("div");body.textContent=m.text||"";
+   const time=document.createElement("time");time.textContent=m.createdAt?.toDate?m.createdAt.toDate().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):"";
+   el.append(who,body,time);box.append(el);
+  });
+  box.scrollTop=box.scrollHeight;
+ },err=>{console.error(err);toast("Ошибка загрузки сообщений. Проверь правила Firestore.")});
+}
+$("messageForm").addEventListener("submit",async e=>{
+ e.preventDefault();const text=$("messageInput").value.trim();if(!text)return;
+ if(!currentUser){toast("Сначала войди в аккаунт");return}
+ $("messageInput").value="";
+ try{await addDoc(collection(db,"messages"),{text,uid:currentUser.uid,name:currentUser.displayName||currentUser.email?.split("@")[0]||"Участник",createdAt:serverTimestamp()})}
+ catch(err){$("messageInput").value=text;toast("Не отправлено: "+err.message)}
+});
+$("search").addEventListener("input",e=>{const v=e.target.value.toLowerCase();document.querySelectorAll(".chatrow").forEach(x=>x.hidden=!x.innerText.toLowerCase().includes(v))});
+document.querySelectorAll(".navbtn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".navbtn").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab!=="chats")toast("Раздел «"+b.textContent.trim()+"» добавим следующим этапом")});
+</script>
+</body></html>
