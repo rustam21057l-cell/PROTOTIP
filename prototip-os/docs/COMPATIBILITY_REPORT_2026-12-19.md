@@ -41,3 +41,23 @@
 - https://crdroid.net/fire/12
 - https://crdroid.net/fire/12/install
 - https://xmfirmwareupdater.com/firmware/fire/
+
+## Additional source-level audit (2026-12-19)
+
+The current crDroid BoardConfig and device makefiles were inspected directly:
+
+- The target is configured as MediaTek platform mt6768, arm64, Android 16 device tree, A/B OTA, dynamic partitions, boot header v3, vendor_boot ramdisk, and a 64 MiB vendor_boot partition. These are candidate build assumptions, not verified live partition facts for the owner's phone.
+- The build explicitly forces a prebuilt kernel, DTB and DTBO from device/xiaomi/fire-kernel. TARGET_KERNEL_SOURCE points only at the kernel-headers subdirectory; this is not a full kernel source build. The prebuilt package's kernel binary is about 14.8 MB and its DTB image about 33.5 MB. Binary release string and KMI could not be inspected through the text-only repository interface, so no ABI match is claimed.
+- The product includes an NFC init rc and NFC framework packages, and the variant config maps model 23053RN02Y. This is source-level NFC support, not proof that the phone's exact NXP controller, wiring and board revision are supported at runtime.
+- The tree defines OTA partitions and dynamic partition sizes, but the live handset partition map has not been read. Do not copy these values into a flashing plan without device verification.
+- The device tree's README describes the Redmi 12 platform and screen dimensions, but it does not identify the physical panel vendor/revision fitted to this handset. Panel IDs S98029AA1/S98029BA1 appear as separate variant config filenames; which one belongs to this phone is unknown.
+
+## Status of requested five tasks
+
+1. Physical board/panel verification: blocked on read-only data from the actual handset. The repository cannot infer the installed panel SKU.
+2. Kernel compatibility: partially audited. Candidate uses prebuilt GKI payloads; exact release/KMI/config/DTB match is not proven.
+3. Firmware conflict: narrowed but unresolved. Owner firmware is fire_ru_global Android 15; candidate tree's fingerprint is fire global OS2.0.209.0.VMXMIXM and proprietary low-level firmware manifest cites Redmi Note 12S OS2.0.212.0.VHZMIXM. No safe cross-region/other-device equivalence has been established.
+4. Reproducible source lock/cloud ROM build: not approved. Source lock remains intentionally empty. GitHub-hosted standard runners are not a credible full AOSP ROM build environment for this target due to storage/RAM/time requirements; no full ROM build job was started.
+5. Image inspection: impossible until a ROM image exists. No image, checksum or flashable package has been generated.
+
+The current safe deliverable is the source audit and a fail-closed build gate. No phone was modified.
