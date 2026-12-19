@@ -38,3 +38,12 @@ Do not create a flashable image from an unverified mixture of sources, and do no
 ## Evidence needed from the owner later
 
 Use the read-only commands in `DEVICE_VERIFICATION.md`. Only model/product/device/build/kernel/panel identifiers are needed; redact serials, IMEI, account identifiers and other unique data. No bootloader unlock or destructive command is needed for this first verification.
+
+
+## New Android 16 / GKI candidate evidence
+
+A substantially more complete candidate is now pinned: crDroid device tree `fdd64c409913fe0bc8541b79e89e46f011a9d7a5`, kernel/DTB/DTBO/module package `3ec6fc84a30c343821b7db3051e1cb51a8153b60`, and vendor tree `7ccb402fd5c0dd947fc07cc2f93e333b21dbbd2c`. Its dependency manifest includes the MediaTek/Xiaomi hardware repositories, the kernel package and vendor blobs. The source includes NFC init/configuration, NXP NFC blobs/modules, and panel modules for M19A 0a/0b/0c/0d. A historical LineageOS 21 product makefile explicitly targets `23053RN02Y` while retaining product device `fire`.
+
+This advances source discovery, but does not close the build gate. The current crDroid product model is generic; the kernel package is prebuilt and its exact release string is unverified; its firmware manifest names Redmi Note 12S `OS2.0.212.0.VHZMIXM`, not the owner's Redmi 12 `VMXRUXM`; and the exact panel/board ID are unknown. A separate GKI source candidate reports Linux `6.6.143`, not the owner's reported `6.6.58`, and is not proven to match the prebuilt kernel.
+
+**Decision remains: no approved heat ROM build and no flashable artifact.** Keep `sources.lock.json` empty and `build_enabled=false` until the exact model/panel/board identity and firmware/kernel compatibility are confirmed.
