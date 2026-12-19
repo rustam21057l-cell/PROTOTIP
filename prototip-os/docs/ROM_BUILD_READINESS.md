@@ -108,3 +108,10 @@ The tree has NFC init/config and framework packages, but no live test of the han
 - Public corroboration of exact model/build/kernel is a user report only, not a maintainer-certified ROM compatibility test.
 
 Build remains blocked; no flashable artifact is approved or generated.
+
+
+## Owner screenshot update (2026-12-19)
+
+The supplied Settings screenshot directly confirms model `23053RN02Y`, MediaTek Helio G88, Android 15 build `AP3A.240905.015.A2`, HyperOS `OS2.0.205.0.VMXRUXM`, and security update `2026-09-01`. The Settings memory display is `8.0 + 4.0 GB`; the additional 4 GB is virtual memory and must not be counted as physical RAM.
+
+The screenshot does not identify the live product codename, board/panel variant, kernel release, partition map, or boot-chain state. It therefore does not close the kernel, firmware, panel, or partition compatibility gates. No ROM build or phone modification is authorized by this evidence.
