@@ -1,6 +1,8 @@
 package com.rustam.prototip
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.media.AudioManager
 import android.os.Bundle
@@ -72,6 +74,14 @@ class PrototipControlActivity : Activity() {
     }
 
     private fun startVoiceInput() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC_PERMISSION)
+            return
+        }
+        launchSpeechRecognizer()
+    }
+
+    private fun launchSpeechRecognizer() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
@@ -79,6 +89,14 @@ class PrototipControlActivity : Activity() {
         }
         try { startActivityForResult(intent, REQUEST_SPEECH) }
         catch (_: Exception) { Toast.makeText(this, "Распознавание речи недоступно", Toast.LENGTH_LONG).show() }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_MIC_PERMISSION) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) launchSpeechRecognizer()
+            else Toast.makeText(this, "Без доступа к микрофону голосовой ввод не работает. Текстовый ввод доступен.", Toast.LENGTH_LONG).show()
+        }
     }
 
     @Deprecated("Deprecated by Android, retained for device compatibility")
@@ -124,5 +142,5 @@ class PrototipControlActivity : Activity() {
     }
 
     private fun report(message: String) { log.text = message }
-    companion object { private const val REQUEST_SPEECH = 701 }
+    companion object { private const val REQUEST_SPEECH = 701; private const val REQUEST_MIC_PERMISSION = 702 }
 }
