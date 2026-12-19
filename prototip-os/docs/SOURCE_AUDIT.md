@@ -32,7 +32,7 @@ No kernel archive is approved for installation.
 
 ## Kernel-source mismatch warning
 
-A [Xiaomi kernel-source issue](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/issues/40908) reports a Redmi 12 heat/fire Android 15 build using kernel 6.6.58 while the corresponding source was not available in the Xiaomi source index at the time of the report. This is a public issue report, not independent proof of the exact source state for the owner's build.
+A [Xiaomi kernel-source issue #40903](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/issues/40903) reports a Redmi 12 heat/fire Android 15 build using kernel 6.6.58 while the corresponding source was not available in the Xiaomi source index at the time of the report. This is a public issue report, not independent proof of the exact source state for the owner's build.
 
 The Xiaomi source index lists an older `fire-t-oss` source release. It is not a verified source match for the reported Android 15 kernel.
 
