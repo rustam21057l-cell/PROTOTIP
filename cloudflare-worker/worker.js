@@ -737,9 +737,22 @@ export default {
       const systemMessages=messages.filter(message=>message.role==="system");
       const conversationMessages=messages.filter(message=>message.role!=="system").slice(-22);
       messages.splice(0,messages.length,...systemMessages,...conversationMessages);
+      // PROTOTIP Intelligence Router: choose the lightest suitable model from the request intent.
+      const lastUserForRouting = [...messages].reverse().find(message => message?.role === "user");
+      let routingText = lastUserForRouting?.content;
+      if (Array.isArray(routingText)) routingText = routingText.filter(part => part?.type === "text").map(part => part.text || "").join(" ");
+      routingText = String(routingText || "").trim();
+      const complexIntent = /(?:напиши код|создай приложение|разработай|спроектируй|архитектур|подробн|пошагов|сравни|проанализируй|исследуй|стратеги|план(?:\s|$)|реализуй|исправь код|отлад|дебаг|программ|рассчитай слож|объясни подробно|разбер[иь]сь|несколько этап|полноценн|оптимизир|перепиши)/i.test(routingText)
+        || routingText.length > 700
+        || (routingText.match(/[?？]/g) || []).length >= 3;
+      const simpleIntent = /^(?:привет|здравствуй|спасибо|пока|как дела|ок(?:ей)?|понял|ясно|да|нет|круто|хорошо)[!.?\s]*$/i.test(routingText)
+        || (routingText.length < 110 && !/[?？]/.test(routingText) && !/(?:почему|как|что|зачем|когда|где|сколько|объясни|помоги|найди|сделай|напиши|создай)/i.test(routingText));
+      const intelligenceRoute = hasImages ? "vision" : complexIntent ? "deep" : simpleIntent ? "fast" : "balanced";
       const model = hasImages
         ? "@cf/qwen/qwen3.8-27b"
-        : "@cf/qwen/qwen3-30b-a3b-fp8";
+        : intelligenceRoute === "fast"
+          ? "@cf/meta/llama-3.1-8b-instruct-fast"
+          : "@cf/qwen/qwen3-30b-a3b-fp8";
       if (hasImages) {
         messages.unshift({
           role: "system",
@@ -795,7 +808,11 @@ export default {
         {name:"search_images",description:"Найти фотографии и изображения для пользователя. Вызывай, когда пользователь просит показать или найти фото.",parameters:{type:"object",properties:{query:{type:"string",description:"Что изображено на нужных фотографиях"}},required:["query"]}},
         {name:"calculate",description:"Точно вычислить арифметическое выражение. Вызывай для математических вычислений вместо устного подсчёта.",parameters:{type:"object",properties:{expression:{type:"string",description:"Арифметическое выражение с числами и скобками"}},required:["expression"]}}
       ] : [];
-      const options = {messages, max_tokens:studioMode === "game" ? 6500 : modeSettings[mode].max_tokens, temperature:0.35, top_p:0.9, repetition_penalty:1.05,...(toolDefinitions.length?{tools:toolDefinitions}:{})};
+      const routedMaxTokens = intelligenceRoute === "deep" ? Math.max(modeSettings[mode].max_tokens, 1400) : modeSettings[mode].max_tokens;
+      if (intelligenceRoute === "deep") {
+        messages.unshift({role:"system",content:"РЕЖИМ УГЛУБЛЁННОЙ ЗАДАЧИ: внимательно проверь требования и ограничения, раздели работу на логические этапы, найди противоречия и выбери надёжное решение. Не раскрывай скрытые рассуждения. Дай законченный результат, а не только план; явно обозначь непроверенные части."});
+      }
+      const options = {messages, max_tokens:studioMode === "game" ? 6500 : routedMaxTokens, temperature:intelligenceRoute === "deep" ? 0.25 : 0.35, top_p:0.9, repetition_penalty:1.05,...(toolDefinitions.length?{tools:toolDefinitions}:{})};
       // PROTOTIP Game Factory: independent specialist models prepare the brief.
       let factoryAgents = [];
       if (studioMode === "game") {
@@ -842,7 +859,8 @@ export default {
       }
       if (hasImages) options.reasoning_effort = "low";
       let result;
-      let providerUsed = "Cloudflare";
+      let providerUsed = intelligenceRoute === "fast" ? "Cloudflare Llama fast route" : "Cloudflare Qwen";
+
       try {
         if (!env.AI || typeof env.AI.run !== "function") throw new Error("Cloudflare AI binding unavailable");
         result = await env.AI.run(model, options);
@@ -887,7 +905,8 @@ export default {
         // Keep a small, fast model as a no-setup fallback if the stronger Qwen model is unavailable.
         if (!hasImages) {
           try {
-            result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", options);
+            const fallbackModel = model === "@cf/meta/llama-3.1-8b-instruct-fast" ? "@cf/qwen/qwen3-30b-a3b-fp8" : "@cf/meta/llama-3.1-8b-instruct-fast";
+            result = await env.AI.run(fallbackModel, options);
             const backupContent = result?.response ?? result?.result?.response ?? result?.choices?.[0]?.message?.content ?? result?.result?.choices?.[0]?.message?.content;
             if (typeof backupContent !== "string" || !backupContent.trim()) throw new Error("Резервная модель не вернула текст");
             providerUsed = "Cloudflare Llama fallback";
