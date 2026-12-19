@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "device": {
+    "model": "23053RN02Y",
+    "codename": "heat",
+    "codename_verified_on_device": false,
+    "android_base": "15",
+    "reported_firmware": "2.0.205.0.VMXRUXM"
+  },
+  "build_enabled": false,
+  "block_reason": "No complete, verified heat device-tree + vendor + kernel source set.",
+  "sources": [],
+  "required_before_enable": [
+    "exact device properties and panel revision verified on device",
+    "complete heat device tree pinned to immutable commit",
+    "matching vendor tree or reproducible proprietary blob extraction",
+    "kernel source and ABI matched to target firmware",
+    "partition map and recovery/restore route verified",
+    "all source licenses and redistribution terms reviewed"
+  ]
+}
